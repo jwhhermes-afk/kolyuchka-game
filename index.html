@@ -243,14 +243,15 @@ function drawBoard(){
   for(const q of booms){const k=q.t/0.45;ctx.globalAlpha=1-k;if(itemsOk())item(6,q.x,q.y,1.2+2.2*k);ctx.strokeStyle='#ffb347';ctx.lineWidth=4;ctx.beginPath();ctx.arc(q.x,q.y,BOMB_R*k,0,6.283);ctx.stroke();ctx.globalAlpha=1}
   drawAtk();drawCards();
   ctx.fillStyle='#1c1838';ctx.beginPath();ctx.arc(LX,LY,17,0,6.283);ctx.fill();ctx.strokeStyle='#5a5a8a';ctx.lineWidth=3;ctx.stroke();
-  if(state==='aim'){ctx.fillStyle='rgba(255,255,255,.8)';for(const [x,y] of preview()){ctx.beginPath();ctx.arc(x,y,3,0,6.283);ctx.fill()}drawBall(LX,LY)}
-  if(ball)drawBall(ball.x,ball.y,ball.k);for(const p of pegs)p.pv=0;
+  if(state==='aim'){ctx.fillStyle='rgba(255,255,255,.8)';for(const [x,y] of preview()){ctx.beginPath();ctx.arc(x,y,3,0,6.283);ctx.fill()}drawBall(LX,LY,null,0,aim.x,aim.y)}
+  if(ball)drawBall(ball.x,ball.y,ball.k,0,ball.vx,ball.vy);for(const p of pegs)p.pv=0;
   txt('Ход '+turn,WL+12,TOP+30,18,'#c9c3e6','left');
   txt('Урон: '+dmgTotal()+(crits?'  (×'+(1+crits*0.5)+')':''),WR-12,TOP+30,24,shot?(crits?'#ffe45c':'#ffd27a'):'#c9c3e6','right',true);
   if(state==='aim'&&firstShot){rr(64,TOP+52,472,32,12);ctx.fillStyle='rgba(10,8,30,.78)';ctx.fill();txt('Веди пальцем, чтобы прицелиться, и жми «Атака»',W/2,TOP+69,17,'#e6e1f5')}}
 
-function drawBall(x,y,kk,z){const k=kk||hand[sel]||'plain';
-  if(BALLS.complete&&BALLS.naturalWidth){const q=64*(z||(k==='fire'?0.5:0.44));ctx.drawImage(BALLS,BI[k]*64,0,64,64,x-q/2,k==='fire'?y+q*0.4-q:y-q/2,q,q);return}
+function drawBall(x,y,kk,z,dx,dy){const k=kk||hand[sel]||'plain';
+  if(BALLS.complete&&BALLS.naturalWidth){const q=64*(z||(k==='fire'?0.5:0.44));if(k==='fire'){const th=(dx||dy)?Math.atan2(-dx,dy):0,w=1+0.06*Math.sin(performance.now()/70),w2=1+0.06*Math.cos(performance.now()/55);ctx.save();ctx.translate(x,y);ctx.rotate(th);ctx.scale(w2,w);ctx.drawImage(BALLS,BI[k]*64,0,64,64,-q/2,-q*0.72,q,q);ctx.restore();return}
+    ctx.drawImage(BALLS,BI[k]*64,0,64,64,x-q/2,y-q/2,q,q);return}
   const [c1,c2]=ballColor(k);ctx.globalAlpha=k==='ghost'?0.75:1;const r=BR+(k==='heavy'?2:0);const g=ctx.createRadialGradient(x-3,y-4,1,x,y,r+1);g.addColorStop(0,c1);g.addColorStop(1,c2);ell(x,y,r,r,g);ctx.globalAlpha=1}
 
 function drawProj(){if(!proj)return;
