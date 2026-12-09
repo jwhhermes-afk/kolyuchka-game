@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Колючка: первый бой</title>
+<meta name="claude:search" content="Браузерная игра-пачинко с роглайк-боем: игрок ведёт пальцем, чтобы прицелиться, и бросает шар на поле со штырями. Каждый отскок добавляет урон, а в конце хода ёжик Колючка бьёт злую репу Корнееда. Ночной лес, графика нарисована кодом, управление касанием для планшета.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: тёплая ночная сказка, игрушечная и простая
+   IDEA: настольная доска-пачинко под лесной сценой боя
+   PICTURE: сам бой и поле со штырями на весь экран
+   COLOUR and TYPE: глубокий индиго, мох, голубые штыри, оранжевый акцент; Pixelify Sans
+   LAYOUT: сверху сцена боя, снизу поле, всё в одном холсте по центру */
+:root{color-scheme:dark}
+html,body{margin:0;height:100%;background:#0e1022;overflow:hidden;overscroll-behavior:none}
+body{display:flex;align-items:center;justify-content:center;font-family:"Pixelify Sans",sans-serif;color:#f4ecff}
+canvas{display:block;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+</style>
+</head>
+<body>
+<canvas id="g" aria-label="Игровое поле: веди пальцем, чтобы прицелиться, отпусти, чтобы бросить шар"></canvas>
+<script>
+{
+const cv=document.getElementById('g'),ctx=cv.getContext('2d');
+const W=600,H=1000,TOP=272,LX=300,LY=TOP+40;
+const PR=9,BR=10,G=1100,SPEED=720,E=0.72,DMG=2;
+const HERO_MAX=60,FOE_MAX=100;
+const F='"Pixelify Sans",sans-serif';
+let scale=1,dpr=1;
+function fit(){dpr=Math.min(window.devicePixelRatio||1,2);scale=Math.min(innerWidth/W,innerHeight/H);cv.style.width=W*scale+'px';cv.style.height=H*scale+'px';cv.width=Math.round(W*scale*dpr);cv.height=Math.round(H*scale*dpr)}
+addEventListener('resize',fit);fit();
+
+let pegs,ball,state,t,shot,heroHp,foeHp,intent,turn,aim,aiming,stuck,fly,texts=[],parts=[],proj=null,heroHurt=0,foeHurt=0,foeLunge=0,heroLunge=0,banner=null,firstShot=true;
+const BTN={x:170,y:560,w:260,h:76};
+
+function makePegs(){const p=[];let row=0;for(let y=TOP+128;y<H-60;y+=56,row++){const off=row%2?30:0;for(let x=45+off;x<=W-45;x+=60){if(Math.random()<0.1)continue;p.push({x:x+(Math.random()*6-3),y,hit:false,glow:0})}}return p}
+function newIntent(){intent=6+Math.floor(Math.random()*5)}
+function restart(){pegs=makePegs();heroHp=HERO_MAX;foeHp=FOE_MAX;shot=0;turn=1;state='aim';t=0;ball=null;aiming=false;aim={x:0,y:1};texts=[];parts=[];proj=null;newIntent()}
+restart();
+
+function pop(x,y,s,c,size){texts.push({x,y,s,c,t:0,size:size||22})}
+function burst(x,y,c,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,v=60+Math.random()*160;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,c,t:0})}}
+
+function toGame(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
+function setAim(p){let dx=p.x-LX,dy=p.y-LY;const d=Math.hypot(dx,dy);if(d<4)return;dx/=d;dy/=d;if(dy<-0.2){dy=-0.2;dx=Math.sign(dx||1)*Math.sqrt(1-dy*dy)}aim={x:dx,y:dy}}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();const p=toGame(e);
+  if(state==='win'||state==='lose'){if(p.x>BTN.x&&p.x<BTN.x+BTN.w&&p.y>BTN.y&&p.y<BTN.y+BTN.h)restart();return}
+  if(state!=='aim')return;aiming=true;setAim(p);try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(aiming)setAim(toGame(e))});
+cv.addEventListener('pointerup',e=>{if(!aiming)return;aiming=false;if(state!=='aim')return;
+  ball={x:LX,y:LY,vx:aim.x*SPEED,vy:aim.y*SPEED};state='fly';stuck=0;fly=0;shot=0;firstShot=false});
+cv.addEventListener('pointercancel',()=>{aiming=false});
+
+function preview(){const pts=[];let x=LX,y=LY,vx=aim.x*SPEED,vy=aim.y*SPEED;const dt=1/120;
+  for(let i=0;i<110;i++){vy+=G*dt;x+=vx*dt;y+=vy*dt;if(x<BR){x=BR;vx=-vx}if(x>W-BR){x=W-BR;vx=-vx}
+    if(i%5==0)pts.push([x,y]);if(pegs.some(p=>(p.x-x)**2+(p.y-y)**2<(PR+BR)**2)){pts.push([x,y]);break}}return pts}
+
+function stepBall(dt){const b=ball;b.vy+=G*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;
+  if(b.x<BR){b.x=BR;b.vx=Math.abs(b.vx)*0.9}
+  if(b.x>W-BR){b.x=W-BR;b.vx=-Math.abs(b.vx)*0.9}
+  if(b.y<TOP+BR){b.y=TOP+BR;b.vy=Math.abs(b.vy)*0.9}
+  const m=PR+BR;
+  for(const p of pegs){const dx=b.x-p.x,dy=b.y-p.y,d2=dx*dx+dy*dy;if(d2>=m*m)continue;
+    const d=Math.sqrt(d2)||0.01,nx=dx/d,ny=dy/d;b.x=p.x+nx*m;b.y=p.y+ny*m;
+    const vn=b.vx*nx+b.vy*ny;if(vn<0){b.vx-=(1+E)*vn*nx;b.vy-=(1+E)*vn*ny}
+    b.vx+=(Math.random()-.5)*10;p.glow=1;
+    if(!p.hit){p.hit=true;shot+=DMG;pop(p.x,p.y-16,'+'+DMG,'#ffd27a',20)}}
+  const sp=Math.hypot(b.vx,b.vy);if(sp>1400){b.vx*=1400/sp;b.vy*=1400/sp}}
+
+function endFlight(){ball=null;
+  for(const p of pegs)if(p.hit)burst(p.x,p.y,'#ff9a4d',5);
+  pegs=pegs.filter(p=>!p.hit);
+  if(pegs.length<30){pegs=makePegs();banner={s:'Поле обновилось',t:0}}
+  state='hero';t=0}
+
+function update(dt){
+  t+=dt;
+  for(const p of pegs)p.glow=Math.max(0,p.glow-dt*3);
+  if(state==='fly'){fly+=dt;const n=6;for(let i=0;i<n;i++){stepBall(dt/n);if(!ball)break}
+    if(ball){const sp=Math.hypot(ball.vx,ball.vy);stuck=sp<70?stuck+dt:0;
+      if(stuck>1.1){const b=ball;pegs=pegs.filter(p=>{const near=p.hit&&(p.x-b.x)**2+(p.y-b.y)**2<45*45;if(near)burst(p.x,p.y,'#ff9a4d',5);return!near});stuck=0;b.vy+=-120}
+      if(ball.y>H+BR*2||fly>20)endFlight()}}
+  else if(state==='hero'){
+    if(!proj&&t<0.1){if(shot>0){proj={x0:150,y0:170,x1:470,y1:160,t:0};heroLunge=0.3}else{pop(470,120,'Мимо!','#c9c3e6',28);t=0.6}}
+    if(proj){proj.t+=dt/0.5;if(proj.t>=1){proj=null;foeHp=Math.max(0,foeHp-shot);foeHurt=0.4;burst(470,165,'#ffb347',18);pop(470,115,'-'+shot,'#ff7a5c',36);t=0.5}}
+    if(t>1.0&&!proj){if(foeHp<=0){state='win';t=0}else{state='enemy';t=0;foeLunge=0.5}}}
+  else if(state==='enemy'){
+    if(t>0.25&&t-dt<=0.25){heroHp=Math.max(0,heroHp-intent);heroHurt=0.4;burst(135,170,'#ff5c7a',14);pop(135,115,'-'+intent,'#ff5c7a',36)}
+    if(t>1.0){if(heroHp<=0){state='lose';t=0}else{state='aim';t=0;turn++;shot=0;newIntent()}}}
+  heroHurt=Math.max(0,heroHurt-dt);foeHurt=Math.max(0,foeHurt-dt);foeLunge=Math.max(0,foeLunge-dt);heroLunge=Math.max(0,heroLunge-dt);
+  for(const x of texts)x.t+=dt;texts=texts.filter(x=>x.t<1);
+  for(const p of parts){p.t+=dt;p.vy+=500*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}parts=parts.filter(p=>p.t<0.7);
+  if(banner){banner.t+=dt;if(banner.t>1.6)banner=null}}
+
+/* ---------- рисование ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
+function txt(s,x,y,size,c,al,bold){ctx.font=(bold?'700 ':'')+size+'px '+F;ctx.textAlign=al||'center';ctx.textBaseline='middle';ctx.fillStyle=c;ctx.fillText(s,x,y)}
+function ell(x,y,rx,ry,c){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,6.283);ctx.fillStyle=c;ctx.fill()}
+
+function drawSky(){
+  const g=ctx.createLinearGradient(0,0,0,240);g.addColorStop(0,'#232657');g.addColorStop(0.6,'#5b3f7a');g.addColorStop(1,'#d9786a');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,TOP);
+  ell(300,70,26,26,'#fff3d6');
+  ctx.fillStyle='rgba(255,243,214,.15)';ctx.beginPath();ctx.arc(300,70,40,0,6.283);ctx.fill();
+  for(const [x,h,c] of [[20,120,'#2a2650'],[70,90,'#2a2650'],[250,80,'#33295a'],[360,100,'#33295a'],[540,130,'#2a2650'],[590,95,'#2a2650']]){
+    ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x-38,232);ctx.lineTo(x,232-h);ctx.lineTo(x+38,232);ctx.fill()}
+  ctx.fillStyle='#3f6b3a';ctx.fillRect(0,222,W,TOP-222);
+  ctx.fillStyle='#548a46';ctx.fillRect(0,222,W,6);
+  ctx.fillStyle='#2f5230';for(let x=8;x<W;x+=26)ctx.fillRect(x,236+(x*7)%18,10,4)}
+
+function hpBar(x,y,hp,max,c){rr(x-70,y,140,18,9);ctx.fillStyle='#14122b';ctx.fill();
+  rr(x-67,y+3,134*hp/max,12,6);ctx.fillStyle=c;ctx.fill();txt(hp+' / '+max,x,y+9,14,'#fff',null,true)}
+
+function drawHero(x,y){const sh=heroHurt>0?Math.sin(heroHurt*60)*5:0,lu=heroLunge>0?Math.sin(heroLunge/0.3*3.14)*18:0;x+=sh+lu;
+  ell(x,y,44,9,'rgba(0,0,0,.3)');
+  ctx.fillStyle='#4a2f1e';
+  for(let i=0;i<11;i++){const a=3.3+i*0.27,cx=x-6,cy=y-36;ctx.beginPath();
+    ctx.moveTo(cx+Math.cos(a-0.16)*28,cy+Math.sin(a-0.16)*26);ctx.lineTo(cx+Math.cos(a)*52,cy+Math.sin(a)*46);ctx.lineTo(cx+Math.cos(a+0.16)*28,cy+Math.sin(a+0.16)*26);ctx.fill()}
+  ell(x-14,y-4,10,6,'#3a2416');ell(x+16,y-4,10,6,'#3a2416');
+  ell(x-4,y-32,40,30,'#8a5a3b');
+  ell(x+20,y-26,22,18,'#f1d3a8');
+  ell(x+42,y-28,6,5,'#2a1a12');
+  ell(x+22,y-36,4.5,5,'#1b1020');ell(x+23.5,y-37.5,1.6,1.6,'#fff');
+  ell(x+12,y-22,5,3,'#f29a8a');
+  ctx.strokeStyle='#d6453d';ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x-12,y-12);ctx.quadraticCurveTo(x+4,y-6,x+14,y-12);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x-10,y-12);ctx.lineTo(x-24,y-2);ctx.stroke();
+  txt('Колючка',x-lu,y+22,16,'#f4ecff')}
+
+function drawFoe(x,y){const sh=foeHurt>0?Math.sin(foeHurt*60)*6:0,lu=foeLunge>0?-Math.sin(foeLunge/0.5*3.14)*40:0;x+=sh+lu;
+  const bob=Math.sin(performance.now()/300)*2;
+  ell(x,y,40,8,'rgba(0,0,0,.3)');
+  ctx.strokeStyle='#cbb7d6';ctx.lineWidth=4;ctx.lineCap='round';
+  for(const k of [-16,0,16]){ctx.beginPath();ctx.moveTo(x+k*0.6,y-10);ctx.quadraticCurveTo(x+k,y-2,x+k*1.5,y);ctx.stroke()}
+  const top=y-104+bob;
+  ctx.fillStyle='#4f9a45';
+  for(const [a,l] of [[-0.5,34],[0,42],[0.5,34]]){ctx.save();ctx.translate(x,top+6);ctx.rotate(a);ctx.beginPath();ctx.ellipse(0,-l/2,9,l/2,0,0,6.283);ctx.fill();ctx.restore()}
+  const g=ctx.createLinearGradient(0,top,0,y-8);g.addColorStop(0,'#6b2f8f');g.addColorStop(0.55,'#9b5bbd');g.addColorStop(1,'#efe6f4');
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x,y-8);ctx.bezierCurveTo(x-62,y-24,x-58,top+2,x,top);ctx.bezierCurveTo(x+58,top+2,x+62,y-24,x,y-8);ctx.fill();
+  const ey=top+38;
+  ell(x-17,ey,11,10,'#fff');ell(x+17,ey,11,10,'#fff');ell(x-14,ey+2,5,5,'#1b1020');ell(x+14,ey+2,5,5,'#1b1020');
+  ctx.strokeStyle='#2a1238';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x-30,ey-14);ctx.lineTo(x-6,ey-6);ctx.moveTo(x+30,ey-14);ctx.lineTo(x+6,ey-6);ctx.stroke();
+  ctx.fillStyle='#2a1238';ctx.beginPath();ctx.ellipse(x,ey+30,22,11,0,0,3.1416);ctx.fill();
+  ctx.fillStyle='#fff';for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(x+i*8-4,ey+30);ctx.lineTo(x+i*8,ey+38);ctx.lineTo(x+i*8+4,ey+30);ctx.fill()}
+  txt('Корнеед',x-lu,y+22,16,'#f4ecff')}
+
+function drawIntent(){if(state==='win'||state==='lose')return;const x=470,y=36;
+  rr(x-62,y-17,124,34,10);ctx.fillStyle='#14122b';ctx.fill();ctx.strokeStyle='#ff5c7a';ctx.lineWidth=2;ctx.stroke();
+  ctx.save();ctx.translate(x-40,y);ctx.rotate(-0.8);ctx.fillStyle='#e6e1f5';ctx.fillRect(-2,-11,4,16);ctx.fillStyle='#ff9a4d';ctx.fillRect(-6,4,12,3);ctx.fillRect(-1.5,6,3,6);ctx.restore();
+  txt('Удар '+intent,x+8,y+1,18,'#ffd3dc',null,true)}
+
+function drawBoard(){
+  const g=ctx.createLinearGradient(0,TOP,0,H);g.addColorStop(0,'#1b1e3d');g.addColorStop(1,'#101228');ctx.fillStyle=g;ctx.fillRect(0,TOP,W,H-TOP);
+  ctx.fillStyle='#2b2f5e';ctx.fillRect(0,TOP,W,4);
+  ctx.fillStyle='rgba(255,255,255,.025)';for(let y=TOP+20;y<H;y+=40)ctx.fillRect(0,y,W,1);
+  for(const p of pegs){const c=p.hit?'#ff9a4d':'#7fd3ff';
+    if(p.glow>0||p.hit){ctx.fillStyle=p.hit?'rgba(255,154,77,.25)':'rgba(127,211,255,.3)';ctx.beginPath();ctx.arc(p.x,p.y,PR+6+p.glow*6,0,6.283);ctx.fill()}
+    ell(p.x,p.y+2,PR,PR,'rgba(0,0,0,.35)');ell(p.x,p.y,PR,PR,c);ell(p.x-3,p.y-3,3,3,'rgba(255,255,255,.7)')}
+  ctx.fillStyle='#2b2f5e';rr(LX-30,LY-24,60,30,12);ctx.fill();
+  ell(LX,LY,18,18,'#3a3f78');
+  if(state==='aim'){ctx.fillStyle='rgba(255,255,255,.75)';for(const [x,y] of preview()){ctx.beginPath();ctx.arc(x,y,3,0,6.283);ctx.fill()}drawBall(LX,LY)}
+  if(ball)drawBall(ball.x,ball.y);
+  txt('Ход '+turn,24,TOP+30,18,'#a9a6d6','left');
+  txt('Урон: '+shot,W-24,TOP+30,24,shot?'#ffd27a':'#a9a6d6','right',true);
+  if(state==='aim'&&firstShot)txt('Веди пальцем, чтобы прицелиться. Отпусти, чтобы бросить.',W/2,H-24,17,'#c9c3e6')}
+
+function drawBall(x,y){ell(x,y+3,BR,BR,'rgba(0,0,0,.4)');const g=ctx.createRadialGradient(x-3,y-4,1,x,y,BR);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#b9c2d8');ell(x,y,BR,BR,g)}
+
+function drawProj(){if(!proj)return;const k=Math.min(1,proj.t),x=proj.x0+(proj.x1-proj.x0)*k,y=proj.y0+(proj.y1-proj.y0)*k-Math.sin(k*3.14)*70;
+  ctx.save();ctx.translate(x,y);ctx.rotate(k*12);ctx.fillStyle='#ff9a4d';for(let i=0;i<6;i++){ctx.rotate(1.047);ctx.beginPath();ctx.moveTo(-4,0);ctx.lineTo(0,-14);ctx.lineTo(4,0);ctx.fill()}ell(0,0,8,8,'#ffd27a');ctx.restore()}
+
+function drawOverlay(){if(state!=='win'&&state!=='lose')return;const a=Math.min(1,t*2);
+  ctx.fillStyle='rgba(10,8,30,'+0.72*a+')';ctx.fillRect(0,0,W,H);
+  ctx.globalAlpha=a;rr(70,340,460,330,24);ctx.fillStyle='#1f2147';ctx.fill();ctx.strokeStyle=state==='win'?'#ffd27a':'#ff5c7a';ctx.lineWidth=3;ctx.stroke();
+  txt(state==='win'?'Победа!':'Поражение',W/2,410,48,state==='win'?'#ffd27a':'#ff5c7a',null,true);
+  txt(state==='win'?'Корнеед повержен за '+turn+' '+word(turn):'Корнеед оказался сильнее',W/2,470,20,'#e6e1f5');
+  txt(state==='win'?'Колючка цела: '+heroHp+' из '+HERO_MAX:'Забег начинается заново',W/2,505,20,'#a9a6d6');
+  rr(BTN.x,BTN.y,BTN.w,BTN.h,16);ctx.fillStyle='#ff9a4d';ctx.fill();
+  txt(state==='win'?'Ещё бой':'Заново',W/2,BTN.y+BTN.h/2+1,28,'#24113a',null,true);ctx.globalAlpha=1}
+function word(n){const a=n%10,b=n%100;return a==1&&b!=11?'ход':a>=2&&a<=4&&(b<12||b>14)?'хода':'ходов'}
+
+function draw(){ctx.setTransform(scale*dpr,0,0,scale*dpr,0,0);
+  drawSky();hpBar(135,64,heroHp,HERO_MAX,'#7ee08a');hpBar(470,72,foeHp,FOE_MAX,'#ff5c7a');drawIntent();
+  drawHero(135,226);drawFoe(470,226);drawBoard();drawProj();
+  for(const p of parts){ctx.globalAlpha=1-p.t/0.7;ctx.fillStyle=p.c;ctx.fillRect(p.x-3,p.y-3,6,6)}ctx.globalAlpha=1;
+  for(const x of texts){ctx.globalAlpha=1-x.t;txt(x.s,x.x,x.y-x.t*36,x.size,x.c,null,true)}ctx.globalAlpha=1;
+  if(banner){ctx.globalAlpha=Math.min(1,(1.6-banner.t)*3);rr(160,TOP+70,280,44,12);ctx.fillStyle='#2b2f5e';ctx.fill();txt(banner.s,W/2,TOP+92,20,'#7fd3ff',null,true);ctx.globalAlpha=1}
+  drawOverlay()}
+
+let last=performance.now();
+function loop(now){const dt=Math.min(0.033,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+if(document.fonts)document.fonts.load('20px "Pixelify Sans"').catch(()=>{});
+window.__game={get state(){return state},fire(ax,ay){aim={x:ax,y:ay};ball={x:LX,y:LY,vx:ax*SPEED,vy:ay*SPEED};state='fly';stuck=0;fly=0;shot=0;firstShot=false},step(n){for(let i=0;i<n;i++)update(1/60)},get info(){return{heroHp,foeHp,shot,pegs:pegs.length,turn}}};
+}
+</script>
+</body>
+</html>
