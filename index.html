@@ -191,7 +191,7 @@ function makeMap(){
   for(const n of L[1])if(n.type==='elite')n.type='fight';
   {const a=L[3].slice().sort(()=>Math.random()-.5);a[0].type='shop';a[1].type='rest';if(a[2].type==='shop'||a[2].type==='rest')a[2].type='fight'}
   if(!L[5].some(n=>n.type==='rest'))rnd(L[5]).type='rest';
-  if(!L.slice(2,6).some(r=>r.some(n=>n.type==='elite'))){const c=rnd(L[2].concat(L[4]).filter(n=>n.type==='fight'));if(c)c.type='elite'}
+  for(const l of[2,4]){if(!L[l].some(n=>n.type==='elite')){const c=rnd(L[l].filter(n=>n.type==='fight'));if(c)c.type='elite'}}
   {const a=L[6].slice().sort(()=>Math.random()-.5);a[0].type='rest';a[1].type=Math.random()<0.5?'shop':'rest'}
   for(const row of L)for(const n of row){if(n.type==='fight')n.def=n.l<=1?'sprout':n.l<=3?rnd(['sprout','root']):'root';if(n.type==='elite')n.def='elite'}
   for(let l=0;l<7;l++){const A=L[l],B=L[l+1];
@@ -311,6 +311,7 @@ function drawMap(){if(MAPBG.complete&&MAPBG.naturalWidth){ctx.drawImage(MAPBG,0,
     if(nodesOk())nodeImg(n.type,n.x,n.y,r*2.5/128*(boss?0.98:1));else{ctx.fillStyle=NT[n.type].c;ctx.beginPath();ctx.arc(n.x,n.y,r,0,6.283);ctx.fill();ctx.strokeStyle=can?'#fff3c4':'#0c0a1e';ctx.lineWidth=can?5:3;ctx.stroke();icon(n.type,n.x,n.y,r)}
     if(can&&nodesOk()){ctx.strokeStyle='#fff3c4';ctx.lineWidth=3;ctx.beginPath();ctx.arc(n.x,n.y,r*1.22,0,6.283);ctx.stroke()}
     ctx.globalAlpha=1;
+    if(n.type==='elite'&&!n.done){txt('реликвия',n.x,n.y+r+16,15,'#ffd27a',null,true)}
     if(run.cur===n){if(nodesOk())nodeImg('hero',n.x+r*0.9,n.y-r*0.9,0.42);else{ctx.strokeStyle='#ffd27a';ctx.lineWidth=4;ctx.beginPath();ctx.arc(n.x,n.y,r+6,0,6.283);ctx.stroke()}}}
   const lg=['fight','elite','shop','rest'];lg.forEach((k,i)=>{const x=60+i*140;if(nodesOk())nodeImg(k,x,942,0.3);else{ctx.fillStyle=NT[k].c;ctx.beginPath();ctx.arc(x,942,15,0,6.283);ctx.fill();icon(k,x,942,15)}txt(k==='elite'?'Сильный':NT[k].n,x+22,942,18,'#c9c3e6','left')});
   txt(run.cur?'Выбери, куда идти дальше':'Выбери, с чего начать путь',W/2,982,20,'#e6e1f5');
