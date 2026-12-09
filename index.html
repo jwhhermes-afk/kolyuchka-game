@@ -201,7 +201,7 @@ function makeMap(){
 function newRun(){HERO_MAX=80;heroHp=HERO_MAX;run={relics:[],up:{},carry:0,stock:{heavy:0,fire:1,ghost:0},coins:0,fights:0,map:makeMap(),cur:null};scene='map';uiT=0;toast=null;shop=null}
 function reachable(){if(scene==='victory'||!run)return[];return run.cur?run.cur.e.map(i=>run.map[run.cur.l+1][i]):run.map[0]}
 function enterNode(n){run.cur=n;n.done=true;uiT=0;
-  if(n.type==='shop'){scene='shop';shop={msg:''}}
+  if(n.type==='shop'){scene='shop';{const pool=RKEYS.filter(k=>run.relics.indexOf(k)<0);shop={msg:'',relic:pool.length?rnd(pool):null,sold:false}}}
   else if(n.type==='rest'){scene='rest'}
   else startBattle(ENEMIES[n.def])}
 function onWin(){sfx.win();const d=foeDef;rewardBall=null;rewardCoins=d.boss?0:d.coins[0]+Math.floor(Math.random()*(d.coins[1]-d.coins[0]+1));run.coins+=rewardCoins;run.fights++;
@@ -264,6 +264,7 @@ function drawReward(){sceneBG();hud();txt('Награда',W/2,104,44,'#ffd27a',
 /* ---- нажатия ---- */
 const SHOPK=['heavy','fire','ghost'];
 const shopCard=i=>({x:25+i*190,y:200,w:170,h:310});
+const RELB={x:60,y:690,w:480,h:120},relPrice=k=>RELICS[k].curse?50:75;
 const HEALB={x:60,y:560,w:480,h:84},LEAVE={x:150,y:870,w:300,h:84};
 const RESTB=[{x:50,y:560,w:500,h:110},{x:50,y:700,w:500,h:110}];
 const VICB={x:150,y:640,w:300,h:84};
@@ -275,6 +276,7 @@ function uiTap(p){
   else if(scene==='shop'){
     for(let i=0;i<3;i++)if(inBox(p,shopCard(i))){const k=SHOPK[i];if(run.coins>=PRICE[k]){run.coins-=PRICE[k];sfx.coin();run.stock[k]++;shop.msg='Куплен шар: '+BT[k].n+' (на один бросок)'}else shop.msg='Не хватает монет';return}
     if(inBox(p,HEALB)){if(heroHp>=HERO_MAX)shop.msg='Здоровье и так полное';else if(run.coins<HEAL_PRICE)shop.msg='Не хватает монет';else{run.coins-=HEAL_PRICE;sfx.heal();heroHp=Math.min(HERO_MAX,heroHp+HEAL_AMT);shop.msg='Вылечились'}return}
+    if(shop.relic&&!shop.sold&&inBox(p,RELB)){const k=shop.relic;if(run.coins<relPrice(k))shop.msg='Не хватает монет';else{run.coins-=relPrice(k);shop.sold=true;sfx.coin();run.relics.push(k);if(k==='glass'){HERO_MAX=Math.ceil(HERO_MAX/2);heroHp=Math.min(heroHp,HERO_MAX)}shop.msg='Куплена реликвия: '+RELICS[k].n}return}
     if(inBox(p,LEAVE)){scene='map';shop=null}}
   else if(scene==='rest'){
     if(inBox(p,RESTB[0])){const h=Math.round(HERO_MAX*0.375);heroHp=Math.min(HERO_MAX,heroHp+h);toast={s:'Отдохнули: +'+h+' здоровья',t:0};scene='map'}
@@ -323,7 +325,11 @@ function drawShop(){sceneBG();hud();txt('Магазин',W/2,100,44,'#ffd27a',nu
     rr(c.x+14,c.y+c.h-62,c.w-28,48,12);ctx.fillStyle='#ff9a4d';ctx.fill();coinIcon(c.x+46,c.y+c.h-38,13);txt(String(PRICE[k]),c.x+68,c.y+c.h-37,26,'#24113a','left',true);ctx.globalAlpha=1}
   txt('В сумке: '+(SHOPK.filter(k=>run.stock[k]>0).map(k=>BT[k].n.toLowerCase()+' '+run.stock[k]).join(', ')||'пусто'),W/2,545,17,'#a9a6d6');
   btn(HEALB,'Лечение +'+HEAL_AMT+' здоровья за '+HEAL_PRICE,heroHp<HERO_MAX&&run.coins>=HEAL_PRICE,25);
-  if(shop.msg)txt(shop.msg,W/2,700,24,'#7fd3ff',null,true);
+  if(shop.msg)txt(shop.msg,W/2,664,20,'#7fd3ff',null,true);
+  if(shop.relic&&!shop.sold){const k=shop.relic,R=RELICS[k],pr=relPrice(k),ok=run.coins>=pr;ctx.globalAlpha=ok?1:0.6;rr(RELB.x,RELB.y,RELB.w,RELB.h,16);ctx.fillStyle='#1f2147';ctx.fill();ctx.strokeStyle=R.curse?'#ff5c7a':'#ffd27a';ctx.lineWidth=3;ctx.stroke();
+    relicIcon(k,RELB.x+52,RELB.y+60,34);txt(R.n+(R.curse?' (проклятие)':''),RELB.x+100,RELB.y+26,20,'#fff','left',true);wrap(R.d,RELB.x+100,RELB.y+58,270,15,'#c9c3e6',18,'left');
+    rr(RELB.x+RELB.w-92,RELB.y+30,80,48,12);ctx.fillStyle='#ff9a4d';ctx.fill();coinIcon(RELB.x+RELB.w-74,RELB.y+54,12);txt(String(pr),RELB.x+RELB.w-54,RELB.y+55,24,'#24113a','left',true);ctx.globalAlpha=1}
+  else if(shop.relic)txt('Реликвия куплена',W/2,745,20,'#a9a6d6');
   btn(LEAVE,'Уйти',true,32)}
 function drawRest(){sceneBG();hud();txt('Привал',W/2,100,44,'#7ee08a',null,true);
   const fl=Math.sin(uiT*9)*6;ctx.fillStyle='#5a3a22';ctx.save();ctx.translate(300,420);ctx.rotate(.4);ctx.fillRect(-60,-8,120,16);ctx.rotate(-.8);ctx.fillRect(-60,-8,120,16);ctx.restore();
