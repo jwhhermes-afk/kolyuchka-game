@@ -8,7 +8,7 @@ name=sys.argv[1]; files=sys.argv[2:6]
 RATIO=[float(x) for x in sys.argv[6:10]] if len(sys.argv)>6 else [1,1,1,1]
 KEYS=['idle','hurt','attack','lose'];NS=[4,4,5,5]
 W,H,AX,GY=300,260,150,236
-TARGET_H=210  # высота врага в кадре дыхания
+TARGET_H=float(os.environ.get('TH','210'))  # высота врага в кадре дыхания
 OUT='assets/foe_%s/'%name;os.makedirs(OUT,exist_ok=True)
 def robust_bottom(m):
     rows=np.where(m.sum(1)>=25)[0];return rows[-1]
