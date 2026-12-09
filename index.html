@@ -57,6 +57,7 @@ function drawAtk(){const on=state==='aim',dy=btnDown>0?3:0;ctx.globalAlpha=on?1:
   rr(ATK.x,ATK.y+6,ATK.w,ATK.h,16);ctx.fillStyle='#7a2f12';ctx.fill();
   rr(ATK.x,ATK.y+dy,ATK.w,ATK.h-(dy?0:0),16);const g=ctx.createLinearGradient(0,ATK.y,0,ATK.y+ATK.h);g.addColorStop(0,'#ffcf5a');g.addColorStop(1,'#ff8a2a');ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='#3a1608';ctx.lineWidth=3;ctx.stroke();
   txt('АТАКА',ATK.x+ATK.w/2,ATK.y+ATK.h/2+1+dy,30,'#3a1608',null,true);ctx.globalAlpha=1}
+let aimA=0,aimStart=null;
 let pops=[],hero={anim:'idle',t:0},foe={anim:'idle',t:0},fired=false;
 const FANIM={idle:{n:4,d:0.28,loop:1},hurt:{n:4,d:0.1},attack:{n:5,d:0.1},lose:{n:5,d:0.2}};
 function setFoe(a){foe.anim=a;foe.t=0}
@@ -69,19 +70,19 @@ function heroFrame(){const A=ANIM[hero.anim];let i=Math.floor(hero.t/A.d);if(A.l
 
 function makePegs(){const p=[];let row=0;for(let y=TOP+118;y<H-70;y+=52,row++){const xs=row%2?[118,170,222,274,326,378,430,482]:[144,196,248,300,352,404,456];for(const x of xs){if(Math.random()<0.1)continue;p.push({x:x+(Math.random()*4-2),y:y+(Math.random()*4-2),hit:false,glow:0})}}return p}
 function newIntent(){intent=6+Math.floor(Math.random()*5)}
-function restart(){pegs=makePegs();heroHp=HERO_MAX;foeHp=FOE_MAX;shot=0;turn=1;state='aim';t=0;ball=null;aiming=false;hero={anim:'idle',t:0};foe={anim:'idle',t:0};fired=false;aim={x:0,y:1};texts=[];parts=[];pops=[];proj=null;newIntent()}
+function restart(){pegs=makePegs();heroHp=HERO_MAX;foeHp=FOE_MAX;shot=0;turn=1;state='aim';t=0;ball=null;aiming=false;hero={anim:'idle',t:0};foe={anim:'idle',t:0};fired=false;aim={x:0,y:1};aimA=0;texts=[];parts=[];pops=[];proj=null;newIntent()}
 restart();
 
 function pop(x,y,s,c,size){texts.push({x,y,s,c,t:0,size:size||22})}
 function burst(x,y,c,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,v=60+Math.random()*160;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,c,t:0})}}
 
 function toGame(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
-function setAim(p){let dx=p.x-LX,dy=p.y-LY;const d=Math.hypot(dx,dy);if(d<4)return;dx/=d;dy/=d;if(dy<-0.2){dy=-0.2;dx=Math.sign(dx||1)*Math.sqrt(1-dy*dy)}aim={x:dx,y:dy}}
+function setAim(p){if(!aimStart)return;aimA=Math.max(-1.7,Math.min(1.7,aimStart.a+(p.x-aimStart.x)*0.004));aim={x:Math.sin(aimA),y:Math.cos(aimA)}}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();const p=toGame(e);
   if(state==='win'||state==='lose'){if(t>1.6&&p.x>BTN.x&&p.x<BTN.x+BTN.w&&p.y>BTN.y&&p.y<BTN.y+BTN.h)restart();return}
   if(state!=='aim')return;
   if(p.x>ATK.x&&p.x<ATK.x+ATK.w&&p.y>ATK.y&&p.y<ATK.y+ATK.h){fireNow();return}
-  aiming=true;setAim(p);try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+  aiming=true;aimStart={x:p.x,a:aimA};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
 cv.addEventListener('pointermove',e=>{if(aiming)setAim(toGame(e))});
 cv.addEventListener('pointerup',()=>{aiming=false});
 cv.addEventListener('pointercancel',()=>{aiming=false});
