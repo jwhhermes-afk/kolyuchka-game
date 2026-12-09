@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Колючка: особые штыри</title>
+<title>Колючка: виды шаров</title>
 <meta name="claude:search" content="Браузерная игра-пачинко с роглайк-боем: игрок ведёт пальцем, чтобы прицелиться, и бросает шар на поле со штырями. Каждый отскок добавляет урон, а в конце хода ёжик Колючка бьёт злую репу Корнееда. Ночной лес, графика нарисована кодом, управление касанием для планшета.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet">
@@ -28,6 +28,15 @@ const W=600,H=1000,TOP=272,LX=300,LY=TOP+40,WL=98,WR=502;
 const itemsOk=()=>ITEMS.complete&&ITEMS.naturalWidth>0;
 function item(i,x,y,k){const z=64*k;ctx.drawImage(ITEMS,i*64,0,64,64,x-z/2,y-z/2,z,z)}
 const PR=9,BR=10,G=1100,SPEED=720,E=0.72,DMG=2;
+const BT={plain:{n:'Обычный',d:'Урон 2 за штырь',dmg:2,e:0.72,g:1},
+ heavy:{n:'Тяжёлый',d:'Урон 3, падает быстро',dmg:3,e:0.5,g:1.4},
+ fire:{n:'Огненный',d:'Поджигает штыри рядом',dmg:2,e:0.72,g:1},
+ ghost:{n:'Призрак',d:'Проходит 10 штырей, урон 5',dmg:5,e:0.72,g:1}};
+const BKEYS=['plain','heavy','fire','ghost'];
+let hand=[],sel=0,cur=BT.plain,ghostLeft=0;
+const CARD=(i)=>({x:18+i*76,y:930,w:70,h:60});
+function dealHand(){const k=BKEYS.slice();for(let i=k.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[k[i],k[j]]=[k[j],k[i]]}hand=k.slice(0,3);sel=0}
+function ballColor(k){return k==='heavy'?['#6b7280','#2b2f3a']:k==='ghost'?['#e6fbff','#7fd3ff']:k==='fire'?['#fff6c8','#ff7a2a']:['#ffffff','#b9c2d8']}
 const HERO_MAX=60,FOE_MAX=330;
 const F='"Pixelify Sans",sans-serif';
 const SPRF={};
@@ -51,8 +60,14 @@ addEventListener('resize',fit);fit();
 
 let pegs,ball,state,t,shot,heroHp,foeHp,intent,turn,aim,aiming,stuck,fly,texts=[],parts=[],proj=null,heroHurt=0,foeHurt=0,foeLunge=0,heroLunge=0,banner=null,firstShot=true;
 const BTN={x:170,y:560,w:260,h:76};
-const ATK={x:190,y:932,w:220,h:56};let btnDown=0;
-function fireNow(){if(state!=='aim')return;aiming=false;btnDown=0.15;ball={x:LX,y:LY,vx:aim.x*SPEED,vy:aim.y*SPEED};state='fly';stuck=0;fly=0;shot=0;crits=0;firstShot=false}
+const ATK={x:250,y:932,w:330,h:56};let btnDown=0;
+function startBall(){cur=BT[hand[sel]];ghostLeft=cur===BT.ghost?10:0}
+function fireNow(){if(state!=='aim')return;startBall();aiming=false;btnDown=0.15;ball={k:hand[sel],x:LX,y:LY,vx:aim.x*SPEED,vy:aim.y*SPEED};state='fly';stuck=0;fly=0;shot=0;crits=0;firstShot=false}
+function drawCards(){const on=state==='aim';ctx.globalAlpha=on?1:0.4;
+  for(let i=0;i<3;i++){const c=CARD(i),k=hand[i],S=i===sel;rr(c.x,c.y,c.w,c.h,12);ctx.fillStyle=S?'#3b3f86':'#1a1c3d';ctx.fill();ctx.strokeStyle=S?'#ffd27a':'#4a4d86';ctx.lineWidth=S?3:2;ctx.stroke();
+    drawBall(c.x+c.w/2,c.y+22,k);txt(BT[k].n,c.x+c.w/2,c.y+47,13,S?'#fff':'#c9c3e6',null,true)}
+  ctx.globalAlpha=1;
+  if(on){txt(BT[hand[sel]].d,W/2,TOP+58,16,'#c9c3e6')}}
 function drawAtk(){const on=state==='aim',dy=btnDown>0?3:0;ctx.globalAlpha=on?1:0.4;
   rr(ATK.x,ATK.y+6,ATK.w,ATK.h,16);ctx.fillStyle='#7a2f12';ctx.fill();
   rr(ATK.x,ATK.y+dy,ATK.w,ATK.h-(dy?0:0),16);const g=ctx.createLinearGradient(0,ATK.y,0,ATK.y+ATK.h);g.addColorStop(0,'#ffcf5a');g.addColorStop(1,'#ff8a2a');ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='#3a1608';ctx.lineWidth=3;ctx.stroke();
@@ -71,7 +86,7 @@ function heroFrame(){const A=ANIM[hero.anim];let i=Math.floor(hero.t/A.d);if(A.l
 function kindOf(){const r=Math.random();return r<0.05?'crit':r<0.08?'bomb':r<0.10?'refresh':'peg'}
 function makePegs(){const p=[];let row=0;for(let y=TOP+118;y<H-70;y+=52,row++){const xs=row%2?[118,170,222,274,326,378,430,482]:[144,196,248,300,352,404,456];for(const x of xs){if(Math.random()<0.1)continue;p.push({x:x+(Math.random()*4-2),y:y+(Math.random()*4-2),hit:false,glow:0,k:kindOf()})}}return p}
 function newIntent(){intent=6+Math.floor(Math.random()*5)}
-function restart(){pegs=makePegs();heroHp=HERO_MAX;foeHp=FOE_MAX;shot=0;crits=0;booms=[];turn=1;state='aim';t=0;ball=null;aiming=false;hero={anim:'idle',t:0};foe={anim:'idle',t:0};fired=false;aim={x:0,y:1};aimA=0;texts=[];parts=[];pops=[];proj=null;newIntent()}
+function restart(){pegs=makePegs();heroHp=HERO_MAX;foeHp=FOE_MAX;shot=0;crits=0;booms=[];dealHand();turn=1;state='aim';t=0;ball=null;aiming=false;hero={anim:'idle',t:0};foe={anim:'idle',t:0};fired=false;aim={x:0,y:1};aimA=0;texts=[];parts=[];pops=[];proj=null;newIntent()}
 restart();
 
 function pop(x,y,s,c,size){texts.push({x,y,s,c,t:0,size:size||22})}
@@ -83,33 +98,36 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();const p=toGame(e);
   if(state==='win'||state==='lose'){if(t>1.6&&p.x>BTN.x&&p.x<BTN.x+BTN.w&&p.y>BTN.y&&p.y<BTN.y+BTN.h)restart();return}
   if(state!=='aim')return;
   if(p.x>ATK.x&&p.x<ATK.x+ATK.w&&p.y>ATK.y&&p.y<ATK.y+ATK.h){fireNow();return}
+  for(let i=0;i<3;i++){const c=CARD(i);if(p.x>c.x&&p.x<c.x+c.w&&p.y>c.y&&p.y<c.y+c.h){sel=i;return}}
   aiming=true;aimStart={x:p.x,a:aimA};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
 cv.addEventListener('pointermove',e=>{if(aiming)setAim(toGame(e))});
 cv.addEventListener('pointerup',()=>{aiming=false});
 cv.addEventListener('pointercancel',()=>{aiming=false});
 
-function preview(){const pts=[];let x=LX,y=LY,vx=aim.x*SPEED,vy=aim.y*SPEED;const dt=1/120;
-  for(let i=0;i<110;i++){vy+=G*dt;x+=vx*dt;y+=vy*dt;if(x<WL+BR){x=WL+BR;vx=-vx}if(x>WR-BR){x=WR-BR;vx=-vx}
-    if(i%5==0)pts.push([x,y]);if(pegs.some(p=>(p.x-x)**2+(p.y-y)**2<(PR+BR)**2)){pts.push([x,y]);break}}return pts}
+function preview(){const pts=[];const pt=BT[hand[sel]];let gl=pt===BT.ghost?10:0;let x=LX,y=LY,vx=aim.x*SPEED,vy=aim.y*SPEED;const dt=1/120;
+  for(let i=0;i<110;i++){vy+=G*pt.g*dt;x+=vx*dt;y+=vy*dt;if(x<WL+BR){x=WL+BR;vx=-vx}if(x>WR-BR){x=WR-BR;vx=-vx}
+    if(i%5==0)pts.push([x,y]);if(pegs.some(p=>{if((p.x-x)**2+(p.y-y)**2>=(PR+BR)**2)return false;if(gl>0){if(!p.pv){p.pv=1;gl--}return false}return true})){pts.push([x,y]);break}}return pts}
 
-function hitPeg(p,depth){if(p.hit)return;p.hit=true;p.glow=1;
-  if(p.k==='crit'){crits++;shot+=DMG;pop(p.x,p.y-16,'КРИТ ×'+(1+crits*0.5),'#ffe45c',24);burst(p.x,p.y,'#ffe45c',10)}
+function hitPeg(p,depth,dm){dm=dm||cur.dmg;if(p.hit)return;p.hit=true;p.glow=1;
+  if(p.k==='crit'){crits++;shot+=dm;pop(p.x,p.y-16,'КРИТ ×'+(1+crits*0.5),'#ffe45c',24);burst(p.x,p.y,'#ffe45c',10)}
   else if(p.k==='bomb'){shot+=BOMB_DMG;pop(p.x,p.y-16,'+'+BOMB_DMG,'#ff9a4d',24);booms.push({x:p.x,y:p.y,t:0});burst(p.x,p.y,'#ff7a2a',22);
     for(const q of pegs)if(!q.hit&&(q.x-p.x)**2+(q.y-p.y)**2<BOMB_R*BOMB_R)hitPeg(q,depth+1)}
-  else if(p.k==='refresh'){shot+=DMG;pop(p.x,p.y-16,'+'+DMG,'#ffd27a',20);refreshField()}
-  else{shot+=DMG;pop(p.x,p.y-16,'+'+DMG,'#ffd27a',20)}}
+  else if(p.k==='refresh'){shot+=dm;pop(p.x,p.y-16,'+'+dm,'#ffd27a',20);refreshField()}
+  else{shot+=dm;pop(p.x,p.y-16,'+'+dm,'#ffd27a',20)}
+  if(cur===BT.fire&&depth===0){burst(p.x,p.y,'#ff7a2a',8);for(const q of pegs)if(!q.hit&&q.k!=='bomb'&&q.k!=='refresh'&&(q.x-p.x)**2+(q.y-p.y)**2<54*54)hitPeg(q,depth+1,1)}}
 function refreshField(){const keep=pegs.filter(p=>p.hit);const b=ball;
   const fresh=makePegs().filter(n=>!keep.some(h=>(h.x-n.x)**2+(h.y-n.y)**2<38*38)&&!(b&&(b.x-n.x)**2+(b.y-n.y)**2<44*44));
   pegs=keep.concat(fresh);banner={s:'Поле перемешалось!',t:0}}
 function dmgTotal(){return Math.round(shot*(1+crits*0.5))}
-function stepBall(dt){const b=ball;b.vy+=G*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;
+function stepBall(dt){const b=ball;b.vy+=G*cur.g*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;
   if(b.x<WL+BR){b.x=WL+BR;b.vx=Math.abs(b.vx)*0.9}
   if(b.x>WR-BR){b.x=WR-BR;b.vx=-Math.abs(b.vx)*0.9}
   if(b.y<TOP+BR){b.y=TOP+BR;b.vy=Math.abs(b.vy)*0.9}
   const m=PR+BR;
-  const cur=pegs;for(const p of cur){if(cur!==pegs)break;const dx=b.x-p.x,dy=b.y-p.y,d2=dx*dx+dy*dy;if(d2>=m*m)continue;
+  const arr=pegs;for(const p of arr){if(arr!==pegs)break;const dx=b.x-p.x,dy=b.y-p.y,d2=dx*dx+dy*dy;if(d2>=m*m){p.gh=false;continue}
+    if(p.gh)continue;if(ghostLeft>0&&!p.hit){ghostLeft--;p.gh=true;p.glow=1;hitPeg(p,0);continue}
     const d=Math.sqrt(d2)||0.01,nx=dx/d,ny=dy/d;b.x=p.x+nx*m;b.y=p.y+ny*m;
-    const vn=b.vx*nx+b.vy*ny;if(vn<0){b.vx-=(1+E)*vn*nx;b.vy-=(1+E)*vn*ny}
+    const vn=b.vx*nx+b.vy*ny;if(vn<0){b.vx-=(1+cur.e)*vn*nx;b.vy-=(1+cur.e)*vn*ny}
     b.vx+=(Math.random()-.5)*10;p.glow=1;
     if(!p.hit)hitPeg(p,0)}
   const sp=Math.hypot(b.vx,b.vy);if(sp>1400){b.vx*=1400/sp;b.vy*=1400/sp}}
@@ -137,7 +155,7 @@ function update(dt){
     if(t>1.0&&!proj&&fired){if(foeHp<=0){state='win';t=0;setAnim('win')}else{state='enemy';t=0;foeLunge=0.5;fired=false;setFoe('attack')}}}
   else if(state==='enemy'){
     if(t>0.32&&t-dt<=0.32){heroHp=Math.max(0,heroHp-intent);heroHurt=0.4;setAnim('hurt');burst(135,170,'#ff5c7a',14);pop(135,115,'-'+intent,'#ff5c7a',36)}
-    if(t>(heroHp<=0?0.75:1.0)){if(heroHp<=0){state='lose';t=0;setAnim('lose')}else{state='aim';t=0;turn++;shot=0;newIntent()}}}
+    if(t>(heroHp<=0?0.75:1.0)){if(heroHp<=0){state='lose';t=0;setAnim('lose')}else{state='aim';t=0;turn++;shot=0;newIntent();dealHand()}}}
   heroHurt=Math.max(0,heroHurt-dt);foeHurt=Math.max(0,foeHurt-dt);foeLunge=Math.max(0,foeLunge-dt);heroLunge=Math.max(0,heroLunge-dt);
   for(const x of texts)x.t+=dt;texts=texts.filter(x=>x.t<1);
   for(const p of parts){p.t+=dt;p.vy+=500*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}parts=parts.filter(p=>p.t<0.7);
@@ -221,15 +239,16 @@ function drawBoard(){
     if(itemsOk())item(p.hit?1:({peg:0,crit:2,bomb:3,refresh:4})[p.k],p.x,p.y,p.k==='peg'||p.hit?0.5:0.58);
     else{ell(p.x,p.y,PR,PR,p.hit?'#ff9a4d':({peg:'#7fd3ff',crit:'#ffe45c',bomb:'#333',refresh:'#4fcf7a'})[p.k])}}
   for(const q of booms){const k=q.t/0.45;ctx.globalAlpha=1-k;if(itemsOk())item(6,q.x,q.y,1.2+2.2*k);ctx.strokeStyle='#ffb347';ctx.lineWidth=4;ctx.beginPath();ctx.arc(q.x,q.y,BOMB_R*k,0,6.283);ctx.stroke();ctx.globalAlpha=1}
-  drawAtk();
+  drawAtk();drawCards();
   ctx.fillStyle='#1c1838';ctx.beginPath();ctx.arc(LX,LY,17,0,6.283);ctx.fill();ctx.strokeStyle='#5a5a8a';ctx.lineWidth=3;ctx.stroke();
   if(state==='aim'){ctx.fillStyle='rgba(255,255,255,.8)';for(const [x,y] of preview()){ctx.beginPath();ctx.arc(x,y,3,0,6.283);ctx.fill()}drawBall(LX,LY)}
-  if(ball)drawBall(ball.x,ball.y);
+  if(ball)drawBall(ball.x,ball.y,ball.k);for(const p of pegs)p.pv=0;
   txt('Ход '+turn,WL+12,TOP+30,18,'#c9c3e6','left');
   txt('Урон: '+dmgTotal()+(crits?'  (×'+(1+crits*0.5)+')':''),WR-12,TOP+30,24,shot?(crits?'#ffe45c':'#ffd27a'):'#c9c3e6','right',true);
   if(state==='aim'&&firstShot){rr(64,TOP+52,472,32,12);ctx.fillStyle='rgba(10,8,30,.78)';ctx.fill();txt('Веди пальцем, чтобы прицелиться, и жми «Атака»',W/2,TOP+69,17,'#e6e1f5')}}
 
-function drawBall(x,y){if(itemsOk()){item(5,x,y,0.5);return}
+function drawBall(x,y,kk){const k=kk||hand[sel];if(k==='plain'||!k){if(itemsOk()){item(5,x,y,0.5);return}}
+  else{const [c1,c2]=ballColor(k);ctx.globalAlpha=k==='ghost'?0.75:1;if(k==='fire'&&itemsOk())item(6,x,y,0.55);else{const g=ctx.createRadialGradient(x-3,y-4,1,x,y,BR+1);g.addColorStop(0,c1);g.addColorStop(1,c2);ell(x,y,BR+(k==='heavy'?2:0),BR+(k==='heavy'?2:0),g)}ctx.globalAlpha=1;return}
   ell(x,y+3,BR,BR,'rgba(0,0,0,.4)');const g=ctx.createRadialGradient(x-3,y-4,1,x,y,BR);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#b9c2d8');ell(x,y,BR,BR,g)}
 
 function drawProj(){if(!proj)return;
@@ -261,7 +280,7 @@ let last=performance.now();
 function loop(now){const dt=Math.min(0.033,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 if(document.fonts)document.fonts.load('20px "Pixelify Sans"').catch(()=>{});
-window.__game={restart,get state(){return state},fire(ax,ay){aim={x:ax,y:ay};ball={x:LX,y:LY,vx:ax*SPEED,vy:ay*SPEED};state='fly';stuck=0;fly=0;shot=0;crits=0;firstShot=false},step(n){for(let i=0;i<n;i++)update(1/60)},get info(){return{heroHp,foeHp,shot,pegs:pegs.length,turn,crits}}};
+window.__game={restart,get state(){return state},fire(ax,ay,idx){aim={x:ax,y:ay};if(idx!==undefined)sel=idx;startBall();ball={k:hand[sel],x:LX,y:LY,vx:ax*SPEED,vy:ay*SPEED};state='fly';stuck=0;fly=0;shot=0;crits=0;firstShot=false},step(n){for(let i=0;i<n;i++)update(1/60)},get hand(){return hand.slice()},get info(){return{heroHp,foeHp,shot,pegs:pegs.length,turn,crits}}};
 }
 </script>
 </body>
