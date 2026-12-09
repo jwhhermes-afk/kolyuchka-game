@@ -1,0 +1,43 @@
+name: Сборка APK для Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, 'claude/project-thread-dcg14y' ]
+    paths: [ 'index.html', 'assets/**', 'capacitor.config.json', 'package.json', '.github/workflows/android.yml' ]
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Установка Capacitor
+        run: npm install
+      - name: Копируем игру в www
+        run: |
+          mkdir -p www
+          cp index.html www/index.html
+      - name: Создаём Android-проект
+        run: npx cap add android
+      - name: Портретный экран и полноэкранный режим
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's|<activity|<activity android:screenOrientation="portrait"|' "$M"
+          S=android/app/src/main/res/values/styles.xml
+          sed -i '/AppTheme.NoActionBarLaunch/!{/AppTheme.NoActionBar"/,/<\/style>/ s|</style>|<item name="android:windowFullscreen">true</item></style>|}' "$S"
+          sed -i 's|versionName ".*"|versionName "1.0"|' android/app/build.gradle
+      - name: Собираем APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kolyuchka-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
