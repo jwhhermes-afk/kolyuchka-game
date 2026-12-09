@@ -8,10 +8,10 @@ const res=await p.evaluate(([N,SP,MUL])=>{
  const tap=(x,y)=>{const r=c.getBoundingClientRect();c.dispatchEvent(new PointerEvent('pointerdown',{clientX:r.left+x/600*r.width,clientY:r.top+y/1000*r.height,bubbles:true}))};
  const out=[];
  for(let n=0;n<N;n++){g.mul=MUL;g.restart();let guard=0,won=false,shots=0,maxAct=0;
-  while(guard++<20000){const sc=g.scene;maxAct=Math.max(maxAct,g.run.act);
+  while(guard++<20000){const sc=g.scene;maxAct=Math.max(maxAct,g.run.cur?g.run.cur.l:0);
    if(sc==='map'){const r=g.reachable();let q=r[Math.floor(Math.random()*r.length)];const hp=g.info.heroHp/g.info.heroMax;
      const pr=r.find(x=>x.type==='rest');if(pr&&hp<0.6)q=pr;const ps=r.find(x=>x.type==='shop');if(ps&&g.run.coins>=40&&Math.random()<0.6)q=ps;
-     tap(q.x,q.y)}
+     g.enter(q.l,q.i)}
    else if(sc==='reward'){const o=g.rw.opts;let i=o.findIndex(x=>x.t==='relic'&&x.k!=='glass'&&x.k!=='compass');if(i<0)i=o.findIndex(x=>x.t==='up');if(i<0)i=o.findIndex(x=>x.t==='ball');if(i<0)i=0;g.pick(i)}
    else if(sc==='shop'){for(let k=0;k<4;k++){const co=g.run.coins;if(co>=45)tap(25+2*190+85,350);else if(co>=40)tap(25+190+85,350);else if(co>=30)tap(25+85,350)}
      if(g.info.heroHp<g.info.heroMax-15&&g.run.coins>=25)tap(300,602);tap(300,912)}
@@ -25,5 +25,5 @@ const res=await p.evaluate(([N,SP,MUL])=>{
   out.push({won,fights:g.run.fights,shots,act:maxAct})}
  return out},[N,SPREAD,MUL]);
 const w=res.filter(r=>r.won).length;const d={};res.forEach(r=>{const k=r.act+':'+Math.floor(r.fights/3)*3;d[k]=(d[k]||0)+1});
-console.log('wins',w+'/'+N,'avg fights',(res.reduce((a,r)=>a+r.fights,0)/N).toFixed(1),'avg shots',(res.reduce((a,r)=>a+r.shots,0)/N).toFixed(0),'acts reached',JSON.stringify([0,1,2].map(a=>res.filter(r=>r.act>=a).length)));
+console.log('wins',w+'/'+N,'avg fights',(res.reduce((a,r)=>a+r.fights,0)/N).toFixed(1),'avg shots',(res.reduce((a,r)=>a+r.shots,0)/N).toFixed(0),'row reached',JSON.stringify([4,8,12,15].map(a=>res.filter(r=>r.act>=a).length)));
 console.log(errs);await b.close()})()
