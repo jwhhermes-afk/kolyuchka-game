@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [ main, 'claude/project-thread-dcg14y' ]
-    paths: [ 'index.html', 'assets/**', 'capacitor.config.json', 'android-res/**', 'package.json', '.github/workflows/android.yml' ]
+    paths: [ 'index.html', 'assets/**', 'capacitor.config.json', 'android-res/**', 'android-java/**', 'package.json', '.github/workflows/android.yml' ]
 
 permissions:
   contents: write
@@ -35,6 +35,8 @@ jobs:
         run: npx cap add android
       - name: Иконка приложения
         run: cp -r android-res/* android/app/src/main/res/
+      - name: Полноэкранный режим (скрыть статус-бар и кнопки, вырез камеры)
+        run: cp android-java/MainActivity.java android/app/src/main/java/com/kolyuchka/game/MainActivity.java
       - name: Портретный экран и полноэкранный режим
         run: |
           M=android/app/src/main/AndroidManifest.xml
