@@ -3,9 +3,9 @@
 <head>
 <script>
 /* Автообновление: APK при запуске спрашивает у сайта номер свежей версии и, если она новее, открывает её */
-(function(){try{var B=/*BUILD*/0;window.__BUILD=B;if(!window.Capacitor||location.hostname.indexOf('github.io')>=0)return;
+(function(){try{var B=/*BUILD*/0;window.__BUILD=B;if(!window.Capacitor||location.hostname.indexOf('github.io')>=0){window.__upd=window.Capacitor?'сайт':'';return}window.__upd='проверка…';
 var U='https://jwhhermes-afk.github.io/kolyuchka-game/',c=new AbortController();setTimeout(function(){c.abort()},4000);
-fetch(U+'version.json?'+Date.now(),{cache:'no-store',signal:c.signal}).then(function(r){return r.json()}).then(function(v){if(v&&v.build>B)location.replace(U)}).catch(function(){})}catch(e){}})();
+fetch(U+'version.json?'+Date.now(),{cache:'no-store',signal:c.signal}).then(function(r){return r.json()}).then(function(v){window.__upd='сайт '+(v&&v.build)+' / у меня '+B;if(v&&v.build>B){window.__upd+=' → обновляю';location.replace(U)}else window.__upd+=' (свежая)'}).catch(function(e){window.__upd='нет связи: '+(e&&e.name)+' '+(e&&e.message)})}catch(e){}})();
 </script>
 <meta charset="utf-8">
 <meta name="theme-color" content="#000000">
@@ -857,6 +857,7 @@ function drawIntro(){
     ctx.shadowColor='#ff7a1a';ctx.shadowBlur=30;ctx.lineWidth=12;ctx.strokeStyle='#5a1a05';ctx.strokeText('КОЛЮЧКА',300,150);ctx.fillStyle='#ffd27a';ctx.fillText('КОЛЮЧКА',300,150);ctx.shadowBlur=0;
     if(T>1.6){const a2=Math.min(1,(T-1.6)/0.8),sv=hasSave();ctx.lineJoin='round';ctx.textAlign='center';ctx.textBaseline='middle';
       [['Продолжить',sv],['Новый забег',true],['Настройки',true]].forEach((b,j)=>{const r=TB(j);ctx.globalAlpha=a2*(b[1]?1:0.5);ctx.font='700 38px '+F;ctx.shadowColor='rgba(0,0,0,0.9)';ctx.shadowBlur=14;ctx.lineWidth=8;ctx.strokeStyle='rgba(0,0,0,0.75)';ctx.strokeText(b[0],300,r.y+r.h/2);ctx.shadowBlur=0;ctx.fillStyle=b[1]?'#fff3d6':'#b9b4c4';ctx.fillText(b[0],300,r.y+r.h/2)})}ctx.globalAlpha=1}
+  if(f.title&&window.__upd){ctx.globalAlpha=0.7;ctx.font='16px '+F;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.shadowColor='#000';ctx.shadowBlur=6;ctx.fillText('сборка '+window.__BUILD+' · '+window.__upd,300,1000+OY*0.6);ctx.shadowBlur=0;ctx.globalAlpha=1}
   if(!f.title){ctx.globalAlpha=0.8;rr(SKIPB.x,SKIPB.y,SKIPB.w,SKIPB.h,12);ctx.fillStyle='#000a';ctx.fill();txt('Пропустить',SKIPB.x+SKIPB.w/2,SKIPB.y+SKIPB.h/2,18,'#fff3d6');ctx.globalAlpha=1}
   // progress dots
   if(!f.title)for(let j=0;j<INTRO.length;j++){ctx.fillStyle=j<=intro.i?'#ffd27a':'#ffffff44';ctx.fillRect(300-INTRO.length*9+j*18,990+OY*0.6,12,4)}}
