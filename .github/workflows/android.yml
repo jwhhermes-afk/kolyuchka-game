@@ -51,7 +51,7 @@ jobs:
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's|<activity|<activity android:screenOrientation="portrait"|' "$M"
           S=android/app/src/main/res/values/styles.xml
-          sed -i '/AppTheme.NoActionBarLaunch/!{/AppTheme.NoActionBar"/,/<\/style>/ s|</style>|<item name="android:windowFullscreen">true</item></style>|}' "$S"
+          sed -i '/AppTheme.NoActionBarLaunch/!{/AppTheme.NoActionBar"/,/<\/style>/ s|</style>|<item name="android:windowFullscreen">true</item><item name="android:windowBackground">@android:color/black</item><item name="android:statusBarColor">@android:color/black</item><item name="android:navigationBarColor">@android:color/black</item></style>|}' "$S"
           sed -i 's|versionName ".*"|versionName "1.0"|' android/app/build.gradle
       - name: Собираем APK
         working-directory: android
