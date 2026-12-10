@@ -2,9 +2,9 @@
   "appId": "com.kolyuchka.game",
   "appName": "Колючка",
   "webDir": "www",
-  "backgroundColor": "#0e1022",
+  "backgroundColor": "#000000",
   "android": {
-    "backgroundColor": "#0e1022"
+    "backgroundColor": "#000000"
   },
   "server": {
     "allowNavigation": [

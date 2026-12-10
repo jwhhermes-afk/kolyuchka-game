@@ -8,6 +8,7 @@ var U='https://jwhhermes-afk.github.io/kolyuchka-game/',c=new AbortController();
 fetch(U+'version.json?'+Date.now(),{cache:'no-store',signal:c.signal}).then(function(r){return r.json()}).then(function(v){if(v&&v.build>B)location.replace(U)}).catch(function(){})}catch(e){}})();
 </script>
 <meta charset="utf-8">
+<meta name="theme-color" content="#000000">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Колючка: длинный акт</title>
 <meta name="claude:search" content="Браузерная игра-пачинко с роглайк-боем: игрок ведёт пальцем, чтобы прицелиться, и бросает шар на поле со штырями. Каждый отскок добавляет урон, а в конце хода ёжик Колючка бьёт злую репу Корнееда. Ночной лес, графика нарисована кодом, управление касанием для планшета.">
@@ -22,7 +23,7 @@ fetch(U+'version.json?'+Date.now(),{cache:'no-store',signal:c.signal}).then(func
    COLOUR and TYPE: глубокий индиго, мох, голубые штыри, оранжевый акцент; Pixelify Sans
    LAYOUT: сверху сцена боя, снизу поле, всё в одном холсте по центру */
 :root{color-scheme:dark}
-html,body{margin:0;height:100%;background:#0e1022;overflow:hidden;overscroll-behavior:none}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
 body{display:flex;align-items:center;justify-content:center;font-family:"Pixelify Sans",sans-serif;color:#f4ecff}
 canvas{display:block;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 </style>
@@ -1060,11 +1061,7 @@ function word(n){const a=n%10,b=n%100;return a==1&&b!=11?'ход':a>=2&&a<=4&&(b
 function draw(){drawGame()}
 function mir(top,fn){ctx.save();ctx.beginPath();if(top)ctx.rect(0,-OY,W,OY);else ctx.rect(0,H,W,OY);ctx.clip();if(top)ctx.scale(1,-1);else{ctx.translate(0,2*H);ctx.scale(1,-1)}fn();ctx.restore()}
 function dimEdge(top,a0,a1){const g=top?ctx.createLinearGradient(0,0,0,-OY):ctx.createLinearGradient(0,H,0,H+OY);g.addColorStop(0,'rgba(6,6,18,'+a0+')');g.addColorStop(1,'rgba(6,6,18,'+a1+')');ctx.fillStyle=g;ctx.fillRect(0,top?-OY:H,W,OY)}
-function drawMarginsPre(){if(OY<1||scene==='intro')return;
-  ctx.fillStyle='#0e1022';ctx.fillRect(0,-OY,W,OY);ctx.fillRect(0,H,W,OY);
-  if(scene==='battle'){if(BG.complete&&BG.naturalWidth)mir(true,()=>ctx.drawImage(BG,0,0,W,TOP));if(BOARD.complete&&BOARD.naturalWidth)mir(false,()=>ctx.drawImage(BOARD,0,TOP,W,H-TOP));dimEdge(true,0,.55);dimEdge(false,0,.6)}
-  else if(scene==='shop'||scene==='rest'){const im=scene==='shop'?SHOPBG:RESTBG;if(im.complete&&im.naturalWidth){mir(true,()=>ctx.drawImage(im,0,-33,600,1066));mir(false,()=>ctx.drawImage(im,0,-33,600,1066));dimEdge(true,0,.5);dimEdge(false,0,.55)}}
-  else if(scene==='reward'||scene==='victory'){ctx.fillStyle='#1a1d45';ctx.fillRect(0,-OY,W,OY);ctx.fillStyle='#0e1022';ctx.fillRect(0,H,W,OY)}}
+function drawMarginsPre(){if(OY<1||scene==='intro')return;ctx.fillStyle='#000';ctx.fillRect(0,-OY,W,OY);ctx.fillRect(0,H,W,OY)}
 function drawGame(){ctx.setTransform(scale*dpr,0,0,scale*dpr,0,Math.round(OY*scale*dpr));ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';drawMarginsPre();
   if(scene!=='battle'){drawScene();drawRelicInfo();drawMute();drawMenu();return}
   if(BG.complete&&BG.naturalWidth)ctx.drawImage(BG,0,0,W,TOP);else drawSky();
