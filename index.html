@@ -403,16 +403,21 @@ function makeMap(act){
     for(let i=0;i<n;i++){row.push({l,i,x:300-span/2+span*i/(n-1)+(Math.random()*20-10),y:250+(N-1-l)*SP+(Math.random()*10-5),type:'fight',e:[],done:false})}
     L.push(row)}
   L.push([{l:N,i:0,x:300,y:150,type:'boss',e:[],done:false}]);
-  for(let l=1;l<=N-2;l++){for(const n of L[l]){const r=Math.random(),el=0.13;
-    n.type=r<0.5?'fight':(r<0.5+el&&l>=3)?'elite':r<0.5+el+0.15?'shop':'rest'}}
-  for(const n of L[1])if(n.type==='elite')n.type='fight';
-  for(const k of[3,7,10]){const a=L[k].slice().sort(()=>Math.random()-.5);a[0].type='shop';a[1].type='rest';for(const q of a.slice(2))if(q.type==='shop'||q.type==='rest')q.type='fight'}
-  {const a=L[N-1].slice().sort(()=>Math.random()-.5);a[0].type='rest';a[1].type=Math.random()<0.5?'shop':'rest'}
-  for(let k=0;k<60&&L.slice(3,N-2).reduce((a,r)=>a+r.filter(n=>n.type==='elite').length,0)<4;k++){const c=rnd(L[3+Math.floor(Math.random()*(N-5))].filter(n=>n.type==='fight'));if(c)c.type='elite'}
-  for(const row of L)for(const n of row)n.enc=makeEnc(act,n.l,n.type,N);
   for(let l=0;l<N;l++){const A_=L[l],B=L[l+1];
     for(const a of A_){const o=B.map((b,i)=>[Math.abs(b.x-a.x),i]).sort((p,q)=>p[0]-q[0]);a.e.push(o[0][1]);if(o[1]&&o[1][0]<190&&Math.random()<0.45)a.e.push(o[1][1])}
     B.forEach((b,i)=>{if(!A_.some(a=>a.e.includes(i))){const a=A_.map(a=>[Math.abs(a.x-b.x),a]).sort((p,q)=>p[0]-q[0])[0][1];a.e.push(i)}})}
+  for(let l=1;l<=N-2;l++){for(const n of L[l]){const r=Math.random(),el=0.13;
+    n.type=r<0.6?'fight':r<0.73?(l>=3?'elite':'fight'):r<0.83?'shop':'rest'}}
+  for(const n of L[1])if(n.type==='elite')n.type='fight';
+  for(const k of[3,7,10]){const a=L[k].slice().sort(()=>Math.random()-.5);a[0].type='shop';a[1].type='rest';a[0].forced=a[1].forced=1;for(const q of a.slice(2))if(q.type==='shop'||q.type==='rest')q.type='fight'}
+  {const a=L[N-1].slice().sort(()=>Math.random()-.5);a[0].type='rest';a[0].forced=1;a[1].type=Math.random()<0.5?'shop':'rest';a[1].forced=1}
+  for(let k=0;k<60&&L.slice(3,N-2).reduce((a,r)=>a+r.filter(n=>n.type==='elite').length,0)<4;k++){const c=rnd(L[3+Math.floor(Math.random()*(N-5))].filter(n=>n.type==='fight'));if(c)c.type='elite'}
+  {const svc=t=>t==='shop'||t==='rest',par=n=>n.l>0?L[n.l-1].filter(p=>p.e.includes(n.i)):[],anc=(n,d)=>{let cur=[n],out=[];for(let k=0;k<d;k++){const nx=[];for(const c of cur)for(const p of par(c))if(!nx.includes(p))nx.push(p);out=out.concat(nx);cur=nx}return out};
+   for(let pass=0;pass<3;pass++)for(let l=1;l<=N-1;l++)for(const n of L[l]){if(!svc(n.type))continue;
+    for(const p of par(n)){if(!svc(p.type))continue;if(!p.forced)p.type='fight';else if(!n.forced){n.type='fight';break}}
+    if(!svc(n.type))continue;
+    for(const p of anc(n,3)){if(p.type===n.type){if(!p.forced)p.type='fight';else if(!n.forced){n.type='fight';break}}}}}
+  for(const row of L)for(const n of row)n.enc=makeEnc(act,n.l,n.type,N);
   L.worldH=250+(N-1)*SP+140;return L}
 function newRun(){walk=null;HERO_MAX=80;heroHp=HERO_MAX;run={seen:{},act:0,relics:[],up:{},carry:0,stock:{heavy:0,fire:1,ghost:0},coins:0,fights:0,map:makeMap(0),cur:null};scene='map';mapFocus(true);uiT=0;toast=null;shop=null}
 function reachable(){if(scene==='victory'||!run)return[];return run.cur?run.cur.e.map(i=>run.map[run.cur.l+1][i]):run.map[0]}
@@ -593,7 +598,7 @@ const THEME=new Audio('data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2Zj
 function themePlay(){if(!THEME.paused||themeFade)return;THEME.muted=sfx.muted;const p=THEME.play();if(p&&p.catch)p.catch(()=>{})}
 function themeTick(dt){THEME.muted=sfx.muted;if(themeFade>0){themeFade-=dt;THEME.volume=Math.max(0,0.8*themeFade/1.5);if(themeFade<=0){themeFade=-1;THEME.pause()}}
   else if(intro&&THEME.paused&&themeFade===0&&THEME.readyState>0)themePlay()}
-window.__vp=()=>[VH,OY,scale,cv.width,cv.height,dpr];window.__theme=()=>[THEME.paused,THEME.currentTime,THEME.duration,THEME.volume];window.__intro=n=>{intro.i=n;intro.t=0};
+window.__map=(a)=>makeMap(a||0);window.__vp=()=>[VH,OY,scale,cv.width,cv.height,dpr];window.__theme=()=>[THEME.paused,THEME.currentTime,THEME.duration,THEME.volume];window.__intro=n=>{intro.i=n;intro.t=0};
 function startIntro(){introMode=true;fit();intro={i:0,t:0,ty:0,end:false};scene='intro';sfx.unlock();themePlay()}
 function introNext(){if(!intro)return;const f=INTRO[intro.i];
   if(f.title){introDone();return}
