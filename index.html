@@ -58,7 +58,7 @@ const RELICS={
 const SET=(()=>{const o={snd:true,vol:1,vib:true};try{if(localStorage.getItem('kol_mute')==='1')o.snd=false;const j=JSON.parse(localStorage.getItem('kol_set')||'null');if(j){if(typeof j.snd==='boolean')o.snd=j.snd;if(typeof j.vol==='number')o.vol=Math.max(0,Math.min(1,j.vol));if(typeof j.vib==='boolean')o.vib=j.vib}}catch(e){}return o})();
 function saveSet(){try{localStorage.setItem('kol_set',JSON.stringify(SET))}catch(e){}}
 const vibLast={};
-function vib(pat,key,gap){if(!SET.vib||!navigator.vibrate)return;const t=performance.now();key=key||'v';if(vibLast[key]&&t-vibLast[key]<(gap||0))return;vibLast[key]=t;try{navigator.vibrate(pat)}catch(e){}}
+function vib(pat,key,gap){if(!SET.vib)return;const nv=window.KolVib;if(!nv&&!navigator.vibrate)return;const t=performance.now();key=key||'v';if(vibLast[key]&&t-vibLast[key]<(gap||0))return;vibLast[key]=t;try{if(nv)nv.v((Array.isArray(pat)?pat:[pat]).map(x=>Math.max(12,Math.round(x))).join(','));else navigator.vibrate(pat)}catch(e){}}
 const sfx=(()=>{let ac=null,master=null,nb=null,last={};
   function A(){if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;try{ac=new C()}catch(e){return null}master=ac.createGain();master.gain.value=0.55*SET.vol;master.connect(ac.destination)}if(ac.state==='suspended')ac.resume();return ac}
   function ok(n,gap){const t=performance.now();if(last[n]&&t-last[n]<gap)return false;last[n]=t;return SET.snd}
@@ -133,7 +133,7 @@ function drawMenu(){if(!menu)return;menu.t+=0.016;const m=menu.mode;ctx.save();c
   ctx.beginPath();ctx.arc(kx,MSL.y,24,0,6.283);ctx.fillStyle='#fff3d0';ctx.fill();ctx.strokeStyle='#3a1608';ctx.lineWidth=4;ctx.stroke();
   txt(Math.round(SET.vol*100)+'%',MP.x+MP.w-40,MSL.y-38,28,'#cfc9ee','right');
   txt('Вибрация',MP.x+40,MTOG(1).y+35,34,'#f4ecff','left',true);togBtn(MTOG(1),SET.vib);
-  if(!navigator.vibrate)txt('(на этом устройстве не работает)',W/2,MTOG(1).y+98,22,'#9a96c8');
+  if(!navigator.vibrate&&!window.KolVib)txt('(на этом устройстве не работает)',W/2,MTOG(1).y+98,22,'#9a96c8');
   if(m==='start'){btn(MB1,'Продолжить забег',menu.sv,32);btn(MB2,'Новый забег',true,32);if(!menu.sv)txt('Сохранённого забега пока нет',W/2,MB2.y+MB2.h+34,22,'#9a96c8')}
   else if(m==='intro'){btn(MB1,'Закрыть',true,34)}
   else{btn(MB1,'Продолжить',true,34);btn(MB2,menu.conf?'Точно? Нажми ещё раз':'Начать заново',true,menu.conf?28:34);if(menu.conf)txt('Текущий забег пропадёт',W/2,MB2.y+MB2.h+34,22,'#ff9aa8')}

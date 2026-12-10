@@ -50,6 +50,8 @@ jobs:
         run: |
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's|<activity|<activity android:screenOrientation="portrait"|' "$M"
+          grep -q 'permission.VIBRATE' "$M" || sed -i 's|<application|<uses-permission android:name="android.permission.VIBRATE" />\n    <application|' "$M"
+          grep -n 'VIBRATE' "$M"
           S=android/app/src/main/res/values/styles.xml
           sed -i '/AppTheme.NoActionBarLaunch/!{/AppTheme.NoActionBar"/,/<\/style>/ s|</style>|<item name="android:windowFullscreen">true</item><item name="android:windowBackground">@android:color/black</item><item name="android:statusBarColor">@android:color/black</item><item name="android:navigationBarColor">@android:color/black</item></style>|}' "$S"
           sed -i 's|versionName ".*"|versionName "1.0"|' android/app/build.gradle

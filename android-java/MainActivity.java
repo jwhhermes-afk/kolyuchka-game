@@ -1,7 +1,11 @@
 package com.kolyuchka.game;
 
 import android.os.Build;
+import android.content.Context;
 import android.os.Bundle;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.webkit.JavascriptInterface;
 import android.view.WindowManager;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -17,6 +21,25 @@ public class MainActivity extends BridgeActivity {
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         }
         hideBars();
+        try {
+            final Vibrator vb = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+            getBridge().getWebView().addJavascriptInterface(new Object() {
+                @JavascriptInterface
+                public boolean has() { return vb != null && vb.hasVibrator(); }
+                @JavascriptInterface
+                public void v(String csv) {
+                    try {
+                        if (vb == null) return;
+                        String[] a = csv.split(",");
+                        long[] p = new long[a.length + 1];
+                        p[0] = 0;
+                        for (int i = 0; i < a.length; i++) p[i + 1] = Math.max(1L, Long.parseLong(a[i].trim()));
+                        if (Build.VERSION.SDK_INT >= 26) vb.vibrate(VibrationEffect.createWaveform(p, -1));
+                        else vb.vibrate(p, -1);
+                    } catch (Exception e) { }
+                }
+            }, "KolVib");
+        } catch (Exception e) { }
     }
 
     @Override
