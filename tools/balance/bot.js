@@ -1,0 +1,112 @@
+// Run simulator: plays whole runs with a simple bot. Usage: node bot.js RUNS K [gamefile] [seed-ish label]
+const { load } = require('./harness');
+const RUNS = +process.argv[2] || 20, K = +process.argv[3] || 4, FILE = process.argv[4];
+const g = load(FILE && FILE!=='-' ? FILE : undefined); const D = g.D;
+if (process.argv[5]) D(require('fs').readFileSync(process.argv[5],'utf8'));
+D(`window.__snap=function(){return{pegs:(()=>{const c=pegs.map(p=>Object.assign({},p));c.forEach((p,i)=>{if(pegs[i].pair)p.pair=c[pegs.indexOf(pegs[i].pair)]});return c})(),obs:obs.map(o=>Object.assign({},o)),
+ v:[ball,shot,crits,popped,booms,fuses,bolts,extraBalls,usedBreakfast,state,t,fly,stuck,banner,springKick,ghostLeft,cur,curK,heroHp,lastShot,sel,hand.slice(),fired,quillLeft,proj,hero],coins:run.coins,stock:Object.assign({},run.stock)}}`);
+D(`window.__rest=function(s){pegs=s.pegs;obs=s.obs;[ball,shot,crits,popped,booms,fuses,bolts,extraBalls,usedBreakfast,state,t,fly,stuck,banner,springKick,ghostLeft,cur,curK,heroHp,lastShot,sel,hand,fired,quillLeft,proj,hero]=s.v;run.coins=s.coins;run.stock=s.stock}`);
+D(`window.__fly=function(ax,ay,idx){window.__game.fire(ax,ay,idx);let n=0;while(state==='fly'&&n<3000){update(1/60);n++}return shot}`);
+D(`window.__fwd=function(){let n=0;while(scene==='battle'&&state!=='aim'&&state!=='win'&&state!=='lose'&&n<20000){update(1/60);n++}if(state==='win'||state==='lose'){let m=0;while(m<10){update(1/60);m++}}return state}`);
+const dt = 1 / 60;
+function pickAngle(idx) {
+  if (K <= 1) { const a = (Math.random() * 2 - 1) * 1.45; return [Math.sin(a), Math.cos(a)]; }
+  let best = null, bv = -1;
+  for (let i = 0; i < K; i++) {
+    const a = (Math.random() * 2 - 1) * 1.45, ax = Math.sin(a), ay = Math.cos(a);
+    const s = D('__snap()'); const v = D(`__fly(${ax},${ay},${idx})`); D('__rest')(s);
+    if (v > bv) { bv = v; best = [ax, ay]; }
+  }
+  return best;
+}
+function battle(stats, kind) {
+  let turns = 0, shots = [];
+  while (true) {
+    const st = D('state');
+    if (st === 'win' || st === 'lose') break;
+    if (st !== 'aim') { D('__fwd()'); continue; }
+    turns++; if (turns > 60) { D('heroHp=0;state="lose"'); break; }
+    // target: lowest hp alive
+    D('{let b=-1,bh=1e9;foes.forEach((f,i)=>{if(!f.dead&&f.hp<bh){bh=f.hp;b=i}});if(b>=0)tgt=b}');
+    const hand = D('hand.slice()'); let idx = 0;
+    const big = kind === 'boss' || kind === 'elite', low = D('heroHp/HERO_MAX') < 0.35;
+    if ((big || low) && hand.length > 1) { const pr = ['ghost', 'fire', 'heavy']; for (const k of pr) { const j = hand.indexOf(k); if (j >= 0) { idx = j; break } } }
+    const [ax, ay] = pickAngle(idx);
+    const v = D(`__fly(${ax},${ay},${idx})`); shots.push(v);
+    D('__fwd()');
+  }
+  return { win: D('state') === 'win', turns, shots };
+}
+function chooseNode(opts) {
+  const hp = D('heroHp/HERO_MAX'), coins = D('run.coins');
+  const w = opts.map(n => {
+    const t = n.type;
+    if (t === 'boss') return 1;
+    if (t === 'rest') return hp < 0.55 ? 6 : 1;
+    if (t === 'shop') return coins >= 60 ? 4 : coins >= 25 && hp < 0.6 ? 3 : 0.5;
+    if (t === 'elite') return hp > 0.75 ? 3 : hp > 0.5 ? 1 : 0.2;
+    if (t === 'fight') return hp > 0.4 ? 2 : 1;
+    return 2.5; // rooms
+  });
+  let r = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < opts.length; i++) { r -= w[i]; if (r <= 0) return i } return 0;
+}
+function room() {
+  const R = D('room'), opts = R.opts, hp = D('heroHp/HERO_MAX'), type = R.type;
+  let pick = -1;
+  const en = opts.map(o => o.ok);
+  if (type === 'forge') pick = en.indexOf(true);
+  else if (type === 'chest') pick = en[1] ? 1 : 0;
+  else if (type === 'trader') pick = en[0] ? 0 : en[2] ? 2 : -1;
+  else if (type === 'altar') pick = hp > 0.7 && en[0] ? 0 : -1;
+  else if (type === 'well') pick = -1;
+  else { const c = []; for (let i = 0; i < opts.length; i++) if (en[i]) c.push(i); pick = hp > 0.45 ? c[Math.floor(Math.random() * Math.min(2, c.length))] : c[c.length - 1]; }
+  if (pick >= 0 && pick !== undefined) D(`room.opts[${pick}].f()`);
+  D("room=null;scene='map'");
+}
+function shop() {
+  let guard = 0;
+  while (guard++ < 10 && D('heroHp<HERO_MAX-12&&run.coins>=HEAL_PRICE')) D('run.coins-=HEAL_PRICE;heroHp=Math.min(HERO_MAX,heroHp+HEAL_AMT)');
+  if (D('shop.relic&&!shop.sold&&!RELICS[shop.relic].curse&&run.coins>=relPrice(shop.relic)')) D('run.coins-=relPrice(shop.relic);shop.sold=true;run.relics.push(shop.relic)');
+  while (guard++ < 20 && D('run.coins>=70')) D("{const k=rnd(['fire','ghost','heavy']);run.coins-=PRICE[k];run.stock[k]++}");
+  D("scene='map';shop=null");
+}
+function reward() {
+  const o = D('rw.opts.map(o=>o.t+":"+(o.k||"")+":"+(o.t==="relic"?(RELICS[o.k].curse?1:0):0))');
+  let i = o.findIndex(s => s.startsWith('relic') && s.endsWith(':0'));
+  if (i < 0) i = o.findIndex(s => s.startsWith('up'));
+  if (i < 0) i = o.findIndex(s => s.startsWith('ball'));
+  if (i < 0) i = 0;
+  D(`pickReward(${i})`);
+}
+const out = [];
+for (let r = 0; r < RUNS; r++) {
+  D('newRun()');
+  const log = { fights: [], end: null };
+  let steps = 0;
+  while (steps++ < 200) {
+    const sc = D('scene');
+    if (sc === 'victory') { log.end = 'victory'; break; }
+    if (sc === 'map') {
+      const ns = D('reachable().map(n=>({type:n.type,l:n.l}))');
+      if (!ns.length) { log.end = 'stuck'; break; }
+      const i = chooseNode(ns); const act = D('run.act'), hp0 = D('heroHp'), type = ns[i].type, l = ns[i].l;
+      D(`enterNode(reachable()[${i}])`);
+      const sc2 = D('scene');
+      if (sc2 === 'battle') {
+        const names = D('foes.map(f=>f.def.name)'), fhp = D('foes.reduce((a,f)=>a+f.max,0)');
+        const res = battle(log, type);
+        log.fights.push({ act, l, type, names, fhp, hp0, hp1: D('heroHp'), max: D('HERO_MAX'), up: D('run.up.plain||0'), med: res.shots.slice().sort((a,b)=>a-b)[Math.floor(res.shots.length/2)], turns: res.turns, avg: res.shots.reduce((a, b) => a + b, 0) / res.shots.length, win: res.win });
+        if (!res.win) { log.end = 'dead'; log.at = { act, l, type, names }; break; }
+        D('battleEnd()');
+      } else if (sc2 === 'shop') shop();
+      else if (sc2 === 'rest') { if (D('heroHp<HERO_MAX*0.7')) D('heroHp=Math.min(HERO_MAX,heroHp+Math.round(HERO_MAX*0.375))'); else D('HERO_MAX+=8;heroHp+=8'); D("scene='map'"); }
+      else if (sc2 === 'room') room();
+    } else if (sc === 'reward') reward();
+    else if (sc === 'battle') { D('battleEnd()'); }
+    else { log.end = 'scene:' + sc; break; }
+  }
+  log.relics = D('run.relics.slice()'); log.up = D('Object.assign({},run.up)'); log.coins = D('run.coins');
+  out.push(log);
+  process.stderr.write('.');
+}
+console.log(JSON.stringify(out));
