@@ -31,6 +31,8 @@ jobs:
         run: |
           mkdir -p www
           cp index.html www/index.html
+          sed -i "s|/\*BUILD\*/0|$(git log -1 --format=%ct)|" www/index.html
+          grep -c "var B=$(git log -1 --format=%ct)" www/index.html
       - name: Создаём Android-проект
         run: npx cap add android
       - name: Иконка приложения
