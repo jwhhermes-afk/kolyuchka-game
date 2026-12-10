@@ -3,5 +3,12 @@
   "appName": "Колючка",
   "webDir": "www",
   "backgroundColor": "#0e1022",
-  "android": { "backgroundColor": "#0e1022" }
+  "android": {
+    "backgroundColor": "#0e1022"
+  },
+  "server": {
+    "allowNavigation": [
+      "jwhhermes-afk.github.io"
+    ]
+  }
 }

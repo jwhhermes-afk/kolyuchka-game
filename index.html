@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
+<script>
+/* Автообновление: APK при запуске спрашивает у сайта номер свежей версии и, если она новее, открывает её */
+(function(){try{var B=/*BUILD*/0;window.__BUILD=B;if(!window.Capacitor||location.hostname.indexOf('github.io')>=0)return;
+var U='https://jwhhermes-afk.github.io/kolyuchka-game/',c=new AbortController();setTimeout(function(){c.abort()},4000);
+fetch(U+'version.json?'+Date.now(),{cache:'no-store',signal:c.signal}).then(function(r){return r.json()}).then(function(v){if(v&&v.build>B)location.replace(U)}).catch(function(){})}catch(e){}})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Колючка: длинный акт</title>
