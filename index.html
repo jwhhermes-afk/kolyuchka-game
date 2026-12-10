@@ -254,14 +254,42 @@ function shapePts(kind){const D=23,cy=(PY0+PY1)/2,cx=300,Y0=PY0,Y1=PY1,hh=Y1-Y0;
     for(const t of[[140,Y0+300,-0.5],[460,Y0+300,0.5],[190,Y0+330,-0.25],[410,Y0+330,0.25],[300,Y0+290,0]])T([[t[0],t[1]],[t[0]+Math.sin(t[2])*-10,t[1]+70]],0)}
   else if(kind==='skullface'){const sy=Y0+175;T(ellipsePts(cx,sy,168,150,Math.PI*0.78,Math.PI*2.22,40),0);for(const sx of[-1,1]){T(ellipsePts(cx+sx*64,sy+20,38,40,0,6.283,14),0,true);p.push({x:cx+sx*64,y:sy+20})}
     p.push({x:cx,y:sy+75},{x:cx-13,y:sy+100},{x:cx+13,y:sy+100});for(let i=0;i<7;i++)p.push({x:cx-90+i*30,y:sy+150});for(let i=0;i<6;i++)p.push({x:cx-75+i*30,y:sy+178});T(ellipsePts(cx,sy+150,130,120,0.1,Math.PI-0.1,20),0)}
+  /* ---- ещё раскладки: лес ---- */
+  else if(kind==='pines'){const tree=(x,yt,w,h)=>{TD([[x-w*0.3,yt+h*0.36],[x,yt],[x+w*0.3,yt+h*0.36],[x-w*0.3,yt+h*0.36]],25,0);TD([[x-w*0.2,yt+h*0.44],[x-w*0.5,yt+h*0.76],[x+w*0.5,yt+h*0.76],[x+w*0.2,yt+h*0.44]],25,0);p.push({x,y:yt+h*0.86},{x,y:yt+h*0.98})};
+    tree(185,Y0+5,160,250);tree(415,Y0+5,160,250);tree(300,Y0+262,200,275)}
+  else if(kind==='owl'){const hy=Y0+215;TD(ellipsePts(cx,hy,172,205,-Math.PI*0.32,Math.PI*1.32,34),35,0);T([[cx-120,hy-150],[cx-150,hy-205],[cx-70,hy-188]],0);T([[cx+70,hy-188],[cx+150,hy-205],[cx+120,hy-150]],0);
+    for(const sx of[-1,1]){T(ellipsePts(cx+sx*68,hy-40,50,50,0,6.283,13),0,true);p.push({x:cx+sx*68,y:hy-40})}T([[cx-14,hy+8],[cx,hy+34],[cx+14,hy+8]],0);
+    for(let r=0;r<2;r++)for(let k=-1.5+(r%2?0.5:0);k<=1.5;k+=1)if(Math.abs(k)<=1.5-r*0.5)T([[cx+k*46-15,hy+85+r*48],[cx+k*46,hy+100+r*48],[cx+k*46+15,hy+85+r*48]],0)}
+  else if(kind==='leaf'){const top=Y0+8,bot=Y1-28,L=bot-top,E=t=>172*Math.pow(Math.sin(Math.PI*t),0.85),o=[];for(let i=0;i<=24;i++){const t=i/24;o.push([cx+E(t),top+t*L])}for(let i=24;i>=0;i--){const t=i/24;o.push([cx-E(t),top+t*L])}TD(o,33,0,true);
+    TD([[cx,top+40],[cx,bot+12]],34,0);for(const t of[0.28,0.5,0.72]){const y=top+t*L,e=E(t-0.09)*0.82;for(const sx of[-1,1])TD([[cx+sx*20,y],[cx+sx*e,y-e*0.62]],30,0)}}
+  /* ---- ещё раскладки: пещера ---- */
+  else if(kind==='crystals'){const cr=(x,y,a,L,w)=>{const ca=Math.cos(a),sa=Math.sin(a),P=(u,v)=>[x+u*sa+v*ca,y-u*ca+v*sa];TD([P(0,-w),P(L*0.8,-w),P(L,0),P(L*0.8,w),P(0,w)],27,0)};
+    for(const g of[[175,Y0+250],[425,Y0+250],[300,Y1-15]]){cr(g[0],g[1],0,140,20);cr(g[0]-24,g[1],-0.55,95,16);cr(g[0]+24,g[1],0.55,95,16)}for(const x of[220,380])cr(x,Y0-4,Math.PI,80,15)}
+  else if(kind==='rails'){const pts=[[125,Y0+40],[470,Y0+175],[130,Y0+330],[470,Y0+475]];for(const off of[-22,22])TD(pts.map((q,i)=>[q[0],q[1]+off]),31,0);
+    for(let i=0;i<3;i++){const a=pts[i],b=pts[i+1];for(const t of[0.3,0.7])p.push({x:a[0]+(b[0]-a[0])*t,y:a[1]+(b[1]-a[1])*t})}}
+  else if(kind==='bats'){const bat=(x,y,s)=>{for(const sx of[-1,1]){const P=(u,v)=>[x+sx*u*s,y+v*s];TD([P(14,-16),P(55,-56),P(115,-66)],28,0);TD([P(115,-66),P(110,-22)],28,0);for(const q of[[91,-34],[72,-4],[52,-26],[32,4]])p.push({x:P(q[0],q[1])[0],y:P(q[0],q[1])[1]});p.push({x:x+sx*9*s,y:y-36*s})}p.push({x,y:y-14*s},{x,y:y+10*s})};
+    bat(200,Y0+90,1);bat(400,Y0+225,1);bat(205,Y0+375,1);bat(395,Y1-30,0.9)}
+  /* ---- ещё раскладки: общие ---- */
+  else if(kind==='honeycomb'){const R=70,dx=R*1.5,dy=R*Math.sqrt(3);for(let c=-2;c<=2;c++)for(let r=-1;r<=3;r++){const x=cx+c*dx,y=Y0+70+r*dy+(c%2?dy/2:0);if(y>Y1-30)continue;TD(Array.from({length:6},(_,i)=>[x+Math.cos(i*Math.PI/3)*R,y+Math.sin(i*Math.PI/3)*R]),36,0,true)}}
+  else if(kind==='stairs'){for(let i=0;i<6;i++){const y=Y0+40+i*92,x=122+i*42;TD([[x,y],[x+69,y]],23,0);const y2=y+46,x2=478-i*42;TD([[x2-69,y2],[x2,y2]],23,0)}}
+  else if(kind==='bridge'){const arc=(x0,x1,y)=>{T(ellipsePts((x0+x1)/2,y,(x1-x0)/2,62,Math.PI,2*Math.PI,10),0)};
+    for(let i=0;i<4;i++)arc(122+i*92,202+i*92,Y0+120);T([[118,Y0+120],[482,Y0+120]].map(q=>[q[0],q[1]+4]),2);
+    for(let i=0;i<3;i++)arc(165+i*92,245+i*92,Y0+330);for(let i=0;i<4;i++)TD([[160+i*92,Y0+340],[160+i*92,Y0+470]],32,0)}
+  else if(kind==='checker'){for(let r=0;r<7;r++)for(let c=0;c<5;c++)if((r+c)%2===0){const x=140+c*80,y=Y0+35+r*78;p.push({x:x-11,y:y-11},{x:x+11,y:y-11},{x:x-11,y:y+11},{x:x+11,y:y+11})}}
+  /* ---- живые доски: штыри двигаются ---- */
+  else if(kind==='carousel'){const c0=[cx,Y0+235];for(const g of[[150,20,0.55],[88,12,-0.85]])for(let i=0;i<g[1];i++){const a=i/g[1]*6.283;p.push({x:c0[0]+Math.cos(a)*g[0],y:c0[1]+Math.sin(a)*g[0],mv:{cx:c0[0],cy:c0[1],r:g[0],w:g[2]},ma:a})}
+    p.push({x:c0[0],y:c0[1]},{x:c0[0]-20,y:c0[1]+14},{x:c0[0]+20,y:c0[1]+14});for(let r=0;r<3;r++)for(let k=0;k<7;k++){const x=135+k*55+(r%2?27:0);if(x<480)p.push({x,y:Y0+430+r*44})}}
+  else if(kind==='swing'){for(let r=0;r<7;r++){const y=Y0+25+r*80,ph=r*1.1,w=r%2?1.1:-0.9;for(let k=0;k<7;k++){const x0=150+k*50;p.push({x:x0,y,mv:{x0,amp:30,w},ma:ph})}}}
+  else if(kind==='pinwheels'){const wh=(x,y,w)=>{p.push({x,y});for(let i=0;i<4;i++)for(let j=1;j<=3;j++){const a=i*Math.PI/2,r=j*22;p.push({x:x+Math.cos(a)*r,y:y+Math.sin(a)*r,mv:{cx:x,cy:y,r,w},ma:a})}};
+    wh(195,Y0+105,0.9);wh(405,Y0+105,-0.9);wh(300,Y0+270,1.1);wh(195,Y0+435,-0.9);wh(405,Y0+435,0.9);for(const q of[[300,Y0+105],[125,Y0+270],[475,Y0+270],[300,Y0+435],[300,Y1-15]])p.push({x:q[0],y:q[1]})}
   return p}
-const FOREST_K=['roots','web','mushrooms'],CAVE_K=['stalactites','shelves','geode'],BOSS_K={boss0:'roots',boss1:'skullface',boss2:'bush'},BOSS_BOARDS=['bush','skullface'],SHAPES2=SHAPES.concat(FOREST_K,CAVE_K,['bush','skullface']);
-function pickKind(){const th=run&&run.act===1?CAVE_K:FOREST_K;return rnd(['grid','scatter','rings','waves','tree','columns','grid','scatter'].concat(SHAPES,th,th,th))}
-function bossKind(defs){for(const d of defs)for(const k in BOSS_K)if(ENEMIES[k]===d)return BOSS_K[k];return null}
+const FOREST_K=['roots','web','mushrooms','pines','owl','leaf'],CAVE_K=['stalactites','shelves','geode','crystals','rails','bats'],GEN_K=['honeycomb','stairs','bridge','checker'],MOVING=['carousel','swing','pinwheels'],NOOBS=FOREST_K.slice(3).concat(CAVE_K.slice(3),GEN_K,MOVING),BOSS_K={boss0:'roots',boss1:'skullface',boss2:'bush'},BOSS_BOARDS=['bush','skullface'],SHAPES2=SHAPES.concat(FOREST_K,CAVE_K,GEN_K,MOVING,['bush','skullface']);
+function pickKind(){const th=run&&run.act===1?CAVE_K:FOREST_K;return rnd(['grid','scatter','rings','waves','tree','columns','grid','scatter'].concat(SHAPES,GEN_K,th,th,MOVING))}
+function bossKind(defs){for(const d of defs)for(const k in BOSS_K)if(ENEMIES[k]===d)return BOSS_K[k];if(defs.some(d=>d.elite)&&Math.random()<0.5)return rnd(MOVING);return null}
 function dedup(a,r){const o=[];for(const z of a)if(o.every(q=>(q.x-z.x)**2+(q.y-z.y)**2>=r*r))o.push(z);return o}
 let forceKind=null,battleKind=null;window.__kind=k=>{forceKind=k};window.__bk=()=>battleKind;
 function layoutPts(){const kind=forceKind||battleKind||(battleKind=pickKind()),p=[],j=()=>Math.random()*4-2;
-  if(SHAPES2.indexOf(kind)>=0){const q=dedup(shapePts(kind),17).filter(z=>z.x>WL+PR+4&&z.x<WR-PR-4&&z.y>PY0-8&&z.y<PY1+6);const CAP=SHAPES.indexOf(kind)>=0?72:80;if(q.length>CAP){while(q.length>CAP)q.splice(Math.floor(Math.random()*q.length),1)}const XF={heart:20,spiral:16,blobs:16,pockets:18,kletter:14,diamond:12,arrowdn:18,ring2:14,star:10,funnel:14,xcross:8,smile:6,hrow:12,roots:6,web:6,mushrooms:16,stalactites:6,shelves:20,geode:6,bush:22,skullface:6}[kind]||0;addScatter(q,Math.max(q.length+9+XF,42),XF?48:56);return q.filter(z=>z.x>WL+PR+4&&z.x<WR-PR-4)}
+  if(SHAPES2.indexOf(kind)>=0){const q=dedup(shapePts(kind),17).filter(z=>z.x>WL+PR+4&&z.x<WR-PR-4&&z.y>PY0-8&&z.y<PY1+6);if(MOVING.indexOf(kind)>=0)return q;const CAP=SHAPES.indexOf(kind)>=0?72:80;if(q.length>CAP){while(q.length>CAP)q.splice(Math.floor(Math.random()*q.length),1)}const XF={heart:20,spiral:16,blobs:16,pockets:18,kletter:14,diamond:12,arrowdn:18,ring2:14,star:10,funnel:14,xcross:8,smile:6,hrow:12,roots:6,web:6,mushrooms:16,stalactites:6,shelves:20,geode:6,bush:22,skullface:6,pines:12,owl:0,leaf:4,crystals:12,rails:4,bats:0,honeycomb:0,stairs:20,bridge:8,checker:4}[kind]||0;addScatter(q,Math.max(q.length+(NOOBS.indexOf(kind)>=0?3:9)+XF,42),XF?48:56);return q.filter(z=>z.x>WL+PR+4&&z.x<WR-PR-4)}
 
   if(kind==='grid'||kind==='waves'){let row=0;for(let y=PY0;y<PY1;y+=52,row++){const xs=row%2?[118,170,222,274,326,378,430,482]:[144,196,248,300,352,404,456];for(const x of xs){if(Math.random()<0.1)continue;p.push({x:x+j(),y:y+j()+(kind==='waves'?22*Math.sin(x*0.022+row*1.2):0)})}}}
   else if(kind==='tree'){for(let i=0,y=PY0;y<PY1;i++,y+=50){const n=Math.min(8,2+Math.floor(i*0.75));for(let k=0;k<n;k++){if(Math.random()<0.08)continue;p.push({x:300+(k-(n-1)/2)*52+j(),y:y+j()})}}}
@@ -277,9 +305,9 @@ function makeObs(mx){const o=[],n=Math.floor(Math.random()*((mx===undefined?3:mx
     else if(k==='wall')o.push({k,x,y,a:sg*(0.5+Math.random()*0.4),len:96,th:13,glow:0});
     else o.push({k,x,y,a:Math.random()*3,len:108,th:13,w:sg*2.4,glow:0,cd:0,n:0})}
   return o}
-function makeBoard(){const pts=layoutPts(),bk=forceKind||battleKind,obsN=bk==='shelves'?shelfObs():makeObs(BOSS_BOARDS.indexOf(bk)>=0?0:SHAPES2.indexOf(bk)>=SHAPES.length?1:3);
+function makeBoard(){const pts=layoutPts(),bk=forceKind||battleKind,obsN=bk==='shelves'?shelfObs():makeObs(BOSS_BOARDS.indexOf(bk)>=0||NOOBS.indexOf(bk)>=0?0:SHAPES2.indexOf(bk)>=SHAPES.length?1:3);
   const near=(q,o)=>{if(o.k==='spin')return(q.x-o.x)**2+(q.y-o.y)**2<(o.len/2+26)**2;const c=segClosest(o,q.x,q.y);return(q.x-c.x)**2+(q.y-c.y)**2<(o.th/2+PR+16)**2};
-  const pg=pts.filter(q=>!obsN.some(o=>near(q,o))).map(q=>({x:q.x,y:q.y,hit:false,glow:0,k:kindRest()}));placeFixed(pg);
+  const pg=pts.filter(q=>!obsN.some(o=>near(q,o))).map(q=>({x:q.x,y:q.y,hit:false,glow:0,k:kindRest(),mv:q.mv,ma:q.ma}));placeFixed(pg);
   if(Math.random()<0.4){const c=pg.filter(q=>q.k==='peg');for(let t=0;t<60&&c.length>1;t++){const a=rnd(c),b=rnd(c);if(a!==b&&(a.x-b.x)**2+(a.y-b.y)**2>220*220){a.k=b.k='portal';a.pair=b;b.pair=a;a.pc=0;b.pc=1;break}}}
   return{pegs:pg,obs:obsN}}
 function makePegs(){return makeBoard().pegs}
@@ -447,7 +475,7 @@ const ENEMIES={
   boss1:{name:'Матёрый упырь',spr:'upyr',dash:0.35,nocrown:1,hp:344,dmg:[9,13],s:0.92,f:'none',coins:[36,44],boss:1},
   boss2:{name:'Хищный куст',spr:'plant',dash:0.2,nocrown:1,hp:336,dmg:[10,13],s:0.95,f:'none',boss:1}};
 const GHP=[1,0.7,0.55],GDM=[1,0.8,0.7];
-const ACTS=[{name:'Тёмный лес',rows:15,layers:[3,3,3,4,3,4,3,4,4,3,4,3,3,3,2],tint:'rgba(8,8,24,.28)',hp:[0.85,1.1],dm:[0.85,1.0],boss:['boss2','seedling'],bossName:'Хищный куст',bosses:[['boss2','seedling'],['boss0','rootG'],['boss1','slimeG']]},
+const ACTS=[{name:'Тёмный лес',rows:15,layers:[3,3,3,4,3,4,3,4,4,3,4,3,3,3,2],tint:'rgba(8,8,24,.28)',hp:[0.92,1.2],dm:[0.85,1.0],boss:['boss2','seedling'],bossName:'Хищный куст',bosses:[['boss2','seedling'],['boss0','rootG'],['boss1','slimeG']]},
  {name:'Пещера горного короля',rows:15,layers:[3,3,3,4,3,4,3,4,4,3,4,3,3,3,2],tint:'rgba(4,4,16,.16)',hp:[1.3,1.6],dm:[1.1,1.3],boss:['boss1','slimeG'],bossName:'Матёрый упырь',bosses:[['boss2','seedling'],['boss0','rootG'],['boss1','slimeG']]}];
 const SP=74,hpK=(a,p)=>ACTS[a].hp[0]+(ACTS[a].hp[1]-ACTS[a].hp[0])*p,dmK=(a,p)=>ACTS[a].dm[0]+(ACTS[a].dm[1]-ACTS[a].dm[0])*p;
 const HPK=1.25,DMK=1.2;for(const k in ENEMIES){const e=ENEMIES[k];e.hp=Math.round(e.hp*HPK);e.dmg=[Math.round(e.dmg[0]*DMK),Math.round(e.dmg[1]*DMK)]}
@@ -1096,7 +1124,7 @@ function update(dt){
   if((hero.anim==='hurt'&&hero.t>=0.4)||(hero.anim==='attack'&&hero.t>=0.45))setAnim('idle');
   if((hero.anim==='scratch'||hero.anim==='yawn')&&hero.t>=ANIM[hero.anim].n*ANIM[hero.anim].d)setAnim('idle');
   if(state==='aim'&&hero.anim==='idle'){idleT-=dt;if(idleT<=0){setAnim(Math.random()<0.55?'scratch':'yawn');idleT=4+Math.random()*5}}else if(state!=='aim')idleT=3+Math.random()*3;
-  for(const p of pegs){p.glow=Math.max(0,p.glow-dt*3);if(p.cd>0)p.cd-=dt}for(const o of obs){if(o.k==='spin')o.a+=o.w*dt;o.glow=Math.max(0,(o.glow||0)-dt*3);if(o.cd>0)o.cd-=dt}for(const q of bolts)q.t+=dt;bolts=bolts.filter(q=>q.t<0.3);
+  for(const p of pegs){p.glow=Math.max(0,p.glow-dt*3);if(p.cd>0)p.cd-=dt;if(p.mv){const m=p.mv;p.ma+=m.w*dt;if(m.r!==undefined){p.x=m.cx+Math.cos(p.ma)*m.r;p.y=m.cy+Math.sin(p.ma)*m.r}else p.x=m.x0+Math.sin(p.ma)*m.amp}}for(const o of obs){if(o.k==='spin')o.a+=o.w*dt;o.glow=Math.max(0,(o.glow||0)-dt*3);if(o.cd>0)o.cd-=dt}for(const q of bolts)q.t+=dt;bolts=bolts.filter(q=>q.t<0.3);
   for(const q of booms)q.t+=dt;booms=booms.filter(q=>q.t<0.45);for(const q of pops)q.t+=dt;pops=pops.filter(q=>q.t<0.35);
   if(state==='fly'){fly+=dt;runFuses(dt);const n=6;if(ball&&!ball.parked)for(let i=0;i<n;i++){stepBall(dt/n);if(!ball)break}
     if(ball&&!ball.parked){const sp=Math.hypot(ball.vx,ball.vy);stuck=sp<70?stuck+dt:0;
