@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [ main, 'claude/project-thread-dcg14y' ]
-    paths: [ 'index.html', 'assets/**', 'capacitor.config.json', 'android-res/**', 'android-java/**', 'package.json', '.github/workflows/android.yml' ]
+    paths: [ 'index.html', 'assets/**', 'capacitor.config.json', 'android-res/**', 'android-java/**', 'android-key/**', 'package.json', '.github/workflows/android.yml' ]
 
 permissions:
   contents: write
@@ -37,6 +37,13 @@ jobs:
         run: cp -r android-res/* android/app/src/main/res/
       - name: Полноэкранный режим (скрыть статус-бар и кнопки, вырез камеры)
         run: cp android-java/MainActivity.java android/app/src/main/java/com/kolyuchka/game/MainActivity.java
+      - name: Постоянная подпись и номер версии (чтобы приложение обновлялось поверх)
+        run: |
+          cp android-key/kolyuchka.keystore android/app/kolyuchka.keystore
+          G=android/app/build.gradle
+          sed -i "0,/android {/s||android {\n    signingConfigs {\n        debug {\n            storeFile file('kolyuchka.keystore')\n            storePassword 'kolyuchka'\n            keyAlias 'kolyuchka'\n            keyPassword 'kolyuchka'\n        }\n    }|" "$G"
+          sed -i "s|versionCode [0-9]*|versionCode ${{ github.run_number }}|" "$G"
+          grep -n "versionCode\|storeFile" "$G"
       - name: Портретный экран и полноэкранный режим
         run: |
           M=android/app/src/main/AndroidManifest.xml
