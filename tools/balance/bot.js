@@ -78,9 +78,11 @@ function reward() {
   if (i < 0) i = 0;
   D(`pickReward(${i})`);
 }
+// сумка, ступень и семечки в копилке берутся из окружения: BAG=b_fire STEP=2 SEEDS=999 node bot.js ...
+const BAG = process.env.BAG || 'base', STEP = +(process.env.STEP || 0), SEEDS = +(process.env.SEEDS || 0);
 const out = [];
 for (let r = 0; r < RUNS; r++) {
-  D('newRun()');
+  D(`META.seeds=${SEEDS};newRun({bag:'${BAG}',step:${STEP}})`);
   const log = { fights: [], end: null };
   let steps = 0;
   while (steps++ < 200) {
@@ -99,7 +101,7 @@ for (let r = 0; r < RUNS; r++) {
         if (!res.win) { log.end = 'dead'; log.at = { act, l, type, names }; break; }
         D('battleEnd()');
       } else if (sc2 === 'shop') shop();
-      else if (sc2 === 'rest') { if (D('heroHp<HERO_MAX*0.7')) D('heroHp=Math.min(HERO_MAX,heroHp+Math.round(HERO_MAX*0.375))'); else D('HERO_MAX+=8;heroHp+=8'); D("scene='map'"); }
+      else if (sc2 === 'rest') { if (D('heroHp<HERO_MAX*0.7')) D('heroHp=Math.min(HERO_MAX,heroHp+restAmt())'); else D('HERO_MAX+=8;heroHp+=8'); D("scene='map'"); }
       else if (sc2 === 'room') room();
     } else if (sc === 'reward') reward();
     else if (sc === 'battle') { D('battleEnd()'); }
