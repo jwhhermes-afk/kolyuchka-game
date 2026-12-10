@@ -238,8 +238,8 @@ function shapePts(kind){const D=23,cy=(PY0+PY1)/2,cx=300,Y0=PY0,Y1=PY1,hh=Y1-Y0;
   else if(kind==='arrowdn'){T([[cx,Y0+10],[cx,Y1-10]],0);T([[150,Y1-170],[cx,Y1-10],[450,Y1-170]],0)}
   else if(kind==='hourglass'){T([[140,Y0+15],[460,Y0+15],[310,cy],[460,Y1-15],[140,Y1-15],[290,cy],[140,Y0+15]],1)}
   return p}
-let forceKind=null;window.__kind=k=>{forceKind=k};
-function layoutPts(){const kind=forceKind||rnd(['grid','scatter','rings','waves','tree','columns','grid','scatter'].concat(SHAPES)),p=[],j=()=>Math.random()*4-2;
+let forceKind=null,battleKind=null;window.__kind=k=>{forceKind=k};window.__bk=()=>battleKind;
+function layoutPts(){const kind=forceKind||battleKind||(battleKind=rnd(['grid','scatter','rings','waves','tree','columns','grid','scatter'].concat(SHAPES))),p=[],j=()=>Math.random()*4-2;
   if(SHAPES.indexOf(kind)>=0){const q=shapePts(kind).filter(z=>z.x>WL+PR+4&&z.x<WR-PR-4&&z.y>PY0-8&&z.y<PY1+6);if(q.length>72){while(q.length>72)q.splice(Math.floor(Math.random()*q.length),1)}const XF={heart:20,spiral:16,blobs:16,pockets:18,kletter:14,diamond:12,arrowdn:18,ring2:14,star:10,funnel:10,xcross:8,smile:6}[kind]||0;addScatter(q,Math.max(q.length+9+XF,42),XF?48:56);return q.filter(z=>z.x>WL+PR+4&&z.x<WR-PR-4)}
 
   if(kind==='grid'||kind==='waves'){let row=0;for(let y=PY0;y<PY1;y+=52,row++){const xs=row%2?[118,170,222,274,326,378,430,482]:[144,196,248,300,352,404,456];for(const x of xs){if(Math.random()<0.1)continue;p.push({x:x+j(),y:y+j()+(kind==='waves'?22*Math.sin(x*0.022+row*1.2):0)})}}}
@@ -294,7 +294,7 @@ function reflect(f){if(has('quills')&&quillLeft>0&&!f.dead){quillLeft--;const r=
 function startBattle(enc){const defs=enc.defs.map(k=>ENEMIES[k]);encInfo={boss:defs.some(d=>d.boss),elite:defs.some(d=>d.elite),name:defs.length===1?defs[0].name:'Враги'};
   const xs=foeXs(defs.length);foes=defs.map((d,i)=>{const hp=Math.round(d.hp*hpK(run.act,enc.p||0)*GHP[defs.length-1]);return{def:d,hp,max:hp,sz:d.vary?0.88+Math.random()*0.26:1,dk:dmK(run.act,enc.p||0),intent:0,anim:'idle',t:i*0.4,hurt:0,x:xs[i],dead:false,fade:0}});
   {const c=Math.min(run.carry||0,Math.floor(foes[0].max*0.5));carryMsg=c;foes[0].hp-=c;run.carry=0}
-  tgt=0;ei=0;hitDone=false;{const B=makeBoard();pegs=B.pegs;obs=B.obs;bolts=[]}if(run.curse>0){run.curse--;run.hintCurse=1}shot=0;crits=0;booms=[];fuses=[];quillLeft=3;usedBreakfast=false;extraBalls=0;popped=0;dealHand();turn=1;state='aim';t=0;ball=null;aiming=false;hero={anim:'idle',t:0};fired=false;aim={x:0,y:1};aimA=0;texts=[];parts=[];pops=[];proj=null;
+  tgt=0;ei=0;hitDone=false;battleKind=null;{const B=makeBoard();pegs=B.pegs;obs=B.obs;bolts=[]}if(run.curse>0){run.curse--;run.hintCurse=1}shot=0;crits=0;booms=[];fuses=[];quillLeft=3;usedBreakfast=false;extraBalls=0;popped=0;dealHand();turn=1;state='aim';t=0;ball=null;aiming=false;hero={anim:'idle',t:0};fired=false;aim={x:0,y:1};aimA=0;texts=[];parts=[];pops=[];proj=null;
   banner=carryMsg>0?{s:'Удобрение: −'+carryMsg+' здоровья врагу',t:0}:(foes.length>1&&!run.hintT)?{s:'Нажми на врага, чтобы выбрать цель',t:0}:null;if(foes.length>1)run.hintT=1;
   foes.forEach(newIntent);scene='battle'}
 /* ================= ЗАБЕГ: карта, магазин, отдых ================= */
