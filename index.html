@@ -1619,7 +1619,7 @@ function drawBoard(){
   else{const g=ctx.createLinearGradient(0,TOP,0,H);g.addColorStop(0,'#1b1e3d');g.addColorStop(1,'#101228');ctx.fillStyle=g;ctx.fillRect(0,TOP,W,H-TOP)}
   for(const p of pegs){
     if(p.glow>0){ctx.fillStyle='rgba(255,210,130,'+0.35*p.glow+')';ctx.beginPath();ctx.arc(p.x,p.y,PR+5+p.glow*5,0,6.283);ctx.fill()}
-    if(NEWK[p.k]&&!p.hit)drawNewPeg(p);else if(itemsOk())item(p.hit?1:({peg:0,crit:2,bomb:3,refresh:4})[p.k],p.x,p.y,p.k==='peg'||p.hit?0.5:0.58);
+    if(NEWK[p.k]&&!p.hit)drawNewPeg(p);else if(itemsOk())item(p.hit?1:({peg:0,crit:2,bomb:3,refresh:4})[p.k],p.x,p.y,p.k==='peg'||p.hit?0.5:p.k==='crit'?0.85:0.58);
     else{ell(p.x,p.y,PR,PR,p.hit?'#ff9a4d':({peg:'#7fd3ff',crit:'#ffe45c',bomb:'#333',refresh:'#4fcf7a'})[p.k])}}
   drawObs();drawBolts();
   for(const q of booms){const k=q.t/0.45;ctx.globalAlpha=1-k;if(itemsOk())item(6,q.x,q.y,1.2+2.2*k);ctx.strokeStyle='#ffb347';ctx.lineWidth=4;ctx.beginPath();ctx.arc(q.x,q.y,BOMB_R*k,0,6.283);ctx.stroke();ctx.globalAlpha=1}
