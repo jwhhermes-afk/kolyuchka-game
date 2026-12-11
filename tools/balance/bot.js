@@ -66,13 +66,18 @@ function room() {
 function shop() {
   let guard = 0;
   while (guard++ < 10 && D('heroHp<HERO_MAX-12&&run.coins>=HEAL_PRICE')) D('run.coins-=HEAL_PRICE;heroHp=Math.min(HERO_MAX,heroHp+HEAL_AMT)');
-  if (D('shop.relic&&!shop.sold&&!RELICS[shop.relic].curse&&run.coins>=relPrice(shop.relic)')) D('run.coins-=relPrice(shop.relic);shop.sold=true;run.relics.push(shop.relic)');
+  if (D('shop.relic&&!shop.sold&&!RELICS[shop.relic].curse&&run.coins>=relPrice(shop.relic)')) D('run.coins-=relPrice(shop.relic);shop.sold=true;addRelic(shop.relic)');
   while (guard++ < 20 && D('run.coins>=70')) D("{const k=rnd(['fire','ghost','heavy']);run.coins-=PRICE[k];run.stock[k]++}");
   D("scene='map';shop=null");
 }
 function reward() {
   const o = D('rw.opts.map(o=>o.t+":"+(o.k||"")+":"+(o.t==="relic"?(RELICS[o.k].curse?1:0):0))');
   let i = o.findIndex(s => s.startsWith('relic') && s.endsWith(':0'));
+  if (process.env.SMART) { // игрок, который собирает связки: берёт реликвию с максимумом общих семейств, проклятые тоже если связка
+    const held = D('run.relics.slice()'), tg = {}; held.forEach(r => (D('RTAG')[r] || []).forEach(x => tg[x] = (tg[x] || 0) + 1));
+    let best = -1, bs = -1; o.forEach((s, j) => { if (!s.startsWith('relic')) return; const k = s.split(':')[1], cur = s.endsWith(':1');
+      const sc = (D('RTAG')[k] || []).reduce((a, x) => a + (tg[x] || 0) * 2, 0) + (cur ? -1 : 1) + Math.random(); if (sc > bs) { bs = sc; best = j } });
+    if (best >= 0) i = best; }
   if (i < 0) i = o.findIndex(s => s.startsWith('up'));
   if (i < 0) i = o.findIndex(s => s.startsWith('ball'));
   if (i < 0) i = 0;
@@ -83,12 +88,15 @@ const BAG = process.env.BAG || 'base', STEP = +(process.env.STEP || 0), SEEDS = 
 const out = [];
 for (let r = 0; r < RUNS; r++) {
   D(`META.seeds=${SEEDS};newRun({bag:'${BAG}',step:${STEP}})`);
+  let given = 0;
+  if (process.env.GIVE && !process.env.GIVEGAP) for (const k of process.env.GIVE.split(',')) D(`addRelic('${k}')`);
   const log = { fights: [], end: null };
   let steps = 0;
   while (steps++ < 200) {
     const sc = D('scene');
     if (sc === 'victory') { log.end = 'victory'; break; }
     if (sc === 'map') {
+      if (process.env.GIVEGAP && process.env.GIVE) { const L = process.env.GIVE.split(','); const g = +process.env.GIVEGAP, f = D('run.fights'); while (given < L.length && f >= g * (given + 1)) { D(`addRelic('${L[given]}')`); given++; } }
       const ns = D('reachable().map(n=>({type:n.type,l:n.l}))');
       if (!ns.length) { log.end = 'stuck'; break; }
       const i = chooseNode(ns); const act = D('run.act'), hp0 = D('heroHp'), type = ns[i].type, l = ns[i].l;

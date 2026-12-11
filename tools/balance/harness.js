@@ -34,7 +34,7 @@ function load(file) {
     requestAnimationFrame: () => 0, addEventListener() { }, fetch: () => Promise.reject(new Error('no')),
     Path2D: function () { return S }, Uint8ClampedArray, Float32Array, Array, Object, Number, String, Symbol, Map, Set, Error
   };
-  sandbox.window = sandbox; sandbox.globalThis = sandbox; sandbox.self = sandbox;
+  sandbox.CanvasRenderingContext2D=function(){};sandbox.CanvasRenderingContext2D.prototype={font:""};sandbox.window = sandbox; sandbox.globalThis = sandbox; sandbox.self = sandbox;
   vm.createContext(sandbox);
   vm.runInContext(code, sandbox, { filename: 'game.js' });
   return { D: s => sandbox.__dbg(s), sb: sandbox };
