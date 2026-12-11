@@ -1407,6 +1407,20 @@ function pageTick(dt){if(page&&page.poke>0)page.poke=Math.max(0,page.poke-dt)}
 /* выход в главное меню из игры: забег на карте сохраняется, «Продолжить» вернёт на карту */
 function toTitle(){if(scene==='map'&&!walk)saveRun();menu=null;relicInfo=null;toast=null;page=null;mapDrag=null;aiming=false;themeFade=0;startIntro();introToTitle();intro.t=1.6;sfx.click()}
 
+/* ---- кнопка/жест «назад» на Android: ходим по экранам игры, а не закрываем приложение ---- */
+let backArmed=false,exitHint=0,exitEl=null;
+function backHint(){if(!exitEl){exitEl=document.createElement('div');exitEl.textContent='Нажми «назад» ещё раз, чтобы выйти';exitEl.style.cssText='position:fixed;left:50%;bottom:9%;transform:translateX(-50%);background:rgba(20,22,52,.92);color:#fff3d6;padding:12px 20px;border-radius:14px;font:600 18px "Pixelify Sans",sans-serif;z-index:9;pointer-events:none;border:2px solid #8a86d8;text-align:center';document.body.appendChild(exitEl)}exitEl.style.display='block';clearTimeout(exitHint);exitHint=setTimeout(()=>{exitEl.style.display='none';exitHint=0;armBack()},2200)}
+function goBack(){
+  if(menu){if(menu.mode==='start')return false;if(menu.conf){menu.conf=false}else{menu=null}sfx.click();return true}
+  if(page){if(page.k==='det')page={k:'book',tab:'mon',i:0,t:0,sc:0,drag:null,poke:0};else page=null;sfx.click();return true}
+  if(relicInfo){relicInfo=null;return true}
+  if(abTip){abTip=null;return true}
+  if(scene==='intro'){if(intro.conf){intro.conf=false;return true}if(INTRO[intro.i].title)return false;introToTitle();sfx.click();return true}
+  openMenu();sfx.click();return true}
+function armBack(){if(backArmed)return;try{history.pushState({g:1},'');backArmed=true}catch(_){}}
+window.addEventListener('popstate',()=>{backArmed=false;if(exitHint){return}
+  if(goBack())armBack();else backHint()});
+window.addEventListener('pointerdown',()=>{if(!exitHint)armBack()},true);
 newRun();startIntro();
 
 function pop(x,y,s,c,size){texts.push({x,y,s,c,t:0,size:size||22})}
@@ -1661,7 +1675,7 @@ let last=performance.now();
 function loop(now){{const w=scene==='battle'&&!introMode;if(w!==tallB){tallB=w;fit()}}const dt=Math.min(0.033,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 if(document.fonts)document.fonts.load('20px "Pixelify Sans"').catch(()=>{});
-window.__game={openRoom:t=>openRoom(t),get room(){return room},roomTap:i=>{if(room.opts[i]){roomTap({x:100,y:ROPT(i).y+20})}},restart:()=>newRun(),setScene:(sc)=>{if(sc==='victory'){scene='victory';uiT=2;return true}if(sc==='shop'){shop={msg:'',relic:'quills',sold:false};scene='shop'}else{scene='rest'}uiT=0;return true},get scroll(){return mapScroll},get heroAnim(){return hero.anim},battle:()=>{const n=run.map[0][0];enterNode(n)},get obs(){return obs},get pegs(){return pegs},get state(){return state},get rw(){return rw},pick:i=>pickReward(i),give:k=>{run.relics.push(k);if(k==='glass'){HERO_MAX=Math.ceil(HERO_MAX/2);heroHp=Math.min(heroHp,HERO_MAX)}},get scene(){return scene},get run(){return run},get toast(){return toast},
+window.__game={goBack,get menu(){return menu},get page(){return page},get scene(){return scene},get hint(){return !!exitHint},openRoom:t=>openRoom(t),get room(){return room},roomTap:i=>{if(room.opts[i]){roomTap({x:100,y:ROPT(i).y+20})}},restart:()=>newRun(),setScene:(sc)=>{if(sc==='victory'){scene='victory';uiT=2;return true}if(sc==='shop'){shop={msg:'',relic:'quills',sold:false};scene='shop'}else{scene='rest'}uiT=0;return true},get scroll(){return mapScroll},get heroAnim(){return hero.anim},battle:()=>{const n=run.map[0][0];enterNode(n)},get obs(){return obs},get pegs(){return pegs},get state(){return state},get rw(){return rw},pick:i=>pickReward(i),give:k=>{run.relics.push(k);if(k==='glass'){HERO_MAX=Math.ceil(HERO_MAX/2);heroHp=Math.min(heroHp,HERO_MAX)}},get scene(){return scene},get run(){return run},get toast(){return toast},
   fire(ax,ay,idx){aim={x:ax,y:ay};if(idx!==undefined)sel=idx;startBall();ball={k:hand[sel],x:LX,y:LY,vx:ax*SPEED,vy:ay*SPEED};state='fly';stuck=0;fly=0;shot=0;crits=0;firstShot=false;launchInit()},
   step(n){for(let i=0;i<n;i++)update(1/60)},get hand(){return hand.slice()},get t(){return t},reachable:()=>reachable().map(n=>({l:n.l,i:n.i,x:n.x,y:n.y,type:n.type})),enter:(l,i)=>enterNode(run.map[l][i]),get scroll(){return mapScroll},
   get foes(){return foes},set mul(v){testMul=v},get info(){return{heroHp,heroMax:HERO_MAX,foeHp:foes.reduce((a,f)=>a+f.hp,0),foeMax:foes.reduce((a,f)=>a+f.max,0),shot,pegs:pegs?pegs.length:0,turn,crits}}};
