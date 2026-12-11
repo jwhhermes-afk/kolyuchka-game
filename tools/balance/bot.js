@@ -112,6 +112,7 @@ for (let r = 0; r < RUNS; r++) {
       else if (sc2 === 'rest') { if (D('heroHp<HERO_MAX*0.7')) D('heroHp=Math.min(HERO_MAX,heroHp+restAmt())'); else D('HERO_MAX+=8;heroHp+=8'); D("scene='map'"); }
       else if (sc2 === 'room') room();
     } else if (sc === 'reward') reward();
+    else if (sc === 'act') { D("actI=null;scene='map'"); }
     else if (sc === 'battle') { D('battleEnd()'); }
     else { log.end = 'scene:' + sc; break; }
   }
