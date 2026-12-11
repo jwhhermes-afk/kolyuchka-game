@@ -1,4 +1,4 @@
-# Нарезка листа реликвий 5x2 (магента фон) -> assets/relics/relics.png, полоса 10 ячеек по 128px
+# Нарезка листа реликвий 5x2 (магента фон) -> assets/relics/relics.png (старые 10; новые 7 добавлены отдельно), полоса 10 ячеек по 128px
 import numpy as np, sys
 from PIL import Image
 im=np.asarray(Image.open(sys.argv[1]).convert('RGB')).astype(float)
