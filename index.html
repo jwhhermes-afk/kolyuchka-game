@@ -1580,7 +1580,7 @@ function drawBoard(){
   if(ball)drawBall(ball.x,ball.y,ball.k,0,ball.vx,ball.vy);for(const p of pegs)p.pv=0;
   ntxt('Ход '+turn,WL+12,TOP+30,19,'#d9d3f0','left');
   ntxt('Урон: '+dmgTotal()+(crits?'  (×'+(1+crits*CM())+')':''),WR-12,TOP+30,24,shot?(crits?'#ffe45c':'#ffd27a'):'#c9c3e6','right');
-  if(state==='aim'&&firstShot){rr(64,TOP+52,472,32,12);ctx.fillStyle='rgba(10,8,30,.78)';ctx.fill();txt('Веди пальцем, чтобы прицелиться, и жми «Атака»',W/2,TOP+69,17,'#e6e1f5')}}
+  if(state==='aim'&&firstShot){rr(64,TOP+80,472,32,12);ctx.fillStyle='rgba(10,8,30,.78)';ctx.fill();txt('Веди пальцем, чтобы прицелиться, и жми «Атака»',W/2,TOP+97,17,'#e6e1f5')}}
 
 function drawBall(x,y,kk,z,dx,dy){const k=kk||hand[sel]||'plain';
   if(BALLS.complete&&BALLS.naturalWidth){const q=64*(z||(k==='fire'?0.5:0.44));if(k==='fire'&&FIRE.complete&&FIRE.naturalWidth){const moving=dx||dy,th=moving?Math.atan2(dy,dx):0,kz=z?z*0.8:0.5,fr=Math.floor(performance.now()/70)%6;ctx.save();ctx.translate(x+(moving?0:34*kz),y);ctx.rotate(th);ctx.drawImage(FIRE,fr*128,0,128,128,-98*kz,-64*kz,128*kz,128*kz);ctx.restore();return}
@@ -1618,7 +1618,7 @@ function drawGame(){ctx.setTransform(scale*dpr,0,0,scale*dpr,0,Math.round(OY*sca
   drawHeroSprite();drawFoes();hpBar(135,54,heroHp,HERO_MAX,'#7ee08a');drawHeroStatus();drawFoeUI();relicRow();drawBoard();for(const q of pops){const k=q.t/0.35;ctx.globalAlpha=1-k;if(itemsOk())item(7,q.x,q.y,0.5+0.55*k);ctx.globalAlpha=1}drawProj();
   for(const p of parts){ctx.globalAlpha=1-p.t/0.7;ctx.fillStyle=p.c;ctx.fillRect(p.x-3,p.y-3,6,6)}ctx.globalAlpha=1;
   for(const x of texts){ctx.globalAlpha=1-x.t;(/\d/.test(x.s)?ntxt(x.s,x.x,x.y-x.t*36,x.size,x.c):txt(x.s,x.x,x.y-x.t*36,x.size,x.c,null,true))}ctx.globalAlpha=1;
-  if(banner){ctx.globalAlpha=Math.min(1,(1.6-banner.t)*3);rr(110,TOP+94,380,44,12);ctx.fillStyle='#2b2f5e';ctx.fill();txt(banner.s,W/2,TOP+116,20,'#7fd3ff',null,true);ctx.globalAlpha=1}
+  if(banner){ctx.globalAlpha=Math.min(1,(1.6-banner.t)*3);{const by=TOP+94+(state==='aim'&&firstShot?30:0);rr(110,by,380,44,12);ctx.fillStyle='#2b2f5e';ctx.fill();txt(banner.s,W/2,by+22,20,'#7fd3ff',null,true)};ctx.globalAlpha=1}
   drawAbTip();drawOverlay();drawRelicInfo();drawMute();drawMenu()}
 
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveRun()});
