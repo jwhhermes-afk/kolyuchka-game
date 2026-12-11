@@ -47,7 +47,7 @@ const RELICS={
  lint:{n:'Карманный пух',d:'+2 урона в каждом броске за каждые 10 монет в кошельке'},
  compost:{n:'Компостная куча',d:'Каждые 15 лопнувших штырей за бросок лечат 2 здоровья'},
  breakfast:{n:'Второй завтрак',d:'В каждом бою первый бросок идёт два раза подряд'},
- mitt:{n:'Огнеупорная рукавица',d:'Огненный шар поджигает ещё 2 штыря рядом'},
+ mitt:{n:'Огнеупорная рукавица',d:'Огненный шар поджигает ещё 3 штыря рядом'},
  fuse:{n:'Запал цепной реакции',d:'Через полсекунды после бомбы взрывается ещё одна, поменьше'},
  quills:{n:'Резиновые иглы',d:'Первые 3 удара по Колючке в каждом бою возвращают врагу половину урона'},
  fertilizer:{n:'Удобрение',d:'Лишний урон по врагу переходит на следующего (до половины его здоровья)'},
@@ -55,8 +55,8 @@ const RELICS={
  compass:{n:'Пьяный компас',d:'+35% к урону каждого броска. Но линии прицела не видно',curse:1},
  nest:{n:'Тёплое гнездо',d:'Яиц на досках больше. Яйцо даёт +10 с трещины и +10, когда вылупится'},
  shell:{n:'Скорлупа-колыбель',d:'Яиц больше. Птенец бьёт на +15, а на его месте появляется новое яйцо'},
- wire:{n:'Медная проволока',d:'Молний на досках больше. Каждая бьёт 5 штырей в полную силу'},
- storm:{n:'Грозовая шишка',d:'Молний больше. Каждая бьёт врага ещё на +12, а задетые ею штыри бьют соседей'},
+ wire:{n:'Медная проволока',d:'Молний на досках больше. Каждая бьёт 4 штыря в полную силу'},
+ storm:{n:'Грозовая шишка',d:'Молний больше. Каждая бьёт врага ещё на +7, а задетые ею штыри бьют соседей'},
  piggy:{n:'Звонкая копилка',d:'Монеток на досках больше, и каждая бьёт врага на +12'},
  powder:{n:'Мешок пороха',d:'На каждой доске на две бомбы больше'},
  amulet:{n:'Костяной оберег',d:'Череп даёт +30% урона вместо −15%, но черепов становится больше'},
@@ -84,7 +84,7 @@ const RELICS={
 const FAM={fire:{n:'Огонь',c:'#ff8a3a'},zap:{n:'Молнии',c:'#ffe45c'},egg:{n:'Птенцы',c:'#f4ecd0'},bomb:{n:'Взрывы',c:'#ff6a4d'},crit:{n:'Криты',c:'#ffd24a'},coin:{n:'Монеты',c:'#e0a21a'},shield:{n:'Колючки',c:'#7ee08a'},ball:{n:'Шары',c:'#7fd3ff'},risk:{n:'Риск',c:'#ff5c7a'}};
 const RTAG={toothpick:['crit'],lint:['coin'],compost:['shield'],breakfast:['ball'],mitt:['fire'],fuse:['bomb'],quills:['shield'],fertilizer:['ball'],glass:['risk'],compass:['risk'],nest:['egg'],shell:['egg'],wire:['zap'],storm:['zap'],piggy:['coin'],powder:['bomb'],amulet:['risk'],
  generous:['coin'],angry:['shield'],bedding:['egg','shield'],casing:['bomb'],moss:['shield'],ember:['fire','ball'],loupe:['crit'],furr:['zap'],mole:['risk','coin'],smolder:['fire'],ground:['zap','shield'],whistle:['egg','fire'],tar:['fire','ball'],penny:['coin','crit'],rod:['zap','bomb'],crown:['risk'],candle:['risk','fire'],detfuse:['bomb','crit'],pocket:['ball'],scales:['coin']};
-const FAMB={fire:['Огненный шар поджигает ещё 1 штырь','Горящие штыри бьют на 1 сильнее'],zap:['Молния бьёт на 1 штырь дальше','Молния ещё бьёт врага на +8'],egg:['Птенец бьёт на +5','Яйцо вылупляется с первого удара'],bomb:['Бомба бьёт на +3','Каждая третья бомба за бросок рвётся ещё раз'],crit:['Крит даёт на 10% больше','Первый крит за бросок даёт вдвое больше'],coin:['+10% монет за бой','Монетка бьёт врага на +6'],shield:['+8 к максимуму здоровья','Всё лечение сильнее на 50%'],ball:['Обычный шар: +1 за штырь','Раз в бой особый шар не тратится'],risk:['Череп штрафует на 5% меньше','Череп штрафует на 10% меньше']};
+const FAMB={fire:['Огненный шар поджигает ещё 1 штырь','Горящие штыри бьют на 1 сильнее'],zap:['Молния бьёт на 1 штырь дальше','Молния ещё бьёт врага на +4'],egg:['Птенец бьёт на +5','Яйцо вылупляется с первого удара'],bomb:['Бомба бьёт на +3','Каждая третья бомба за бросок рвётся ещё раз'],crit:['Крит даёт на 10% больше','Первый крит за бросок даёт вдвое больше'],coin:['+10% монет за бой','Монетка бьёт врага на +6'],shield:['+8 к максимуму здоровья','Всё лечение сильнее на 50%'],ball:['Обычный шар: +1 за штырь','Раз в бой особый шар не тратится'],risk:['Череп штрафует на 5% меньше','Череп штрафует на 10% меньше']};
 const famN=f=>run?run.relics.filter(k=>(RTAG[k]||[]).indexOf(f)>=0).length:0;
 
 /* ================= ЗВУКИ (синтез, без файлов) ================= */
@@ -294,7 +294,7 @@ const OBSIMG=new Image();OBSIMG.src='data:image/png;base64,iVBORw0KGgoAAAANSUhEU
 const I2={spring:0,egg:1,zap:3,coin:4,skull:5};
 const art2=()=>ITEMS2.complete&&ITEMS2.naturalWidth>0,obsArt=()=>OBSIMG.complete&&OBSIMG.naturalWidth>0;
 const KDESC={egg:'Яйцо: со второго удара +6',spring:'Пружина: разгоняет шар',zap:'Молния: бьёт 3 штыря рядом',coin:'Монетка: +2 монеты',skull:'Череп: −15% урона!',portal:'Портал: шар вылетит из пары',bar:'Ветка: +3 урона, ломается',spin:'Мельница: +2 за удар, крутится',wall:'Каменная плита: просто отбивает'};
-function hint(k){if(!run||!run.seen||run.seen[k])return;run.seen[k]=1;banner={s:k==='zap'&&has('wire')?'Молния: бьёт 5 штырей в полную силу':k==='coin'&&has('piggy')?'Монетка: +12 урона и 2 монеты':k==='egg'&&(has('nest')||has('shell'))?'Яйцо: трещина, потом птенец':KDESC[k],t:0}}
+function hint(k){if(!run||!run.seen||run.seen[k])return;run.seen[k]=1;banner={s:k==='zap'&&has('wire')?'Молния: бьёт 4 штыря в полную силу':k==='coin'&&has('piggy')?'Монетка: +12 урона и 2 монеты':k==='egg'&&(has('nest')||has('shell'))?'Яйцо: трещина, потом птенец':KDESC[k],t:0}}
 const KEXTRA=[['wire','zap',0.03],['storm','zap',0.03],['nest','egg',0.03],['shell','egg',0.03],['piggy','coin',0.04]];
 function kindOf(){if(run)for(const[a,b,c]of KEXTRA)if(has(a)&&Math.random()<c)return b;const r=Math.random(),late=run&&(run.fights>=1||run.curse>0);return r<0.04?'crit':r<0.07?'bomb':r<0.09?'refresh':r<0.12?'spring':r<0.16?'egg':r<0.18?'zap':r<0.21?'coin':(r<0.23+skullX()&&(late||(run&&(run.bag==='b_greed'||has('mole')))))?'skull':'peg'}
 function segClosest(o,px,py){const c=Math.cos(o.a),sn=Math.sin(o.a),h=o.len/2,ax=o.x-c*h,ay=o.y-sn*h,ex=c*o.len,ey=sn*o.len;let t=((px-ax)*ex+(py-ay)*ey)/(o.len*o.len);t=Math.max(0,Math.min(1,t));return{x:ax+ex*t,y:ay+ey*t}}
@@ -588,7 +588,7 @@ const ENEMIES={
   boulder:{name:'Булыжник',spr:'boulder',dash:0.3,vary:1,hp:80,dmg:[4,6],s:0.75,f:'none',coins:[14,19]},
   cbat:{name:'Пискля',spr:'bat',dash:0.4,vary:1,hp:60,dmg:[3,5],s:0.7,f:'none',coins:[9,13]},
   mole:{name:'Крот-подрывник',spr:'mole',dash:0.2,vary:1,hp:90,dmg:[4,6],s:0.72,f:'none',coins:[13,18]},
-  mking:{name:'Горный король',spr:'mking',dash:0.3,nocrown:1,solo:1,hp:340,dmg:[9,12],s:0.98,f:'none',coins:[54,64],boss:1},
+  mking:{name:'Горный король',spr:'mking',dash:0.3,nocrown:1,solo:1,hp:300,dmg:[9,12],s:0.98,f:'none',coins:[54,64],boss:1},
   golem:{name:'Самоцветный голем',spr:'golem',dash:0.25,vary:1,hp:230,dmg:[8,10],s:0.8,f:'none',coins:[36,44],elite:1},
   troll:{name:'Тролль-горняк',spr:'troll',dash:0.3,vary:1,hp:210,dmg:[7,10],s:0.78,f:'none',coins:[34,42],elite:1},
   stalac:{name:'Сталактитик',spr:'stalac',dash:0.15,vary:1,hp:80,dmg:[3,5],s:0.72,f:'none',coins:[11,15]},
@@ -613,8 +613,8 @@ const ENEMIES={
   boss1:{name:'Матёрый упырь',spr:'upyr',dash:0.35,nocrown:1,hp:316,dmg:[9,13],s:0.92,f:'none',coins:[36,44],boss:1},
   boss2:{name:'Хищный куст',spr:'plant',dash:0.2,nocrown:1,hp:309,dmg:[10,13],s:0.95,f:'none',boss:1}};
 const GHP=[1,0.7,0.55],GDM=[1,0.8,0.7];
-const ACTS=[{name:'Тёмный лес',rows:15,layers:[3,3,3,4,3,4,3,4,4,3,4,3,3,3,2],tint:'rgba(8,8,24,.28)',hp:[1.08,1.45],dm:[0.95,1.12],boss:['boss2','seedling'],bossName:'Хищный куст',bosses:[['boss2','seedling'],['boss0','rootG'],['boss1','slimeG']]},
- {name:'Пещера горного короля',rows:15,layers:[3,3,3,4,3,4,3,4,4,3,4,3,3,3,2],tint:'rgba(4,4,16,.16)',hp:[1.3,1.6],dm:[1.04,1.22],boss:['mking'],bossName:'Горный король',bosses:[['mking']]}];
+const ACTS=[{name:'Тёмный лес',rows:15,layers:[3,3,3,4,3,4,3,4,4,3,4,3,3,3,2],tint:'rgba(8,8,24,.28)',hp:[1.02,1.34],dm:[0.9,1.06],boss:['boss2','seedling'],bossName:'Хищный куст',bosses:[['boss2','seedling'],['boss0','rootG'],['boss1','slimeG']]},
+ {name:'Пещера горного короля',rows:15,layers:[3,3,3,4,3,4,3,4,4,3,4,3,3,3,2],tint:'rgba(4,4,16,.16)',hp:[1.38,1.7],dm:[1.06,1.25],boss:['mking'],bossName:'Горный король',bosses:[['mking']]}];
 const SP=74,hpK=(a,p)=>ACTS[a].hp[0]+(ACTS[a].hp[1]-ACTS[a].hp[0])*p,dmK=(a,p)=>ACTS[a].dm[0]+(ACTS[a].dm[1]-ACTS[a].dm[0])*p;
 const HPK=1.25,DMK=1.2;for(const k in ENEMIES){const e=ENEMIES[k];e.hp=Math.round(e.hp*HPK);e.dmg=[Math.round(e.dmg[0]*DMK),Math.round(e.dmg[1]*DMK)]}
 /* ---------- особые умения врагов: одна таблица ABIL, ключ = враг в ENEMIES. Новый враг с умением = новая строка ----------
@@ -1565,12 +1565,12 @@ function hitPeg(p,depth,dm){dm=dm||curDmg();if(p.hit||p.k==='portal')return;
   else if(p.k==='refresh'){sfx.refresh();shot+=dm;pop(p.x,p.y-16,'+'+dm,'#ffd27a',20);refreshField()}
   else if(p.k==='egg'){sfx.hatch();const e=(has('shell')?15:has('nest')?10:6)+(famN('egg')>=2?5:0);shot+=e;if(has('bedding')&&hatchHeal<4){hatchHeal++;if(heal(1))pop(135,115,'+1','#7ee08a',22)}if(has('whistle'))igniteNear(p,2,depth);if(has('shell'))p.reb=1;pop(p.x,p.y-16,'+'+e,'#ffe8a0',24);burst(p.x,p.y,'#f4ecd0',10)}
   else if(p.k==='spring'){sfx.spring();shot+=dm;pop(p.x,p.y-16,'+'+dm,'#7ee08a',20);if(depth===0)springKick=1;hint('spring')}
-  else if(p.k==='zap'){sfx.zap();const zb=dm+(has('storm')&&depth===0?12:0)+(famN('zap')>=3&&depth===0?8:0);shot+=zb;pop(p.x,p.y-16,'+'+zb,'#ffe45c',20);hint('zap');if(depth===0){const o=pegs.filter(q=>!q.hit&&q.k!=='portal'&&(q.x-p.x)**2+(q.y-p.y)**2<220*220).sort((a,b)=>(a.x-p.x)**2+(a.y-p.y)**2-(b.x-p.x)**2-(b.y-p.y)**2).slice(0,(has('wire')?5:3)+(famN('zap')>=2?1:0));if(has('rod')){const bb=pegs.filter(q=>!q.hit&&q.k==='bomb'&&o.indexOf(q)<0).sort((a,b)=>(a.x-p.x)**2+(a.y-p.y)**2-(b.x-p.x)**2-(b.y-p.y)**2)[0];if(bb)o.push(bb)}const zd=has('wire')?dm:1;for(const q of o){bolts.push({x1:p.x,y1:p.y,x2:q.x,y2:q.y,t:0});hitPeg(q,1,zd);if(has('storm')){const n=pegs.find(z=>!z.hit&&z.k!=='portal'&&z.k!=='bomb'&&(z.x-q.x)**2+(z.y-q.y)**2<64*64);if(n){bolts.push({x1:q.x,y1:q.y,x2:n.x,y2:n.y,t:0});hitPeg(n,2,zd)}}}}}
+  else if(p.k==='zap'){sfx.zap();const zb=dm+(has('storm')&&depth===0?7:0)+(famN('zap')>=3&&depth===0?4:0);shot+=zb;pop(p.x,p.y-16,'+'+zb,'#ffe45c',20);hint('zap');if(depth===0){const o=pegs.filter(q=>!q.hit&&q.k!=='portal'&&(q.x-p.x)**2+(q.y-p.y)**2<220*220).sort((a,b)=>(a.x-p.x)**2+(a.y-p.y)**2-(b.x-p.x)**2-(b.y-p.y)**2).slice(0,(has('wire')?4:3)+(famN('zap')>=2?1:0));if(has('rod')){const bb=pegs.filter(q=>!q.hit&&q.k==='bomb'&&o.indexOf(q)<0).sort((a,b)=>(a.x-p.x)**2+(a.y-p.y)**2-(b.x-p.x)**2-(b.y-p.y)**2)[0];if(bb)o.push(bb)}const zd=has('wire')?dm:1;for(const q of o){bolts.push({x1:p.x,y1:p.y,x2:q.x,y2:q.y,t:0});hitPeg(q,1,zd);if(has('storm')){const n=pegs.find(z=>!z.hit&&z.k!=='portal'&&z.k!=='bomb'&&(z.x-q.x)**2+(z.y-q.y)**2<64*64);if(n){bolts.push({x1:q.x,y1:q.y,x2:n.x,y2:n.y,t:0});hitPeg(n,2,zd)}}}}}
   else if(p.k==='coin'){sfx.coin();run.coins+=2;if(has('piggy'))shot+=12;if(famN('coin')>=3)shot+=6;if(has('penny')&&Math.random()<0.25){const n=pegs.filter(z=>!z.hit&&z.k==='peg').sort((a,b)=>(a.x-p.x)**2+(a.y-p.y)**2-(b.x-p.x)**2-(b.y-p.y)**2)[0];if(n){n.k='crit';n.glow=1;burst(n.x,n.y,'#ffe45c',8)}}pop(p.x,p.y-16,has('piggy')?'+12 и 2 монеты':'+2 монеты','#ffd24a',20);burst(p.x,p.y,'#ffd24a',8);hint('coin')}
   else if(p.k==='skull'){if(has('amulet')){sfx.crit();shot=Math.round(shot*1.3);pop(p.x,p.y-16,'+30%','#ffe45c',26);burst(p.x,p.y,'#ffe45c',10)}else{sfx.hurt();shot=Math.round(shot*(0.85+skullEase()));pop(p.x,p.y-16,'−'+Math.round((0.15-skullEase())*100)+'%','#ff5c7a',26);burst(p.x,p.y,'#ff5c7a',10);hint('skull')}}
   else{sfx.peg(popped);shot+=dm;pop(p.x,p.y-16,'+'+dm,'#ffd27a',20)}
   if(cur===BT.fire&&depth===0){sfx.fire();burst(p.x,p.y,'#ff7a2a',8);for(const q of pegs)if(!q.hit&&q.k!=='bomb'&&q.k!=='refresh'&&q.k!=='portal'&&(q.x-p.x)**2+(q.y-p.y)**2<54*54)hitPeg(q,depth+1,fireDm());
-    if(has('mitt')||famN('fire')>=2){const o=pegs.filter(q=>!q.hit&&q.k!=='bomb'&&q.k!=='refresh'&&(q.x-p.x)**2+(q.y-p.y)**2<140*140).sort((a,b)=>(a.x-p.x)**2+(a.y-p.y)**2-(b.x-p.x)**2-(b.y-p.y)**2).slice(0,(has('mitt')?2:0)+(famN('fire')>=2?1:0));for(const q of o){burst(q.x,q.y,'#ff7a2a',6);hitPeg(q,depth+1,fireDm())}}}
+    if(has('mitt')||famN('fire')>=2){const o=pegs.filter(q=>!q.hit&&q.k!=='bomb'&&q.k!=='refresh'&&(q.x-p.x)**2+(q.y-p.y)**2<140*140).sort((a,b)=>(a.x-p.x)**2+(a.y-p.y)**2-(b.x-p.x)**2-(b.y-p.y)**2).slice(0,(has('mitt')?3:0)+(famN('fire')>=2?1:0));for(const q of o){burst(q.x,q.y,'#ff7a2a',6);hitPeg(q,depth+1,fireDm())}}}
   if(has('tar')&&cur===BT.plain&&depth===0&&!tarDone){tarDone=true;igniteNear(p,2,depth)}}
 const fireDm=()=>(1+(has('smolder')?1:0)+(famN('fire')>=3?1:0))*(has('candle')?2:1),bombDmg=()=>BOMB_DMG+(has('casing')?4:0)+(famN('bomb')>=2?3:0),bombR=()=>BOMB_R*(has('detfuse')?1.33:1),skullEase=()=>famN('risk')>=3?0.1:famN('risk')>=2?0.05:0;
 function igniteNear(p,n,depth){const o=pegs.filter(q=>!q.hit&&q!==p&&q.k!=='bomb'&&q.k!=='refresh'&&q.k!=='portal'&&(q.x-p.x)**2+(q.y-p.y)**2<140*140).sort((a,b)=>(a.x-p.x)**2+(a.y-p.y)**2-(b.x-p.x)**2-(b.y-p.y)**2).slice(0,n);for(const q of o){burst(q.x,q.y,'#ff7a2a',6);hitPeg(q,depth+1,fireDm())}}
