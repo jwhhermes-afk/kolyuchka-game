@@ -169,10 +169,13 @@ const ST=n=>!!(run&&(run.step||0)>=n);
 const stepHp=d=>(ST(1)?1.1:1)*(d.boss&&ST(4)?1.15:1);
 const restAmt=()=>Math.round(HERO_MAX*(ST(2)?0.25:0.375));
 const skullX=()=>run?(run.curse>0?0.06:0)+(ST(3)?0.03:0)+(run.bag==='b_greed'?0.04:0)+(has('amulet')?0.05:0):0;
+/* статистика забега для экрана итогов */
+const RS=()=>run?(run.st||(run.st={t:0,shots:0,best:0,bestK:'plain',bestF:'',dealt:0,taken:0,by:{},big:0,bigF:'',killer:'',crit:0,pegs:0,kills:0,coins:0,heal:0})):{by:{}};
 const unlName=u=>u.t==='relic'?'реликвия «'+RELICS[u.k].n+'»':'сумка «'+BAGS[u.k].n+'»';
 function bankRun(won){if(!run||run.banked)return;run.banked=1;const st=run.step||0,base=(run.fights||0)+2*(run.el||0)+4*(run.bs||0)+(won?8:0),g=Math.round(base*(1+0.25*st)),prev=META.seeds;
   META.seeds+=g;META.runs++;let ns=false;if(won){META.wins++;if(st>=META.step&&st<STEPS.length-1){META.step=st+1;ns=true}}saveMeta();
-  sumR={won,g,prev,news:UNL.filter(u=>prev<u.at&&META.seeds>=u.at),ns:ns?st+1:0,fights:run.fights||0,act:run.act||0}}
+  sumR={won,g,prev,news:UNL.filter(u=>prev<u.at&&META.seeds>=u.at),ns:ns?st+1:0,fights:run.fights||0,act:run.act||0,st:JSON.parse(JSON.stringify(RS())),rel:run.relics.length,step:st,bag:run.bag};
+  {const S=sumR.st,pb=META.best||0;sumR.rec=pb>0&&S.best>pb;META.best=Math.max(pb,S.best||0);saveMeta()}}
 function openPrep(){sumR=null;if(META.runs===0){newRun();return}prep={bag:unl(META.bag)&&BAGS[META.bag]?META.bag:'base',step:Math.min(META.sel||0,META.step)};scene='prep';uiT=0}
 function startPrep(){META.bag=prep.bag;META.sel=prep.step;saveMeta();const o=prep;prep=null;newRun({bag:o.bag,step:o.step});sfx.pick()}
 const has=k=>!!(run&&run.relics.indexOf(k)>=0);
@@ -590,7 +593,7 @@ const ABIL={
   wisp:{n:'Увёртливый',d:'Каждый третий бросок по нему вполсилы',hit:(f,d)=>{f.hn=(f.hn||0)+1;if(f.hn%3===0){pop(f.x,96,'увернулся','#c9f3ff',20);return Math.ceil(d/2)}return d},tag:f=>'бросок '+((f.hn||0)%3+1)+'/3'}};
 const abOf=f=>ABIL[f.key]||{};
 function intentOf(f){const A=abOf(f),n=(f.tn||0)+1;if(A.skip&&A.skip(f,n))return null;const d=Math.round(f.intent*(A.mul?A.mul(f,n):1));return A.blows?A.blows(d):[d]}
-function foeBlow(f,d){heroHp=Math.max(0,heroHp-d);heroHurt=0.4;sfx.hurt();setAnim('hurt');burst(135,170,'#ff5c7a',14);pop(135,115,'-'+d,'#ff5c7a',36);reflect(f,d);const A=abOf(f);if(A.struck&&!f.dead&&heroHp>0)A.struck(f,d)}
+function foeBlow(f,d){{const S=RS(),a=Math.min(d,heroHp),k=f.key;S.taken+=a;S.by[k]=(S.by[k]||0)+a;if(a>S.big){S.big=a;S.bigF=k}if(a>0&&heroHp-a<=0)S.killer=k}heroHp=Math.max(0,heroHp-d);heroHurt=0.4;sfx.hurt();setAnim('hurt');burst(135,170,'#ff5c7a',14);pop(135,115,'-'+d,'#ff5c7a',36);reflect(f,d);const A=abOf(f);if(A.struck&&!f.dead&&heroHp>0)A.struck(f,d)}
 function foeAct(f){f.tn=(f.tn||0)+1;const A=abOf(f);f.bl=null;
   if(A.skip&&A.skip(f,f.tn)){A.alt(f);return}
   if(A.act)A.act(f);
@@ -627,7 +630,7 @@ function foeDash(f){if(f.anim!=='attack')return 0;const t=f.t,e=x=>x*x*(3-2*x);
   if(t<0.15)return 0;if(t<0.3)return -150*e((t-0.15)/0.15);if(t<0.42)return -150;if(t<0.55)return -150*(1-e((t-0.42)/0.13));return 0}
 function damageFoe(f,dmg,carry){if(f.sh>0&&dmg>0){const a=Math.min(f.sh,dmg);f.sh-=a;dmg-=a;pop(f.x,96,'щит −'+a,'#8fd8ff',22);burst(f.x,150,'#8fd8ff',10);if(dmg<=0){f.hurt=0.4;setFoe(f,'hurt');return}}const over=dmg-f.hp;
   if(has('fertilizer')&&carry&&over>0){const o=foes.find(q=>q!==f&&!q.dead);if(o){const c=Math.min(over,Math.floor(o.max*0.5));damageFoe(o,c,false);pop(o.x,100,'−'+c+' перешло','#7ee08a',20)}else run.carry=over}
-  f.hp=Math.max(0,f.hp-dmg);f.hurt=0.4;sfx.hit(dmg);burst(f.x,165,'#ffb347',18);pop(f.x,115,'-'+dmg,'#ff7a5c',36);
+  {const S=RS();S.dealt+=Math.max(0,Math.min(dmg,f.hp));if(dmg>=f.hp&&f.hp>0)S.kills++}f.hp=Math.max(0,f.hp-dmg);f.hurt=0.4;sfx.hit(dmg);burst(f.x,165,'#ffb347',18);pop(f.x,115,'-'+dmg,'#ff7a5c',36);
   if(f.hp<=0){f.dead=true;f.fade=0;setFoe(f,'lose');retarget();const A=ABIL[f.key];if(A&&A.death)A.death(f)}else setFoe(f,'hurt')}
 const NT={fight:{n:'Бой',c:'#b8433f'},elite:{n:'Сильный враг',c:'#7b3fa8'},shop:{n:'Магазин',c:'#c9962a'},rest:{n:'Отдых',c:'#3f9a5a'},boss:{n:'Босс',c:'#d4a017'},forge:{n:'Кузница',c:'#c4561f'},chest:{n:'Сундук',c:'#8a5a2b'},trader:{n:'Торговец',c:'#5b3fa8'},altar:{n:'Алтарь',c:'#a8324f'},well:{n:'Колодец',c:'#2f7fa8'},event:{n:'Событие',c:'#3f8f7a'}};
 const BOSSK=null;
@@ -680,7 +683,7 @@ function enterNode(n){run.cur=n;n.done=true;uiT=0;
   else if(n.type==='rest'){scene='rest'}
   else if(ROOMS[n.type])openRoom(n.type);
   else startBattle(n.enc)}
-function onWin(){sfx.win();rewardBall=null;let c=0;const k=foes.length>1?0.8:1;for(const f of foes){const d=f.def;if(d.coins)c+=Math.round((d.coins[0]+Math.floor(Math.random()*(d.coins[1]-d.coins[0]+1)))*k)}rewardCoins=c;run.coins+=c;run.fights++;if(encInfo.boss)run.bs=(run.bs||0)+1;else if(encInfo.elite)run.el=(run.el||0)+1}
+function onWin(){sfx.win();rewardBall=null;let c=0;const k=foes.length>1?0.8:1;for(const f of foes){const d=f.def;if(d.coins)c+=Math.round((d.coins[0]+Math.floor(Math.random()*(d.coins[1]-d.coins[0]+1)))*k)}rewardCoins=c;run.coins+=c;RS().coins+=c;run.fights++;if(encInfo.boss)run.bs=(run.bs||0)+1;else if(encInfo.elite)run.el=(run.el||0)+1}
 function nextAct(){run.act++;run.map=makeMap(run.act);run.bgc=null;run.cur=null;mapFocus(true);const h=Math.round(HERO_MAX*0.35);heroHp=Math.min(HERO_MAX,heroHp+h);toast={s:'Акт '+(run.act+1)+'. Привал по пути: +'+h+' здоровья',t:0}}
 function battleEnd(){if(state==='lose'){bankRun(false);if(sumR){scene='sum';uiT=0}else openPrep();return}if(encInfo.boss){if(run.act+1>=ACTS.length){scene='victory';uiT=0;bankRun(true)}else{run.pendAct=true;makeReward(true)}}else makeReward(encInfo.elite)}
 
@@ -837,16 +840,16 @@ function placeRooms(L,N){const pool=shuffle(['forge','chest','trader','altar','w
     const c=shuffle(L[l].filter(n=>n.type==='fight'&&!n.forced&&!par(n).some(isR)&&!kid(n).some(isR)));if(!c.length)continue;
     const t=pool.find(t=>placed.filter(x=>x===t).length<(t==='event'?2:1));if(!t)break;
     c[0].type=t;placed.push(t);pool.splice(pool.indexOf(t),1)}}
-const heal=n=>{const a=Math.max(0,Math.min(n,HERO_MAX-heroHp));heroHp+=a;if(a)sfx.heal();return a};
+const heal=n=>{const a=Math.max(0,Math.min(n,HERO_MAX-heroHp));heroHp+=a;RS().heal+=a;if(a)sfx.heal();return a};
 const hl=n=>{const a=heal(n);return a?'+'+a+' здоровья':'здоровье и так полное'};
-const hurtHero=n=>{const a=Math.max(0,Math.min(n,heroHp-1));heroHp-=a;sfx.hurt();return a};
+const hurtHero=n=>{const a=Math.max(0,Math.min(n,heroHp-1));heroHp-=a;RS().taken+=a;sfx.hurt();return a};
 function addRelic(k){run.relics.push(k);if(k==='glass'){HERO_MAX=Math.ceil(HERO_MAX/2);heroHp=Math.min(heroHp,HERO_MAX)}sfx.pick()}
 function giveRelic(safe){let pool=relPool();if(safe){const p2=pool.filter(k=>!RELICS[k].curse);if(p2.length&&Math.random()<0.85)pool=p2}
   if(!pool.length){run.coins+=40;return'Реликвии кончились: +40 монет'}const k=rnd(pool);addRelic(k);return'Реликвия: «'+RELICS[k].n+'»'}
 function giveBall(n,k){k=k||rnd(SPK);run.stock[k]+=n;sfx.pick();return(n>1?n+' шара: ':'Шар: ')+BT[k].n.toLowerCase()}
 function upBall(k,cap){const u=run.up[k]||0;if(u>=(cap||(k==='plain'?PLAINCAP:SPCAP)))return'Шар уже заточен до предела';run.up[k]=u+1;sfx.crit();return'Шар «'+BT[k].n+'»: +1 урон за штырь навсегда'}
 const upCap=k=>k==='plain'?PLAINCAP:SPCAP;
-const gold=n=>{run.coins+=n;sfx.coin();return'+'+n+' монет'};
+const gold=n=>{run.coins+=n;RS().coins+=n;sfx.coin();return'+'+n+' монет'};
 const pay=n=>{run.coins=Math.max(0,run.coins-n)};
 const curse=n=>{run.curse=(run.curse||0)+n;return'проклятые штыри (черепа) в ближайших боях: '+n};
 const cap1=s=>s.charAt(0).toUpperCase()+s.slice(1);
@@ -1085,7 +1088,7 @@ function drawVictory(){sceneBG();fxScene('plain');const a=Math.min(1,uiT*2);ctx.
   txt('Забег пройден!',W/2,420,48,'#ffd27a',null,true);txt(((encInfo&&encInfo.bossName)||ACTS[run.act].bossName)+' повержен',W/2,478,24,'#e6e1f5');
   txt('Побед в боях: '+run.fights,W/2,530,22,'#a9a6d6');txt('Монет в кошельке: '+run.coins+'  Здоровье: '+heroHp+' из '+HERO_MAX,W/2,566,22,'#a9a6d6');
   if(uiT>0.8)btn(VICB,'Дальше',true,30);ctx.globalAlpha=1}
-const SUMB={x:150,y:870,w:300,h:84},BAGC=i=>({x:i%2?310:30,y:190+Math.floor(i/2)*175,w:260,h:160}),STL={x:60,y:585,w:90,h:80},STR={x:450,y:585,w:90,h:80},GOB={x:150,y:870,w:300,h:84};
+const SUMB={x:150,y:890,w:300,h:80},BAGC=i=>({x:i%2?310:30,y:190+Math.floor(i/2)*175,w:260,h:160}),STL={x:60,y:585,w:90,h:80},STR={x:450,y:585,w:90,h:80},GOB={x:150,y:870,w:300,h:84};
 function seedIcon(x,y,r){ctx.save();ctx.translate(x,y);ctx.rotate(-0.5);ctx.beginPath();ctx.ellipse(0,0,r*0.62,r,0,0,6.283);ctx.fillStyle='#2a2418';ctx.fill();ctx.beginPath();ctx.ellipse(0,0,r*0.46,r*0.84,0,0,6.283);ctx.fillStyle='#e8d29a';ctx.fill();ctx.fillStyle='#2a2418';ctx.fillRect(-r*0.08,-r*0.7,r*0.16,r*1.4);ctx.restore()}
 function bagIcon(k,x,y,s,lock){ctx.save();ctx.translate(x,y);ctx.scale(s,s);const c=lock?'#4a4870':{base:'#b38a52',b_fire:'#d8582a',b_greed:'#d9a422',b_heavy:'#7d849e'}[k];
   ell(0,26,24,6,'rgba(0,0,0,.35)');ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(-10,-14);ctx.quadraticCurveTo(-32,0,-24,18);ctx.quadraticCurveTo(0,32,24,18);ctx.quadraticCurveTo(32,0,10,-14);ctx.closePath();ctx.fill();
@@ -1099,20 +1102,40 @@ function bagIcon(k,x,y,s,lock){ctx.save();ctx.translate(x,y);ctx.scale(s,s);cons
 function unlCard(it,y){rr(40,y,520,108,16);ctx.fillStyle='#1f2147';ctx.fill();ctx.strokeStyle='#7ee08a';ctx.lineWidth=3;ctx.stroke();
   let n,d;if(it.t==='relic'){relicIcon(it.k,96,y+54,34);n=RELICS[it.k].n;d=RELICS[it.k].d}else if(it.t==='bag'){bagIcon(it.k,96,y+58,1.25);n='Сумка «'+BAGS[it.k].n+'»';d=BAGS[it.k].d}else{ntxt(String(it.k),96,y+54,44,'#ff9a6a');n='Ступень сложности '+it.k;d=STEPS[it.k].d+'. Семечек за забег больше'}
   txt(n,146,y+32,22,'#fff','left',true);wrap(d,146,y+62,396,17,'#c9c3e6',22,'left')}
+function fitT(s,x,y,size,c,al,bold,mw){ctx.font=(bold?'700 ':'')+size+'px '+F;while(size>11&&ctx.measureText(s).width>mw){size--;ctx.font=(bold?'700 ':'')+size+'px '+F}txt(s,x,y,size,c,al,bold)}
+const fmtTime=t=>{t=Math.round(t||0);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),c=t%60;return h?h+' ч '+String(m).padStart(2,'0')+' мин':m+':'+String(c).padStart(2,'0')};
+const foeN=k=>ENEMIES[k]?ENEMIES[k].name:'—';
+function sumStats(R){const S=R.st||{by:{}},top=Object.keys(S.by||{}).sort((a,b)=>S.by[b]-S.by[a])[0],avg=S.shots?Math.round(S.dealt/S.shots):0;
+  return [['Время в игре',fmtTime(S.t)],
+    ['Самый сильный удар',S.best?S.best+(S.bestK&&BT[S.bestK]?' · '+BT[S.bestK].n.toLowerCase():''):'—',R.rec?'рекорд!':''],
+    ['Больнее всех бил',top?foeN(top)+' · '+S.by[top]:'—'],
+    ['Самый тяжёлый удар по тебе',S.big?S.big+' · '+foeN(S.bigF):'—'],
+    ['Урона нанесено',String(S.dealt||0)],['Урона получено',String(S.taken||0)],
+    ['Бросков',S.shots?S.shots+' · в среднем '+avg:'0'],['Штырей сбито',String(S.pegs||0)],
+    ['Врагов побеждено',String(S.kills||0)],['Больше всего критов',S.crit?S.crit+' за бросок':'—'],
+    ['Монет собрано',String(S.coins||0)],['Здоровья вылечено',String(S.heal||0)]]}
 function drawSum(){const R=sumR;sceneBG();fxScene('plain');if(!R)return;ctx.globalAlpha=Math.min(1,uiT*2);
-  shadowTxt(R.won?'Забег пройден!':'Забег окончен',W/2,100,44,R.won?'#ffd27a':'#ff9aa8');
-  txt('Побед в боях: '+R.fights+(R.won?'':'   Дошёл до акта '+(R.act+1)),W/2,152,22,'#c9c3e6');
+  shadowTxt(R.won?'Забег пройден!':'Забег окончен',W/2,62,42,R.won?'#ffd27a':'#ff9aa8');
+  const S=R.st||{};let sub='Побед в боях: '+R.fights+(R.won?'':'  ·  акт '+(R.act+1));if(!R.won&&S.killer)sub+='  ·  добил '+foeN(S.killer);
+  fitT(sub,W/2,104,20,'#c9c3e6',null,false,540);
+  rr(30,128,540,392,18);ctx.fillStyle='rgba(16,17,44,.82)';ctx.fill();ctx.strokeStyle='#4a4d86';ctx.lineWidth=2;ctx.stroke();
+  sumStats(R).forEach((c,i)=>{const x=i%2?310:50,y=146+Math.floor(i/2)*62;
+    txt(c[0],x,y+8,15,'#9a96c8','left');fitT(c[1],x,y+33,22,i<4?'#ffe8a8':'#fff','left',true,c[2]?160:240);
+    if(c[2]){ctx.font='700 22px '+F;const w=Math.min(160,ctx.measureText(c[1]).width);txt(c[2],x+w+10,y+33,15,'#7ee08a','left',true)}});
   const k=Math.min(1,Math.max(0,(uiT-0.5)/1.2)),cur=Math.round(R.prev+R.g*k);
-  seedIcon(96,222,20);txt('+'+R.g+' семечек в копилку',W/2+20,222,30,'#e8d29a',null,true);
+  seedIcon(100,556,18);txt('+'+R.g+' семечек в копилку',W/2+20,556,28,'#e8d29a',null,true);
   const nx=UNL.find(u=>u.at>cur),pi=UNL.indexOf(nx),lo=pi>0?UNL[pi-1].at:0;
-  rr(60,270,480,26,13);ctx.fillStyle='#0a0b1c';ctx.fill();
-  if(nx){rr(60,270,Math.max(26,480*(cur-lo)/(nx.at-lo)),26,13);ctx.fillStyle='#e8c060';ctx.fill();ntxt(cur+' / '+nx.at,W/2,283,17,'#fff');
-    wrap('Дальше откроется '+unlName(nx),W/2,324,460,19,'#a9a6d6',24)}
-  else{rr(60,270,480,26,13);ctx.fillStyle='#7ee08a';ctx.fill();txt('Копилка полна: открыто всё',W/2,324,19,'#a9a6d6')}
+  rr(60,588,480,24,12);ctx.fillStyle='#0a0b1c';ctx.fill();
+  if(nx){rr(60,588,Math.max(24,480*(cur-lo)/(nx.at-lo)),24,12);ctx.fillStyle='#e8c060';ctx.fill();ntxt(cur+' / '+nx.at,W/2,600,16,'#fff');
+    fitT('Дальше откроется '+unlName(nx),W/2,636,18,'#a9a6d6',null,false,520)}
+  else{rr(60,588,480,24,12);ctx.fillStyle='#7ee08a';ctx.fill();txt('Копилка полна: открыто всё',W/2,636,18,'#a9a6d6')}
   const items=R.news.map(u=>({t:u.t,k:u.k}));if(R.ns)items.push({t:'step',k:R.ns});
-  if(k>=1&&items.length){shadowTxt('Открыто!',W/2,392,34,'#7ee08a');items.slice(0,3).forEach((it,i)=>unlCard(it,424+i*122));if(items.length>3)txt('и ещё '+(items.length-3),W/2,800,20,'#a9a6d6')}
-  else if(k>=1){wrap('За семечки открываются новые реликвии и сумки. А победа открывает ступени сложности',W/2,420,460,20,'#a9a6d6',28)}
+  if(k>=1&&items.length){shadowTxt('Открыто!',W/2,680,30,'#7ee08a');items.slice(0,3).forEach((it,i)=>unlRow(it,706+i*52));if(items.length>3)txt('и ещё '+(items.length-3),W/2,866,17,'#a9a6d6')}
+  else if(k>=1){wrap('За семечки открываются новые реликвии и сумки. А победа открывает ступени сложности',W/2,700,460,19,'#a9a6d6',26)}
   if(uiT>1.8)btn(SUMB,'Дальше',true,30);ctx.globalAlpha=1}
+function unlRow(it,y){rr(60,y,480,44,12);ctx.fillStyle='#1f2147';ctx.fill();ctx.strokeStyle='#7ee08a';ctx.lineWidth=2;ctx.stroke();
+  let n;if(it.t==='relic'){relicIcon(it.k,88,y+22,16);n='Реликвия «'+RELICS[it.k].n+'»'}else if(it.t==='bag'){bagIcon(it.k,88,y+24,0.55);n='Сумка «'+BAGS[it.k].n+'»'}else{ntxt(String(it.k),88,y+22,24,'#ff9a6a');n='Ступень сложности '+it.k}
+  fitT(n,118,y+23,20,'#fff','left',true,410)}
 function drawPrep(){sceneBG();fxScene('plain');const P=prep;if(!P)return;
   shadowTxt('Новый забег',W/2,70,44,'#ffd27a');seedIcon(170,120,13);txt('Семечек в копилке: '+META.seeds,W/2+16,121,22,'#e8d29a');
   txt('Сумка в дорогу',W/2,163,22,'#c9c3e6',null,true);
@@ -1443,7 +1466,7 @@ function stepBall(dt){const b=ball;if(b.pcool>0)b.pcool-=dt;b.vy+=G*cur.g*dt;b.x
   const sp=Math.hypot(b.vx,b.vy);if(sp>1400){b.vx*=1400/sp;b.vy*=1400/sp}}
 
 function clearHit(){const nb=pegs.filter(p=>p.hit&&p.reb).map(p=>({x:p.x,y:p.y,hit:false,glow:1,k:'egg',cd:0}));pegs=pegs.filter(p=>!p.hit).concat(nb)}
-function endFlight(){if(extraBalls>0){extraBalls--;relaunch();return}ball=null;sfx.drop();shot=dmgTotal();
+function endFlight(){if(extraBalls>0){extraBalls--;relaunch();return}ball=null;sfx.drop();shot=dmgTotal();{const S=RS(),T=foes[tgt];S.shots++;S.pegs+=popped;S.crit=Math.max(S.crit,crits);if(shot>S.best){S.best=shot;S.bestK=curK;S.bestF=T&&T.def?T.def.name:''}}
   for(const p of pegs)if(p.hit){burst(p.x,p.y,'#ff9a4d',4);pops.push({x:p.x,y:p.y,t:0})}
   clearHit();clearObs();
   if(has('compost')){const h=Math.floor(popped/15)*2;if(h>0&&heroHp<HERO_MAX){sfx.heal();heroHp=Math.min(HERO_MAX,heroHp+h);pop(135,115,'+'+h+' здоровья','#7ee08a',26)}}
@@ -1455,6 +1478,7 @@ function update(dt){
   if(menu||page)return;
   if(scene==='map'&&!walk){saveT=(saveT||0)+dt;if(saveT>1){saveT=0;saveRun()}}else if(scene==='victory'&&hasSave())clearSave();
   if(relicInfo){relicInfo.t+=dt;if(relicInfo.t>3.5)relicInfo=null}
+  if(run&&!run.banked&&scene!=='intro'&&scene!=='sum'&&scene!=='prep'&&scene!=='victory')RS().t+=dt;
   if(scene==='map'&&lastScene!=='map'&&run)mapFocus(false);lastScene=scene;
   if(scene==='map'&&!mapDrag)mapScroll+=(mapTarget-mapScroll)*Math.min(1,dt*6);
   if(scene==='intro'){introTick(dt);return}
