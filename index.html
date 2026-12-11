@@ -1421,6 +1421,7 @@ function goBack(){
   if(scene==='intro'){if(intro.conf){intro.conf=false;return true}if(INTRO[intro.i].title)return false;introToTitle();sfx.click();return true}
   openMenu();sfx.click();return true}
 function armBack(){if(backArmed)return;try{history.pushState({g:1},'');backArmed=true}catch(_){}}
+window.__backJS=function(){if(exitHint)return 2;if(!goBack())backHint();return 1};
 window.addEventListener('popstate',()=>{backArmed=false;if(exitHint){return}
   if(goBack())armBack();else backHint()});
 window.addEventListener('pointerdown',()=>{if(!exitHint)armBack()},true);

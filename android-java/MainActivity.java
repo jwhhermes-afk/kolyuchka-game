@@ -10,6 +10,8 @@ import android.view.WindowManager;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import android.webkit.ValueCallback;
+import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -21,6 +23,23 @@ public class MainActivity extends BridgeActivity {
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         }
         hideBars();
+        /* «назад» и жест «назад»: спрашиваем игру. Она возвращает 1 (сама обработала) или 2 (можно закрыть) */
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                try {
+                    getBridge().getWebView().evaluateJavascript(
+                        "(function(){try{return window.__backJS?window.__backJS():2}catch(e){return 2}})()",
+                        new ValueCallback<String>() {
+                            @Override
+                            public void onReceiveValue(String v) {
+                                if (v != null && v.trim().equals("1")) return;
+                                finish();
+                            }
+                        });
+                } catch (Exception e) { finish(); }
+            }
+        });
         try {
             final Vibrator vb = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
             getBridge().getWebView().addJavascriptInterface(new Object() {
