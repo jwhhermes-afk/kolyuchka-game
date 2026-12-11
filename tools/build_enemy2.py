@@ -10,6 +10,8 @@ name=sys.argv[1]; files=sys.argv[2:6]
 KEYS=['idle','hurt','attack','lose'];NS=[4,4,5,5]
 REF={'idle':0,'hurt':-1,'attack':-1,'lose':0}   # кадр в обычной стойке
 W,H,AX,GY=300,260,150,236
+TIGHT=os.environ.get('TIGHT','').split(',')  # листы с розовым свечением Gemini: TIGHT=attack,lose
+TT,TW=float(os.environ.get('TT','60')),float(os.environ.get('TW','30'))
 TARGET_H=float(os.environ.get('TH','200'))
 OUT=os.environ.get('OUT','assets/foe_%s/'%name);os.makedirs(OUT,exist_ok=True)
 def split(a,N):
@@ -37,7 +39,7 @@ def feet_x(m,rb):
     band=m[rb-70:rb+1]; return band.sum(0).dot(np.arange(band.shape[1]))/band.sum()
 base=None; sheets={}
 for k,f,N in zip(KEYS,files,NS):
-    c,a=keyed(f,False); fr=split(a,N); sheets[k]=(c,a,fr)
+    c,a=keyed(f,False,*((TT,TW) if k in TIGHT else (140,50))); fr=split(a,N); sheets[k]=(c,a,fr)
     ref=fr[REF[k]]; ys=np.where(ref.any(1))[0]; h=ys.max()-ys.min()
     if base is None: base=TARGET_H/h; href=h
     sheets[k]=(c,a,fr,href/h)
