@@ -1269,11 +1269,24 @@ function bookPose(t,poke){if(poke>0){const tt=0.5-poke;return{a:'hurt',fr:Math.m
     if(a==='idle')return{a,fr:Math.floor(tt/0.28)%4,dx:0};
     if(a==='attack'){const e=x=>x*x*(3-2*x);const dx=tt<0.15?0:tt<0.3?-1*e((tt-0.15)/0.15):tt<0.42?-1:tt<0.55?-(1-e((tt-0.42)/0.13)):0;return{a,fr:Math.min(4,Math.floor(tt/0.1)),dx:dx*60}}
     return{a,fr:Math.min(3,Math.floor(tt/0.1)),dx:Math.sin(tt*60)*4*(1-tt/d)}}tt-=d}return{a:'idle',fr:0,dx:0}}
-const BC=i=>({x:27+(i%4)*138,y:118+Math.floor(i/4)*132,w:132,h:126});
+const BC=i=>({x:27+(i%4)*138,y:124+Math.floor(i/4)*131,w:132,h:125});
 const DBK={x:14,y:14,w:150,h:52},DL={x:20,y:226,w:58,h:96},DR={x:522,y:226,w:58,h:96},DST={x:20,y:76,w:560,h:392};
-function drawBook(){pageBG();const now=performance.now()/1000;
-  shadowTxt('Энциклопедия монстров',W/2,52,36,'#ffd27a');
-  let lx=58;for(const c of['les','cave','elite','boss']){const C_=BCAT[c],n={les:'Лес',cave:'Пещера',elite:'Сильные',boss:'Боссы'}[c];ctx.fillStyle=C_.c;ctx.beginPath();ctx.arc(lx,93,6,0,6.283);ctx.fill();txt(n,lx+12,93,17,'#c9c3e6','left');ctx.font='17px '+F;lx+=ctx.measureText(n).width+52}
+const TABB=i=>({x:40+i*265,y:70,w:255,h:42});
+function drawTabs(){shadowTxt('Энциклопедия',W/2,38,34,'#ffd27a');['Монстры','Артефакты'].forEach((l,i)=>{const b=TABB(i),on=(page.tab||'mon')===(i?'art':'mon');rr(b.x,b.y,b.w,b.h,14);ctx.fillStyle=on?'#3b3f86':'#15162e';ctx.fill();ctx.strokeStyle=on?'#ffd27a':'#4a4d86';ctx.lineWidth=on?3:2;ctx.stroke();txt(l,b.x+b.w/2,b.y+b.h/2+1,22,on?'#ffd27a':'#8a86b8',null,true)})}
+const ARTROW=76,ATOP=124,ABOT=896;
+function artList(){const at=k=>{const u=UNL.find(q=>q.k===k);return u?u.at:0};return RKEYS.slice().sort((a,b)=>(unl(b)?1:0)-(unl(a)?1:0)||(unl(a)?0:at(a)-at(b)))}
+function drawArt(){const P=page,L=artList(),hh=L.length*ARTROW+8,mx=Math.max(0,hh-(ABOT-ATOP));P.sc=Math.max(0,Math.min(mx,P.sc));
+  ctx.save();ctx.beginPath();ctx.rect(0,ATOP,W,ABOT-ATOP);ctx.clip();
+  L.forEach((k,i)=>{const y=ATOP+4+i*ARTROW-P.sc;if(y>ABOT||y+ARTROW<ATOP)return;const R=RELICS[k],ok=unl(k);
+    rr(24,y,552,ARTROW-6,12);ctx.fillStyle=ok?'#1f2350':'#14152e';ctx.fill();ctx.strokeStyle=ok?(R.curse?'#ff7a8a':'#8a86d8'):'#34365e';ctx.lineWidth=2;ctx.stroke();
+    ctx.save();if(!ok)ctx.globalAlpha=0.35;relicIcon(k,60,y+35,22);ctx.restore();
+    if(ok){txt(R.n,96,y+19,19,'#fff','left',true);if(R.curse){ctx.font='700 19px '+F;const w=ctx.measureText(R.n).width;txt('проклятая',106+w,y+20,13,'#ff9aa8','left',true)}
+      pwrap(R.d,96,y+42,460,14,'#c9c3e6',17,'left')}
+    else{const u=UNL.find(q=>q.k===k);txt('Закрыто',96,y+22,19,'#8a86b8','left',true);txt('Откроется, когда в копилке будет '+(u?u.at:'?')+' семечек',96,y+47,14,'#6c6a90','left')}});
+  ctx.restore();
+  if(mx>0){const vh=ABOT-ATOP,th=vh*vh/hh,ty=ATOP+(vh-th)*P.sc/mx;rr(586,ty,6,th,3);ctx.fillStyle='rgba(255,255,255,.25)';ctx.fill()}
+  pillBtn(PBACK,'Назад',30)}
+function drawBook(){pageBG();const now=performance.now()/1000;drawTabs();if(page.tab==='art'){drawArt();return}
   BOOK.forEach(([k,c],i)=>{const b=BC(i),C_=BCAT[c];rr(b.x,b.y,b.w,b.h,14);ctx.fillStyle='#1a1c3d';ctx.fill();ctx.strokeStyle=C_.c;ctx.globalAlpha=0.55;ctx.lineWidth=2;ctx.stroke();ctx.globalAlpha=1;
     const nm=ENEMIES[k].name;ctx.font='700 15px '+F;const two=ctx.measureText(nm).width>b.w-10&&nm.indexOf(' ')>0;
     ctx.save();rr(b.x+2,b.y+2,b.w-4,b.h-4,12);ctx.clip();const fr=Math.floor((now+i*0.37)/0.28)%4,S=0.36+(ENEMIES[k].s-0.5)*0.22;foeArt(k,'idle',fr,b.x+b.w/2+6,b.y+b.h-(two?44:34),S);ctx.restore();
@@ -1323,7 +1336,7 @@ const HELP=[['h','Управление'],['p','Веди пальцем по по
  ['m','forge','Кузница: заточить шар за монеты'],['m','chest','Сундук: реликвия, но бывает ловушка'],['m','trader','Торговец: редкие реликвии и шары'],['m','altar','Алтарь: здоровье в обмен на награду'],['m','well','Колодец: брось монетки, повезёт или нет'],['m','event','Событие: случай на тропе, выбор за тобой'],['m','boss','Босс: ждёт в конце акта'],
  ['h','Реликвии и копилка'],['p','Реликвии меняют правила до конца забега. Нажми на значок реликвии, чтобы прочитать, что она делает.'],
  ['p','После забега в копилку падают семечки: за бои, сильных врагов и боссов. За них открываются новые реликвии и сумки, а победа открывает ступени сложности. Всё это видно в Открытиях.'],
- ['h','Враги'],['p','У каждого врага есть своё умение, оно подписано под его здоровьем. Про каждого монстра можно почитать в Энциклопедии.']];
+ ['h','Враги'],['p','У каждого врага есть своё умение, оно подписано под его здоровьем. Нажми на врага в бою, чтобы снова прочитать подсказку. Про каждого монстра и артефакт можно почитать в Энциклопедии.']];
 const HTOP=82,HBOT=890;
 function helpH(){let y=0;for(const q of HELP)y+=q[0]==='h'?58:q[0]==='p'?pLines(q[1])*27+14:46;return y+20}
 function pLines(s){ctx.font='19px '+F;const w=s.split(' ');let line='',n=1;for(const q of w){const t2=line?line+' '+q:q;if(ctx.measureText(t2).width>500&&line){n++;line=q}else line=t2}return n}
@@ -1345,14 +1358,15 @@ function drawHelp(){pageBG();shadowTxt('Как играть',W/2,46,38,'#ffd27a'
 function drawPage(){if(!page)return;if(page.k==='book')drawBook();else if(page.k==='det')drawBookDet();else if(page.k==='unl')drawUnl();else drawHelp()}
 function bookGo(d){const P=page;P.i=(P.i+d+BOOK.length)%BOOK.length;P.t0=performance.now()/1000;P.poke=0;sfx.click()}
 function pageDown(p){const P=page;P.drag={x:p.x,y:p.y,sc:P.sc,moved:0};
-  if(P.k==='det'){if(inBox(p,DBK)){page={k:'book',i:0,t:0,sc:0,drag:null,poke:0};sfx.click();return}
+  if(P.k==='det'){if(inBox(p,DBK)){page={k:'book',tab:'mon',i:0,t:0,sc:0,drag:null,poke:0};sfx.click();return}
     if(inBox(p,DL)){bookGo(-1);P.drag=null;return}if(inBox(p,DR)){bookGo(1);P.drag=null;return}return}
+  if(P.k==='book')for(let i=0;i<2;i++)if(inBox(p,TABB(i))){const tb=i?'art':'mon';if(P.tab!==tb){P.tab=tb;P.sc=0;sfx.click()}P.drag=null;return}
   if(inBox(p,PBACK)){page=null;sfx.click();P.drag=null;return}}
-function pageMove(p){const P=page;if(!P||!P.drag)return;const dd=P.drag;dd.moved=Math.max(dd.moved,Math.abs(p.y-dd.y),Math.abs(p.x-dd.x));if(P.k==='help'&&dd.moved>8)P.sc=dd.sc-(p.y-dd.y)}
+function pageMove(p){const P=page;if(!P||!P.drag)return;const dd=P.drag;dd.moved=Math.max(dd.moved,Math.abs(p.y-dd.y),Math.abs(p.x-dd.x));if((P.k==='help'||P.tab==='art')&&dd.moved>8)P.sc=dd.sc-(p.y-dd.y)}
 function pageUp(p){const P=page;if(!P||!P.drag)return;const dd=P.drag;P.drag=null;
   if(P.k==='det'){const dx=p.x-dd.x;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(p.y-dd.y)){bookGo(dx<0?1:-1);return}
     if(dd.moved<12&&inBox(p,DST)){P.poke=0.5;sfx.hit(8)}return}
-  if(P.k==='book'&&dd.moved<12){for(let i=0;i<BOOK.length;i++)if(inBox(p,BC(i))){page={k:'det',i,t:0,t0:performance.now()/1000,sc:0,drag:null,poke:0};sfx.click();return}}}
+  if(P.k==='book'&&P.tab!=='art'&&dd.moved<12){for(let i=0;i<BOOK.length;i++)if(inBox(p,BC(i))){page={k:'det',i,t:0,t0:performance.now()/1000,sc:0,drag:null,poke:0};sfx.click();return}}}
 function pageTick(dt){if(page&&page.poke>0)page.poke=Math.max(0,page.poke-dt)}
 /* выход в главное меню из игры: забег на карте сохраняется, «Продолжить» вернёт на карту */
 function toTitle(){if(scene==='map'&&!walk)saveRun();menu=null;relicInfo=null;toast=null;page=null;mapDrag=null;aiming=false;themeFade=0;startIntro();introToTitle();intro.t=1.6;sfx.click()}
@@ -1373,8 +1387,8 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();sfx.unlock();const p=to
   if(scene!=='battle'){uiTap(p);return}
   if(state==='win'||state==='lose'){if(t>1.6&&p.x>BTN.x&&p.x<BTN.x+BTN.w&&p.y>BTN.y&&p.y<BTN.y+BTN.h)battleEnd();return}
   {const rk=hitRelic(p);if(rk){relicInfo={k:rk,t:0};return}}
+  if(p.y<TOP-5&&p.y>40){const n=foes.length,rx=n===1?115:n===2?64:50;for(let i=0;i<n;i++){const f=foes[i];if(!f.dead&&Math.abs(p.x-f.x)<rx){if(state==='aim'&&n>1)tgt=i;sfx.click();const A=ABIL[f.key];if(A)abTip={L:[{k:f.key,who:f.def.name,n:A.n,d:A.d}],t:0,d:3.5};return}}}
   if(state!=='aim')return;
-  if(foes.length>1&&p.y<TOP-5)for(let i=0;i<foes.length;i++){const f=foes[i];if(!f.dead&&Math.abs(p.x-f.x)<58){tgt=i;sfx.click();return}}
   if(p.x>ATK.x&&p.x<ATK.x+ATK.w&&p.y>ATK.y&&p.y<ATK.y+ATK.h){fireNow();return}
   for(let i=0;i<hand.length;i++){const c=CARD(i);if(p.x>c.x&&p.x<c.x+c.w&&p.y>c.y&&p.y<c.y+c.h){sel=i;sfx.click();return}}
   aiming=true;aimStart={x:p.x,a:aimA};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
