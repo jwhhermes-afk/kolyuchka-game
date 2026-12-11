@@ -173,6 +173,8 @@ const UNL=[{at:5,t:'relic',k:'nest'},{at:15,t:'bag',k:'b_fire'},{at:28,t:'relic'
  {at:80,t:'relic',k:'powder'},{at:105,t:'relic',k:'shell'},{at:130,t:'bag',k:'b_heavy'},{at:160,t:'relic',k:'storm'},{at:200,t:'relic',k:'amulet'}];
 let META={seeds:0,runs:0,wins:0,step:0,bag:'base',sel:0},prep=null,sumR=null;
 function loadMeta(){try{const j=JSON.parse(localStorage.getItem('kol_meta')||'null');if(j)META=Object.assign(META,j)}catch(e){}}
+function ensureSeen(){if(META.seen)return;META.seen={};if(META.runs>0||META.wins>0||META.step>0){const all=META.wins>0||META.step>0;for(const[k]of BOOK)if(all||BOOK_ACT[k]===1)META.seen[k]=1}saveMeta()}
+function markSeen(keys){let ch=false;ensureSeen();for(const k of keys)if(!META.seen[k]){META.seen[k]=1;ch=true}if(ch)saveMeta()}
 function saveMeta(){try{localStorage.setItem('kol_meta',JSON.stringify(META))}catch(e){}}
 loadMeta();
 const unl=k=>{const u=UNL.find(q=>q.k===k);return!u||META.seeds>=u.at};
@@ -400,7 +402,7 @@ function drawNewPeg(p){const x=p.x,y=p.y,tm=performance.now()/1000;
   ctx.restore()}
 function reflect(f,d){if(has('quills')&&quillLeft>0&&!f.dead){quillLeft--;const r=Math.round((d===undefined?f.intent:d)*0.5);damageFoe(f,r,false);pop(f.x,150,'отражено','#ffd27a',22)}}
 
-function startBattle(enc){hst={burn:0,poison:0,weak:0,frz:0};abTip=null;const defs=enc.defs.map(k=>ENEMIES[k]);encInfo={bossName:(defs.find(d=>d.boss)||{}).name,boss:defs.some(d=>d.boss),elite:defs.some(d=>d.elite),name:defs.length===1?defs[0].name:'Враги'};
+function startBattle(enc){markSeen(enc.defs);hst={burn:0,poison:0,weak:0,frz:0};abTip=null;const defs=enc.defs.map(k=>ENEMIES[k]);encInfo={bossName:(defs.find(d=>d.boss)||{}).name,boss:defs.some(d=>d.boss),elite:defs.some(d=>d.elite),name:defs.length===1?defs[0].name:'Враги'};
   const xs=foeXs(defs.length);foes=defs.map((d,i)=>{const hp=Math.round(d.hp*hpK(run.act,enc.p||0)*GHP[defs.length-1]*stepHp(d));return{key:enc.defs[i],m:hp/d.hp,tn:0,def:d,hp,max:hp,sz:d.vary?0.88+Math.random()*0.26:1,dk:dmK(run.act,enc.p||0),intent:0,anim:'idle',t:i*0.4,hurt:0,x:xs[i],dead:false,fade:0}});
   {const c=Math.min(run.carry||0,Math.floor(foes[0].max*0.5));carryMsg=c;foes[0].hp-=c;run.carry=0}
   tgt=0;ei=0;hitDone=false;battleKind=bossKind(defs);{const B=makeBoard();pegs=B.pegs;obs=B.obs;bolts=[]}if(run.curse>0){run.curse--;run.hintCurse=1}shot=0;crits=0;booms=[];fuses=[];quillLeft=3;usedBreakfast=false;extraBalls=0;popped=0;dealHand();turn=1;state='aim';t=0;ball=null;aiming=false;hero={anim:'idle',t:0};fired=false;aim={x:0,y:1};aimA=0;texts=[];parts=[];pops=[];proj=null;
@@ -1307,8 +1309,13 @@ function drawIntro(){
 /* ===== главное меню: страницы «Открытия», «Как играть», «Энциклопедия» ===== */
 let page=null;
 const PBACK={x:170,y:910,w:260,h:72};
-const BOOK=[['slimeG','les'],['slimeB','les'],['slimeR','les'],['slimeY','les'],['seedling','les'],['leekR','les'],['leekP','les'],['sprout','les'],['mandG','les'],['mandB','les'],['root','les'],['rootG','les'],['crimson','les'],
- ['cbat','cave'],['wisp','cave'],['mole','cave'],['stalac','cave'],['boulder','cave'],['elite','elite'],['troll','elite'],['golem','elite'],['eliteG','elite'],['eliteR','elite'],['boss2','boss'],['boss0','boss'],['boss1','boss'],['mking','boss']];
+const BOOK=[['slimeG','les'],['slimeB','les'],['slimeR','les'],['slimeY','les'],['seedling','les'],['leekR','les'],['leekP','les'],['sprout','les'],['mandG','les'],['mandB','les'],['root','les'],['rootG','les'],['crimson','les'],['elite','elite'],['eliteG','elite'],['eliteR','elite'],['boss2','boss'],['boss0','boss'],['boss1','boss'],
+ ['cbat','cave'],['wisp','cave'],['mole','cave'],['stalac','cave'],['boulder','cave'],['troll','elite'],['golem','elite'],['mking','boss']];
+/* акты энциклопедии: чтобы добавить акт 3, допиши сюда секцию и ключи врагов в BOOK */
+const BOOK_ACTS=[{n:'Акт 1: Лес',keys:['slimeG','slimeB','slimeR','slimeY','seedling','leekR','leekP','sprout','mandG','mandB','root','rootG','crimson','elite','eliteG','eliteR','boss2','boss0','boss1']},
+ {n:'Акт 2: Пещера горного короля',keys:['cbat','wisp','mole','stalac','boulder','troll','golem','mking']}];
+const BOOK_ACT={};BOOK_ACTS.forEach((a,i)=>a.keys.forEach(k=>BOOK_ACT[k]=i+1));
+const seenK=k=>{ensureSeen();return !!META.seen[k]};
 const BCAT={les:{n:'Тёмный лес',c:'#7ee08a',k:'обычный враг'},cave:{n:'Пещера горного короля',c:'#8fd8ff',k:'обычный враг'},elite:{n:'Лес и пещера',c:'#c9a0ff',k:'сильный враг'},boss:{n:'Конец акта',c:'#ffd27a',k:'босс'}};
 const BDESC={
  slimeG:'Зелёное желе с замашками хулигана. Удары в нём вязнут, как ложка в киселе. Есть его не советуем: он ещё и обидчивый.',
@@ -1352,29 +1359,40 @@ function bookPose(t,poke){if(poke>0){const tt=0.5-poke;return{a:'hurt',fr:Math.m
     if(a==='idle')return{a,fr:Math.floor(tt/0.28)%4,dx:0};
     if(a==='attack'){const e=x=>x*x*(3-2*x);const dx=tt<0.15?0:tt<0.3?-1*e((tt-0.15)/0.15):tt<0.42?-1:tt<0.55?-(1-e((tt-0.42)/0.13)):0;return{a,fr:Math.min(4,Math.floor(tt/0.1)),dx:dx*60}}
     return{a,fr:Math.min(3,Math.floor(tt/0.1)),dx:Math.sin(tt*60)*4*(1-tt/d)}}tt-=d}return{a:'idle',fr:0,dx:0}}
-const BC=i=>({x:27+(i%4)*138,y:124+Math.floor(i/4)*131,w:132,h:125});
+const BTOP=124,BBOT=896,BHH=46,BROW=131;
+/* раскладка: заголовки секций + карточки по 4 в ряд, листается */
+function bookLayout(){const items=[],heads=[];let y=0;BOOK_ACTS.forEach(a=>{heads.push({n:a.n,y});y+=BHH;a.keys.forEach((k,j)=>{const i=BOOK.findIndex(q=>q[0]===k);items.push({i,x:27+(j%4)*138,y:y+Math.floor(j/4)*BROW});});y+=Math.ceil(a.keys.length/4)*BROW+10});return{items,heads,h:y+8}}
+const BLAY=bookLayout();
+function bookCardAt(p){if(p.y<BTOP||p.y>BBOT)return -1;const sy=p.y-BTOP+(page.sc||0);for(const it of BLAY.items)if(p.x>=it.x&&p.x<=it.x+132&&sy>=it.y&&sy<=it.y+125)return it.i;return -1}
 const DBK={x:14,y:14,w:150,h:52},DL={x:20,y:226,w:58,h:96},DR={x:522,y:226,w:58,h:96},DST={x:20,y:76,w:560,h:392};
 const TABB=i=>({x:40+i*265,y:70,w:255,h:42});
 function drawTabs(){shadowTxt('Энциклопедия',W/2,38,34,'#ffd27a');['Монстры','Артефакты'].forEach((l,i)=>{const b=TABB(i),on=(page.tab||'mon')===(i?'art':'mon');if(!uBtn(on?6:7,b)){rr(b.x,b.y,b.w,b.h,14);ctx.fillStyle=on?'#3b3f86':'#15162e';ctx.fill();ctx.strokeStyle=on?'#ffd27a':'#4a4d86';ctx.lineWidth=on?3:2;ctx.stroke()}txt(l,b.x+b.w/2,b.y+b.h/2+1,22,on?'#ffd27a':'#8a86b8',null,true)})}
 const ARTROW=94,ATOP=124,ABOT=896;
+function scrollBar(P,hh,top,bot){const mx=Math.max(0,hh-(bot-top));P.mx=mx;P.sc=Math.max(0,Math.min(mx,P.sc));if(mx>0){const vh=bot-top,th=Math.max(24,vh*vh/hh),ty=top+(vh-th)*P.sc/mx;rr(586,ty,6,th,3);ctx.fillStyle='rgba(255,255,255,.25)';ctx.fill()}}
 function artList(){const at=k=>{const u=UNL.find(q=>q.k===k);return u?u.at:0};return RKEYS.slice().sort((a,b)=>(unl(b)?1:0)-(unl(a)?1:0)||(unl(a)?0:at(a)-at(b)))}
 function drawArt(){const P=page,L=artList(),hh=L.length*ARTROW+8,mx=Math.max(0,hh-(ABOT-ATOP));P.sc=Math.max(0,Math.min(mx,P.sc));
   ctx.save();ctx.beginPath();ctx.rect(0,ATOP,W,ABOT-ATOP);ctx.clip();
   L.forEach((k,i)=>{const y=ATOP+4+i*ARTROW-P.sc;if(y>ABOT||y+ARTROW<ATOP)return;const R=RELICS[k],ok=unl(k);
     if(!uPanel(ok?(R.curse?3:0):2,24,y,552,ARTROW-6)){rr(24,y,552,ARTROW-6,12);ctx.fillStyle=ok?'#1f2350':'#14152e';ctx.fill();ctx.strokeStyle=ok?(R.curse?'#ff7a8a':'#8a86d8'):'#34365e';ctx.lineWidth=2;ctx.stroke()}
-    ctx.save();if(!ok)ctx.globalAlpha=0.35;relicIcon(k,60,y+44,22);ctx.restore();
+    if(ok)relicIcon(k,60,y+44,22);else{rr(36,y+20,48,48,10);ctx.fillStyle='#0b0c1c';ctx.fill();txt('?',60,y+45,30,'#6c6a90',null,true)}
     if(ok){txt(R.n,96,y+22,19,'#fff','left',true);if(R.curse){ctx.font='700 19px '+F;const w=ctx.measureText(R.n).width;txt('проклятая',106+w,y+23,13,'#ff9aa8','left',true)}
       pwrap(R.d,96,y+48,470,14,'#c9c3e6',20,'left')}
-    else{const u=UNL.find(q=>q.k===k);txt('Закрыто',96,y+28,19,'#8a86b8','left',true);txt('Откроется, когда в копилке будет '+(u?u.at:'?')+' семечек',96,y+56,14,'#6c6a90','left')}});
+    else{const u=UNL.find(q=>q.k===k);txt('???',96,y+28,19,'#8a86b8','left',true);txt('Откроется, когда в копилке будет '+(u?u.at:'?')+' семечек',96,y+56,14,'#6c6a90','left')}});
   ctx.restore();
-  if(mx>0){const vh=ABOT-ATOP,th=vh*vh/hh,ty=ATOP+(vh-th)*P.sc/mx;rr(586,ty,6,th,3);ctx.fillStyle='rgba(255,255,255,.25)';ctx.fill()}
+  scrollBar(P,hh,ATOP,ABOT);
   pillBtn(PBACK,'Назад',30)}
 function drawBook(){pageBG();const now=performance.now()/1000;drawTabs();if(page.tab==='art'){drawArt();return}
-  BOOK.forEach(([k,c],i)=>{const b=BC(i),C_=BCAT[c];rr(b.x,b.y,b.w,b.h,14);ctx.fillStyle='#1a1c3d';ctx.fill();ctx.strokeStyle=C_.c;ctx.globalAlpha=0.55;ctx.lineWidth=2;ctx.stroke();ctx.globalAlpha=1;
+  const P=page;P.sc=Math.max(0,Math.min(Math.max(0,BLAY.h-(BBOT-BTOP)),P.sc));
+  ctx.save();ctx.beginPath();ctx.rect(0,BTOP,W,BBOT-BTOP);ctx.clip();
+  BLAY.heads.forEach(h=>{const y=BTOP+h.y-P.sc;if(y>BBOT||y+BHH<BTOP)return;txt(h.n,W/2,y+22,19,'#ffd27a',null,true);ctx.fillStyle='rgba(255,210,122,.35)';ctx.fillRect(30,y+38,540,2)});
+  BLAY.items.forEach(it=>{const i=it.i,[k,c]=BOOK[i],C_=BCAT[c],sn=seenK(k),b={x:it.x,y:BTOP+it.y-P.sc,w:132,h:125};if(b.y>BBOT||b.y+b.h<BTOP)return;
+    rr(b.x,b.y,b.w,b.h,14);ctx.fillStyle=sn?'#1a1c3d':'#12132b';ctx.fill();ctx.strokeStyle=sn?C_.c:'#4a4d86';ctx.globalAlpha=0.55;ctx.lineWidth=2;ctx.stroke();ctx.globalAlpha=1;
+    if(!sn){txt('?',b.x+b.w/2,b.y+b.h/2-8,56,'#4a4d86',null,true);txt('???',b.x+b.w/2,b.y+b.h-16,15,'#6c6a90',null,true);return}
     const nm=ENEMIES[k].name;ctx.font='700 15px '+F;const two=ctx.measureText(nm).width>b.w-10&&nm.indexOf(' ')>0;
     ctx.save();rr(b.x+2,b.y+2,b.w-4,b.h-4,12);ctx.clip();const fr=Math.floor((now+i*0.37)/0.28)%4,S=0.36+(ENEMIES[k].s-0.5)*0.22;foeArt(k,'idle',fr,b.x+b.w/2+6,b.y+b.h-(two?44:34),S);ctx.restore();
     if(two){const w=nm.split(' '),l1=w.slice(0,Math.ceil(w.length/2)).join(' '),l2=w.slice(Math.ceil(w.length/2)).join(' ');fitTxt(l1,b.x+b.w/2,b.y+b.h-29,14,b.w-10,'#f4ecff',true);fitTxt(l2,b.x+b.w/2,b.y+b.h-12,14,b.w-10,'#f4ecff',true)}
     else fitTxt(nm,b.x+b.w/2,b.y+b.h-14,15,b.w-10,'#f4ecff',true)});
+  ctx.restore();scrollBar(P,BLAY.h,BTOP,BBOT);
   pillBtn(PBACK,'Назад',30)}
 function drawBookDet(){pageBG();const P=page,[k,c]=BOOK[P.i],d=ENEMIES[k],A=ABIL[k]||{},C_=BCAT[c],now=performance.now()/1000;
   // сцена: фон боя своего края
@@ -1385,7 +1403,7 @@ function drawBookDet(){pageBG();const P=page,[k,c]=BOOK[P.i],d=ENEMIES[k],A=ABIL
   ctx.restore();rr(DST.x,DST.y,DST.w,DST.h,20);ctx.strokeStyle=C_.c;ctx.lineWidth=3;ctx.stroke();
   for(const[b,ch]of[[DL,'‹'],[DR,'›']]){rr(b.x+6,b.y,b.w-12,b.h,14);ctx.fillStyle='rgba(10,10,30,.55)';ctx.fill();txt(ch,b.x+b.w/2,b.y+b.h/2-4,60,'#ffd27a',null,true)}
   rr(DBK.x,DBK.y,DBK.w,DBK.h,16);ctx.fillStyle='#2b2f66';ctx.fill();ctx.strokeStyle='#8a86d8';ctx.lineWidth=2;ctx.stroke();txt('‹ Список',DBK.x+DBK.w/2,DBK.y+DBK.h/2+1,22,'#fff3d6',null,true);
-  txt((P.i+1)+' / '+BOOK.length,W-24,40,20,'#a9a6d6','right');
+  txt((BOOK.filter((q,j)=>seenK(q[0])&&j<=P.i).length)+' / '+BOOK.filter(q=>seenK(q[0])).length,W-24,40,20,'#a9a6d6','right');
   shadowTxt(d.name,W/2,506,38,'#ffd27a');
   txt(C_.n+'  ·  '+C_.k,W/2,546,19,C_.c,null,true);
   txt('Здоровье '+d.hp+'   ·   Удар '+d.dmg[0]+'–'+d.dmg[1],W/2,576,18,'#a9a6d6');
@@ -1423,7 +1441,7 @@ const HELP=[['h','Управление'],['p','Веди пальцем по по
 const HTOP=82,HBOT=890;
 function helpH(){let y=0;for(const q of HELP)y+=q[0]==='h'?58:q[0]==='p'?pLines(q[1])*27+14:46;return y+20}
 function pLines(s){ctx.font='19px '+F;const w=s.split(' ');let line='',n=1;for(const q of w){const t2=line?line+' '+q:q;if(ctx.measureText(t2).width>500&&line){n++;line=q}else line=t2}return n}
-function drawHelp(){pageBG();shadowTxt('Как играть',W/2,46,38,'#ffd27a');const P=page,mx=Math.max(0,helpH()-(HBOT-HTOP));P.sc=Math.max(0,Math.min(mx,P.sc));
+function drawHelp(){pageBG();shadowTxt('Как играть',W/2,46,38,'#ffd27a');const P=page,mx=Math.max(0,helpH()-(HBOT-HTOP));P.mx=mx;P.sc=Math.max(0,Math.min(mx,P.sc));
   ctx.save();ctx.beginPath();ctx.rect(0,HTOP,W,HBOT-HTOP);ctx.clip();let y=HTOP+10-P.sc;
   for(const q of HELP){const T=q[0];
     if(T==='h'){txt(q[1],40,y+30,26,'#ffd27a','left',true);ctx.fillStyle='rgba(255,210,122,.25)';ctx.fillRect(40,y+48,520,2);y+=58}
@@ -1439,18 +1457,19 @@ function drawHelp(){pageBG();shadowTxt('Как играть',W/2,46,38,'#ffd27a'
     if(P.sc<mx-4){const g=ctx.createLinearGradient(0,HBOT-50,0,HBOT);g.addColorStop(0,'rgba(11,12,28,0)');g.addColorStop(1,'rgba(11,12,28,1)');ctx.fillStyle=g;ctx.fillRect(0,HBOT-50,W,50)}}
   pillBtn(PBACK,'Назад',30)}
 function drawPage(){if(!page)return;if(page.k==='book')drawBook();else if(page.k==='det')drawBookDet();else if(page.k==='unl')drawUnl();else drawHelp()}
-function bookGo(d){const P=page;P.i=(P.i+d+BOOK.length)%BOOK.length;P.t0=performance.now()/1000;P.poke=0;sfx.click()}
+function bookGo(d){const P=page;let n=0;do{P.i=(P.i+d+BOOK.length)%BOOK.length;n++}while(!seenK(BOOK[P.i][0])&&n<BOOK.length);P.t0=performance.now()/1000;P.poke=0;sfx.click()}
 function pageDown(p){const P=page;P.drag={x:p.x,y:p.y,sc:P.sc,moved:0};
-  if(P.k==='det'){if(inBox(p,DBK)){page={k:'book',tab:'mon',i:0,t:0,sc:0,drag:null,poke:0};sfx.click();return}
+  if(P.k==='det'){if(inBox(p,DBK)){page={k:'book',tab:'mon',i:0,t:0,sc:P.back||0,drag:null,poke:0};sfx.click();return}
     if(inBox(p,DL)){bookGo(-1);P.drag=null;return}if(inBox(p,DR)){bookGo(1);P.drag=null;return}return}
   if(P.k==='book')for(let i=0;i<2;i++)if(inBox(p,TABB(i))){const tb=i?'art':'mon';if(P.tab!==tb){P.tab=tb;P.sc=0;sfx.click()}P.drag=null;return}
   if(inBox(p,PBACK)){page=null;sfx.click();P.drag=null;return}}
-function pageMove(p){const P=page;if(!P||!P.drag)return;const dd=P.drag;dd.moved=Math.max(dd.moved,Math.abs(p.y-dd.y),Math.abs(p.x-dd.x));if((P.k==='help'||P.tab==='art')&&dd.moved>8)P.sc=dd.sc-(p.y-dd.y)}
-function pageUp(p){const P=page;if(!P||!P.drag)return;const dd=P.drag;P.drag=null;
+function pageMove(p){const P=page;if(!P||!P.drag)return;const dd=P.drag;dd.moved=Math.max(dd.moved,Math.abs(p.y-dd.y),Math.abs(p.x-dd.x));if((P.k==='help'||P.k==='book')&&dd.moved>8){const n=performance.now(),ns=dd.sc-(p.y-dd.y);if(dd.lt){const dtm=Math.max(1,n-dd.lt);dd.v=0.6*(dd.v||0)+0.4*(ns-P.sc)/dtm*1000}dd.lt=n;P.sc=ns;P.vel=0}}
+function pageUp(p){const P=page;if(!P||!P.drag)return;const dd=P.drag;P.drag=null;if(dd.moved>8&&dd.v&&performance.now()-dd.lt<90)P.vel=Math.max(-3500,Math.min(3500,dd.v));
   if(P.k==='det'){const dx=p.x-dd.x;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(p.y-dd.y)){bookGo(dx<0?1:-1);return}
     if(dd.moved<12&&inBox(p,DST)){P.poke=0.5;sfx.hit(8)}return}
-  if(P.k==='book'&&P.tab!=='art'&&dd.moved<12){for(let i=0;i<BOOK.length;i++)if(inBox(p,BC(i))){page={k:'det',i,t:0,t0:performance.now()/1000,sc:0,drag:null,poke:0};sfx.click();return}}}
-function pageTick(dt){if(page&&page.poke>0)page.poke=Math.max(0,page.poke-dt)}
+  if(P.k==='book'&&P.tab!=='art'&&dd.moved<12){const i=bookCardAt(p);if(i>=0){if(!seenK(BOOK[i][0])){sfx.click();return}page={k:'det',i,t:0,t0:performance.now()/1000,sc:0,back:P.sc,drag:null,poke:0};sfx.click();return}}}
+function pageTick(dt){if(!page)return;if(page.poke>0)page.poke=Math.max(0,page.poke-dt);
+  if(page.vel&&!page.drag){page.sc+=page.vel*dt;page.vel*=Math.pow(0.04,dt);if(Math.abs(page.vel)<12)page.vel=0;if(page.sc<=0||page.sc>=(page.mx||0)){page.sc=Math.max(0,Math.min(page.mx||0,page.sc));page.vel=0}}}
 /* выход в главное меню из игры: забег на карте сохраняется, «Продолжить» вернёт на карту */
 function toTitle(){if(scene==='map'&&!walk)saveRun();menu=null;relicInfo=null;toast=null;page=null;mapDrag=null;aiming=false;themeFade=0;startIntro();introToTitle();intro.t=1.6;sfx.click()}
 
