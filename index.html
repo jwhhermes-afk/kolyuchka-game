@@ -1721,7 +1721,7 @@ function titleTap(p){const sv=hasSave(),cf=intro.conf;intro.conf=false;if(intro.
   if(inBox(p,TB(0))){if(sv)introDone(true);return}
   if(inBox(p,TB(1))){if(sv&&!cf){intro.conf=true;sfx.click();return}if(sv&&loadRun())bankRun(false);introDone(false);return}
   for(let i=0;i<4;i++)if(inBox(p,SB(i))){if(i===3){sfx.click();openMenu()}else openPage(['unl','book','help'][i]);return}}
-function introTick(dt){if(!intro)return;intro.t+=dt;if(intro.hold){intro.hold.t+=dt;if(intro.hold.t>=2){intro.hold=null;introToTitle();sfx.click();return}}const f=INTRO[intro.i];if(intro.shake>0)intro.shake-=dt;
+function introTick(dt){if(!intro)return;if(window.__updWait)return;intro.t+=dt;if(intro.hold){intro.hold.t+=dt;if(intro.hold.t>=2){intro.hold=null;introToTitle();sfx.click();return}}const f=INTRO[intro.i];if(intro.shake>0)intro.shake-=dt;
   if(!f.title&&intro.t>f.d+f.t.length/26)introNext()}
 function drawIF(i,k,a){const f=INTRO[i],im=INTRO_IMG[i];if(!im.complete||!im.naturalWidth)return;
   const e=k<0?0:k>1?1:k,z=f.z[0]+(f.z[1]-f.z[0])*e,px=f.px[0]+(f.px[1]-f.px[0])*e,py=f.py[0]+(f.py[1]-f.py[0])*e;
@@ -2275,7 +2275,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)saveRun()})
 let last=performance.now();
 function loop(now){{const w=scene==='battle'&&!introMode;if(w!==tallB){tallB=w;fit()}}const dt=Math.min(0.033,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-setTimeout(()=>{const b=document.getElementById('boot');if(b){b.style.opacity=0;b.style.pointerEvents='none';setTimeout(()=>b.remove(),500)}},300);
+setTimeout(()=>{(function hideBoot(){if(window.__updWait){setTimeout(hideBoot,100);return}const b=document.getElementById('boot');if(b){b.style.opacity=0;b.style.pointerEvents='none';setTimeout(()=>b.remove(),500)}})();},300);
 if(document.fonts)document.fonts.load('20px "Press Start 2P"','Яя0Aa').catch(()=>{});
 window.__game={atkTest:()=>({bake:atkBake,art:ATK_ART,atk:ATK}),startAct:()=>{if(run.act<ACTS.length-1)run.act++;startAct()},get actI(){return actI},goBack,openPage:(k)=>openPage(k),get menu(){return menu},get page(){return page},get scene(){return scene},get hint(){return !!exitHint},openRoom:t=>openRoom(t),get room(){return room},roomTap:i=>{if(room.opts[i]){roomTap({x:100,y:ROPT(i).y+20})}},restart:()=>newRun(),setScene:(sc)=>{if(sc==='victory'){scene='victory';uiT=2;return true}if(sc==='shop'){shop={msg:'',relic:'quills',sold:false};scene='shop'}else{scene='rest'}uiT=0;return true},get scroll(){return mapScroll},get heroAnim(){return hero.anim},battle:()=>{const n=run.map[0][0];enterNode(n)},get obs(){return obs},get pegs(){return pegs},get state(){return state},get rw(){return rw},pick:i=>pickReward(i),give:k=>addRelic(k),get scene(){return scene},get run(){return run},get toast(){return toast},
   fire(ax,ay,idx){aim={x:ax,y:ay};if(idx!==undefined)sel=idx;startBall();ball={k:hand[sel],x:LX,y:LY,vx:ax*SPEED,vy:ay*SPEED};state='fly';stuck=0;fly=0;shot=0;crits=0;firstShot=false;launchInit()},
