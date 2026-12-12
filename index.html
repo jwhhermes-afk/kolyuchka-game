@@ -2037,12 +2037,12 @@ function introEnter(){const f=INTRO[intro.i];ivSnap();ivGo(intro.i);if(f.flash==
 const TB=i=>({x:110,y:748+OY*0.6+i*58,w:380,h:54}),SB=i=>({x:i%2?310:40,y:870+OY*0.6+Math.floor(i/2)*60,w:250,h:52}),SBL=['Открытия','Энциклопедия','Как играть','Настройки'];
 function introToTitle(){intro.i=INTRO.findIndex(f=>f.title);intro.t=0;introEnter()}
 function introDone(cont){themeFade=1.5;ivStop();intro=null;introMode=false;fit();if(cont&&hasSave()&&loadRun()){sfx.pick();return}clearSave();openPrep();sfx.pick()}
-function titleTap(p){const sv=hasSave(),cf=intro.conf;intro.conf=false;if(intro.t<1.6)return;
+function titleTap(p){const sv=hasSave(),cf=intro.conf;intro.conf=false;if(intro.t<2.6)return;
   if(inBox(p,TB(0))){if(sv)introDone(true);return}
   if(inBox(p,TB(1))){if(sv&&!cf){intro.conf=true;sfx.click();return}if(sv&&loadRun())bankRun(false);introDone(false);return}
   for(let i=0;i<4;i++)if(inBox(p,SB(i))){if(i===3){sfx.click();openMenu()}else openPage(['unl','book','help'][i]);return}}
 function introTick(dt){if(!intro)return;if(window.__updWait)return;intro.t+=dt;ivTick();if(intro.hold){intro.hold.t+=dt;if(intro.hold.t>=2){intro.hold=null;introToTitle();sfx.click();return}}const f=INTRO[intro.i];if(intro.shake>0)intro.shake-=dt;
-  if(!f.title&&intro.t>(f.v&&!IV.bad&&IV.seg===intro.i?Math.max(f.v[1]-0.35,f.t.length/26+1.5):f.d+f.t.length/26))introNext()}
+  if(!f.title&&intro.t>(f.v&&!IV.bad&&IV.seg===intro.i?Math.max(f.v[1]-(INTRO[intro.i+1]&&INTRO[intro.i+1].title?0.1:0.35),f.t.length/26+1.5):f.d+f.t.length/26))introNext()}
 function drawIF(i,k,a){const f=INTRO[i],im=INTRO_IMG[i];
   if(f.v&&!IV.bad){if(ivReady(i)){drawIV(IV.el,f,k,a);return}if(IV.snapI===i&&IV.seg!==i){drawIV(IV.snap,f,k,a);return}if(IV.seg===i&&performance.now()-IV.t0<600)return}
   if(!im.complete||!im.naturalWidth)return;
@@ -2078,9 +2078,10 @@ function drawIntro(){
   const f=INTRO[intro.i],T=intro.t,dur=Math.min(f.d,12),k=T/(f.title?8:dur);
   ctx.save();
   if(intro.shake>0){const m=intro.shake*14;ctx.translate((Math.random()-.5)*m,(Math.random()-.5)*m)}
-  if(intro.i>0&&T<0.7)drawIF(intro.i-1,1,1);
-  drawIF(intro.i,k,Math.min(1,T/0.7));
-  if(f.title&&T>0.7)titleFx(intro.i,k,Math.min(1,(T-0.7)/0.8));
+  const fd=f.title?2.2:0.7,fe=Math.min(1,T/fd);
+  if(intro.i>0&&T<fd)drawIF(intro.i-1,1,1);
+  drawIF(intro.i,k,f.title?fe*fe*(3-2*fe):fe);
+  if(f.title&&T>1.1)titleFx(intro.i,k,Math.min(1,(T-1.1)/1.3));
   if(f.embers||intro.i===0||intro.i===3){for(const q of introFly){const t=performance.now()/1000;let x,y,c;
       if(f.embers){y=((q.y-t*60*q.s)%1000+1000)%1000;x=q.x+Math.sin(t*1.3+q.p)*22;c='rgba(255,'+(130+q.s*60|0)+',50,'+(0.5+0.4*Math.sin(t*5+q.p))+')'}
       else{x=q.x+Math.sin(t*0.6+q.p)*30;y=q.y+Math.cos(t*0.5+q.p)*20;c='rgba(255,240,120,'+(0.25+0.35*Math.sin(t*2+q.p))+')'}
@@ -2097,9 +2098,9 @@ function drawIntro(){
     const lines=[];let cur='';ctx.font='700 30px '+F;for(const w of words){const tt=cur?cur+' '+w:w;if(ctx.measureText(tt).width>500&&cur){lines.push(cur);cur=w}else cur=tt}lines.push(cur);
     let used=0;const y0=(f.title?850:900)+OY*0.6-(lines.length-1)*20;
     lines.forEach((ln,j)=>{const part=ln.slice(0,Math.max(0,n-used));used+=ln.length+1;if(part){ctx.lineJoin='round';ctx.font='700 30px '+F;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=6;ctx.strokeStyle='#000';ctx.strokeText(part,300,y0+j*40);ctx.fillStyle='#fff3d6';ctx.fillText(part,300,y0+j*40)}})}}
-  if(f.title){const a=Math.min(1,T/1.2);ctx.globalAlpha=a;ctx.lineJoin='round';ctx.font='700 92px '+F;ctx.textAlign='center';ctx.textBaseline='middle';
+  if(f.title){const a=Math.max(0,Math.min(1,(T-1.2)/1.2));ctx.globalAlpha=a;ctx.lineJoin='round';ctx.font='700 92px '+F;ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.shadowColor='#ff7a1a';ctx.shadowBlur=30;ctx.lineWidth=12;ctx.strokeStyle='#5a1a05';ctx.strokeText('КОЛЮЧКА',300,150);ctx.fillStyle='#ffd27a';ctx.fillText('КОЛЮЧКА',300,150);ctx.shadowBlur=0;
-    if(T>1.6){const a2=Math.min(1,(T-1.6)/0.8),sv=hasSave();ctx.lineJoin='round';ctx.textAlign='center';ctx.textBaseline='middle';
+    if(T>2.6){const a2=Math.min(1,(T-2.6)/0.8),sv=hasSave();ctx.lineJoin='round';ctx.textAlign='center';ctx.textBaseline='middle';
       const cf=intro.conf;[['Продолжить',sv],[cf?'Точно? Забег пропадёт':'Новый забег',true]].forEach((b,j)=>{const r=TB(j);ctx.globalAlpha=a2*(b[1]?1:0.5);ctx.font='700 '+(cf&&j===1?30:36)+'px '+F;ctx.shadowColor='rgba(0,0,0,0.9)';ctx.shadowBlur=14;ctx.lineWidth=8;ctx.strokeStyle='rgba(0,0,0,0.75)';ctx.strokeText(b[0],300,r.y+r.h/2);ctx.shadowBlur=0;ctx.fillStyle=!b[1]?'#b9b4c4':cf&&j===1?'#ffb0a0':'#fff3d6';ctx.fillText(b[0],300,r.y+r.h/2)});
       SBL.forEach((l,j)=>{const r=SB(j);ctx.globalAlpha=a2;rr(r.x,r.y,r.w,r.h,16);ctx.fillStyle='rgba(12,8,24,.62)';ctx.fill();ctx.strokeStyle='rgba(255,210,122,.55)';ctx.lineWidth=2;ctx.stroke();ctx.font='700 26px '+F;ctx.fillStyle='#fff3d6';ctx.fillText(l,r.x+r.w/2,r.y+r.h/2+1)})}ctx.globalAlpha=1}
   if(f.title&&window.__upd){ctx.globalAlpha=0.7;ctx.font='16px '+F;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.shadowColor='#000';ctx.shadowBlur=6;ctx.fillText('сборка '+window.__BUILD+' · '+window.__upd,300,1000+OY*0.6);ctx.shadowBlur=0;ctx.globalAlpha=1}
