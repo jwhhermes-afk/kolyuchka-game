@@ -54,6 +54,8 @@ const W=600,H=1000,TOP=272,LX=300,LY=TOP+40,WL=98,WR=502;
 const itemsOk=()=>ITEMS.complete&&ITEMS.naturalWidth>0;
 function item(i,x,y,k){const z=64*k;ctx.drawImage(ITEMS,i*64,0,64,64,x-z/2,y-z/2,z,z)}
 const PR=9,BR=10,G=1100,SPEED=720,E=0.72,DMG=2;
+/* радиус столкновения штыря подогнан под нарисованный размер: что нарисовано, то и твёрдое */
+const PRK={peg:10.5,crit:12,bomb:14,refresh:12.5,spring:12.5,zap:12.5,coin:12.5,skull:12.5,egg:13.5,stal:14.5},pr=p=>PRK[p.k]||PR;
 const BT={plain:{n:'Обычный',d:'Урон 2 за штырь',dmg:2,e:0.72,g:1},
  heavy:{n:'Тяжёлый',d:'Урон 3, падает быстро',dmg:3,e:0.5,g:1.4},
  fire:{n:'Огненный',d:'Поджигает штыри рядом',dmg:2,e:0.72,g:1},
@@ -497,7 +499,7 @@ const I2={spring:0,egg:1,zap:3,coin:4,skull:5};
 const actArt=()=>ACTIT.complete&&ACTIT.naturalWidth>0;
 /* штырь акта: сталактит (0) и водоворот (2); шар акта: бур (1) и жемчужина (3). Картинки в ACTIT, 4 кадра по 64 */
 function drawActPeg(p,x,y){x=x===undefined?p.x:x;y=y===undefined?p.y:y;const tm=performance.now()/1000,cap=typeof ball!=='undefined'&&ball&&ball.wh&&ball.wh.p===p;
-  if(actArt()){const i=p.k==='stal'?0:2,z=p.k==='whirl'?42:40;if(p.k==='stal'){const ga=ctx.globalAlpha;ctx.globalAlpha=ga*(0.45+0.15*Math.sin(tm*2+p.x));ell(x,y,19,19,'#bfe3ff');ctx.globalAlpha=ga}ctx.save();ctx.translate(x,y);if(p.k==='whirl')ctx.rotate(-tm*(cap?9:1.3));ctx.drawImage(ACTIT,i*64,0,64,64,-z/2,-z/2,z,z);ctx.restore();return}
+  if(actArt()){const i=p.k==='stal'?0:2,z=p.k==='whirl'?42:32;if(p.k==='stal'){const ga=ctx.globalAlpha;ctx.globalAlpha=ga*(0.45+0.15*Math.sin(tm*2+p.x));ell(x,y,15,15,'#bfe3ff');ctx.globalAlpha=ga}ctx.save();ctx.translate(x,y);if(p.k==='whirl')ctx.rotate(-tm*(cap?9:1.3));ctx.drawImage(ACTIT,i*64,0,64,64,-z/2,-z/2,z,z);ctx.restore();return}
   if(p.k==='stal'){ell(x,y,PR+3,PR+3,'#22262f');ell(x,y,PR,PR,'#3b4250');ctx.fillStyle='#bcd3e6';ctx.beginPath();ctx.moveTo(x-6,y-8);ctx.lineTo(x+6,y-8);ctx.lineTo(x,y+9);ctx.fill()}
   else{ell(x,y,PR+3,PR+3,'#4a5a3a');ell(x,y,PR,PR,'#0d3b4a');ctx.strokeStyle='#d8fff6';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<20;i++){const a=i*0.5-tm*3,r=i*0.5;ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}ctx.stroke()}}
 function drawActBall(x,y,k,z,dx,dy){const q=64*(z||0.44),tm=performance.now()/1000;
@@ -655,7 +657,7 @@ function drawObs(){for(const o of obs){const c=Math.cos(o.a),sn=Math.sin(o.a),h=
     ctx.restore()}}
 function drawBolts(){for(const q of bolts){ctx.globalAlpha=1-q.t/0.3;ctx.strokeStyle='#fff6a8';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(q.x1,q.y1);for(let i=1;i<5;i++){const k=i/5;ctx.lineTo(q.x1+(q.x2-q.x1)*k+Math.sin(i*7+q.t*40)*8,q.y1+(q.y2-q.y1)*k+Math.cos(i*5+q.t*40)*8)}ctx.lineTo(q.x2,q.y2);ctx.stroke();ctx.globalAlpha=1}}
 function drawNewPeg(p){if(p.k==='stal'||p.k==='whirl'){drawActPeg(p);return}const x=p.x,y=p.y,tm=performance.now()/1000;
-  if(art2()){const i=p.k==='portal'?6+p.pc:p.k==='egg'&&p.cracked?2:I2[p.k],z=p.k==='egg'?38:34;ctx.save();ctx.translate(x,y);if(p.k==='portal'){const pi=PORT[p.pc?1:0];if(pi.complete&&pi.naturalWidth>0){const f=Math.floor(tm*7+(p.pc?3:0))%10,fr=f<6?f:10-f;ctx.imageSmoothingEnabled=false;ctx.drawImage(pi,fr*64,0,64,64,-20,-20,40,40);ctx.restore();return}ctx.rotate(tm*(p.pc?-2.2:2.2))}ctx.drawImage(ITEMS2,i*64,0,64,64,-z/2,-z/2,z,z);ctx.restore();return}
+  if(art2()){const i=p.k==='portal'?6+p.pc:p.k==='egg'&&p.cracked?2:I2[p.k],z=p.k==='egg'?31:28;ctx.save();ctx.translate(x,y);if(p.k==='portal'){const pi=PORT[p.pc?1:0];if(pi.complete&&pi.naturalWidth>0){const f=Math.floor(tm*7+(p.pc?3:0))%10,fr=f<6?f:10-f;ctx.imageSmoothingEnabled=false;ctx.drawImage(pi,fr*64,0,64,64,-20,-20,40,40);ctx.restore();return}ctx.rotate(tm*(p.pc?-2.2:2.2))}ctx.drawImage(ITEMS2,i*64,0,64,64,-z/2,-z/2,z,z);ctx.restore();return}
   ctx.save();ctx.translate(x,y);ctx.lineCap='round';ctx.lineJoin='round';const C=(a,b,q,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(a,b,q,0,6.283);ctx.fill()};
   if(p.k==='spring'){C(0,0,PR+3,'#2f7a3f');C(0,0,PR,'#58d46a');ctx.strokeStyle='#e8ffe8';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-6,5);ctx.lineTo(6,2);ctx.lineTo(-6,-1);ctx.lineTo(6,-4);ctx.stroke()}
   else if(p.k==='egg'){ell(0,0,PR-1,PR+2,'#7a6a4a');ell(0,0,PR-3,PR,'#f4ecd0');if(p.cracked){ctx.strokeStyle='#5a4a30';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-6,-2);ctx.lineTo(-2,2);ctx.lineTo(1,-3);ctx.lineTo(4,3);ctx.lineTo(7,-1);ctx.stroke()}else{C(-2,-3,1.6,'#b8a070');C(3,3,1.4,'#b8a070')}}
@@ -2410,7 +2412,7 @@ function aimPts(){const p=preview();return foes.some(f=>!f.dead&&f.key==='glaz')
 function preview(){const pts=[];const pt=BT[hand[sel]];let gl=pt===BT.ghost?10:0;let x=LX,y=LY,vx=aim.x*SPEED,vy=aim.y*SPEED;const dt=1/120;
   for(let i=0,nP=run&&run.bag==='b_heavy'?55:110;i<nP;i++){vy+=G*pt.g*dt;x+=vx*dt;y+=vy*dt;if(x<WL+BR){x=WL+BR;vx=-vx}if(x>WR-BR){x=WR-BR;vx=-vx}
     for(const o of obs){if(o.k==='bub'&&o.hit)continue;if(o.drilled||(pt===BT.drill&&(o.k==='wall'||o.k==='bar')))continue;const c=segClosest(o,x,y),dx=x-c.x,dy=y-c.y,m2=BR+o.th/2;if(dx*dx+dy*dy<m2*m2){const d=Math.hypot(dx,dy)||0.01,nx=dx/d,ny=dy/d;x=c.x+nx*m2;y=c.y+ny*m2;const vn=vx*nx+vy*ny;if(vn<0){vx-=1.8*vn*nx;vy-=1.8*vn*ny}}}
-    if(i%5==0)pts.push([x,y]);if(pegs.some(p=>{if(p.y>tideY&&pt!==BT.pearl)return false;if((p.x-x)**2+(p.y-y)**2>=(PR+BR)**2)return false;if(gl>0){if(!p.pv){p.pv=1;gl--}return false}return true})){pts.push([x,y]);break}}return pts}
+    if(i%5==0)pts.push([x,y]);if(pegs.some(p=>{if(p.y>tideY&&pt!==BT.pearl)return false;if((p.x-x)**2+(p.y-y)**2>=(pr(p)+BR)**2)return false;if(gl>0){if(!p.pv){p.pv=1;gl--}return false}return true})){pts.push([x,y]);break}}return pts}
 
 function hitPeg(p,depth,dm){dm=dm||curDmg();if(p.hit||p.k==='portal')return;
   if(p.k==='egg'&&!p.cracked&&famN('egg')<3){if(p.cd>0)return;p.cd=0.25;p.cracked=true;p.glow=1;const e=has('nest')?10:1;shot+=e;sfx.crack();pop(p.x,p.y-16,'+'+e,'#f4ecd0',e>1?24:18);hint('egg');return}
@@ -2444,7 +2446,7 @@ function drawFalls(){for(const f of falls){ctx.globalAlpha=0.35;drawActPeg(f.p,f
 function whirlStep(b,dt){const w=b.wh;w.t+=dt;w.a+=w.dir*dt*7.5;const r=Math.min(92,PR+BR+w.t*80);
   b.x=Math.max(WL+BR,Math.min(WR-BR,w.p.x+Math.cos(w.a)*r));b.y=Math.max(TOP+BR,w.p.y+Math.sin(w.a)*r);
   const tx=-Math.sin(w.a)*w.dir,ty=Math.cos(w.a)*w.dir;b.vx=tx*620;b.vy=ty*620;
-  for(const q of pegs)if(!q.hit&&!q.fall&&q!==w.p&&q.k!=='portal'&&q.k!=='whirl'&&(q.y<=tideY||curK==='pearl')&&(q.x-b.x)**2+(q.y-b.y)**2<(PR+BR)**2){q.glow=1;hitPeg(q,0)}
+  for(const q of pegs)if(!q.hit&&!q.fall&&q!==w.p&&q.k!=='portal'&&q.k!=='whirl'&&(q.y<=tideY||curK==='pearl')&&(q.x-b.x)**2+(q.y-b.y)**2<(pr(q)+BR)**2){q.glow=1;hitPeg(q,0)}
   if(w.t>=1.15){b.wh=null;b.vy+=120;b.pcool=0.2;sfx.wall()}}
 function drillObs(o,c){o.drilled=1;o.glow=1;const v=6;shot+=v;pop(c.x,c.y-14,'+'+v+' бур','#e6e1f5',22);burst(c.x,c.y,'#c9cdf0',14);sfx.crack()}
 function pearlBounce(b){if(pearlN>=5)return;pearlN++;pop(b.x,b.y-20,'+'+(pearlN*20)+'%','#e9d7ff',20);burst(b.x,b.y,'#e9d7ff',6)}
@@ -2461,8 +2463,7 @@ function stepBall(dt){const b=ball;if(b.wh){whirlStep(b,dt);return}if(b.pcool>0)
   if(b.x<WL+BR){b.x=WL+BR;b.vx=Math.abs(b.vx)*0.9;sfx.wall();if(curK==='pearl')pearlBounce(b)}
   if(b.x>WR-BR){b.x=WR-BR;b.vx=-Math.abs(b.vx)*0.9;sfx.wall();if(curK==='pearl')pearlBounce(b)}
   if(b.y<TOP+BR){b.y=TOP+BR;b.vy=Math.abs(b.vy)*0.9;sfx.wall()}
-  const m=PR+BR;
-  const arr=pegs;for(const p of arr){if(arr!==pegs)break;if(p.fall)continue;if(p.y>tideY&&curK!=='pearl')continue;const dx=b.x-p.x,dy=b.y-p.y,d2=dx*dx+dy*dy;if(d2>=m*m){p.gh=false;continue}
+  const arr=pegs;for(const p of arr){if(arr!==pegs)break;if(p.fall)continue;if(p.y>tideY&&curK!=='pearl')continue;const m=pr(p)+BR,dx=b.x-p.x,dy=b.y-p.y,d2=dx*dx+dy*dy;if(d2>=m*m){p.gh=false;continue}
     if(p.k==='portal'){if(!(b.pcool>0)&&p.pair)portalGo(b,p);continue}
     if(p.gh)continue;if(ghostLeft>0&&!p.hit){ghostLeft--;p.gh=true;p.glow=1;hitPeg(p,0);continue}
     if(p.k==='whirl'&&!p.hit){hitPeg(p,0);b.wh={p,a:Math.atan2(dy,dx),t:0,dir:b.vx>=0?1:-1};return}
