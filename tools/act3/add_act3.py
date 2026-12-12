@@ -15,7 +15,7 @@ FOES = {'ryb': 'foe_rybozhab', 'rybv': 'foe_rybozhab_v', 'rybo': 'foe_rybozhab_o
         'glaz': 'foe_glazastik', 'glazp': 'foe_glazastik_p', 'glazy': 'foe_glazastik_y',
         'rak': 'foe_rakushka', 'rakv': 'foe_rakushka_v', 'posl': 'foe_poslushnik', 'poslr': 'foe_poslushnik_r',
         'zhrec': 'foe_zhrec', 'zhrecr': 'foe_zhrec_r', 'shog': 'foe_shoggot', 'ktulh': 'foe_ktulh', 'som': 'foe_som'}
-BGS = [('bg', 'act3/bg.jpg'), ('board', 'act3/board.jpg'), ('map', 'act3/map.jpg'), ('rest', 'act3/rest.jpg')] + \
+BGS = [('bg', 'act3/bg.jpg'), ('board', 'act3/board.jpg'), ('map', 'act3/map.jpg'), ('rest', 'act3/rest.jpg'), ('shop', 'act3/shop.jpg')] + \
       [('room.' + k, 'act3/rooms/%s.jpg' % k) for k in ['forge', 'chest', 'trader', 'altar', 'well', 'event']]
 
 def b64(path):
