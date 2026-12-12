@@ -239,7 +239,7 @@ const curDmg=()=>cur.dmg+((run&&run.up[curK])||0)+(run&&run.bag==='b_heavy'&&cur
 let hand=[],sel=0,cur=BT.plain,ghostLeft=0;
 /* кнопки шаров и «Атака»: на высоком экране уходят на чёрную полосу под доской */
 function bY(){return OY>=70?H+Math.min(OY,150)/2:960}
-const CARD=(i)=>({x:8+i*70,y:bY()-48,w:66,h:78});
+const CARD=(i)=>{const n=Math.max(hand.length,1),gap=4,av=ATK.x-8-10,w=Math.min(66,Math.floor((av-(n-1)*gap)/n));return{x:8+i*(w+gap),y:bY()-48,w,h:78}};
 function dealHand(){hand=['plain'];if(run)for(const k of['heavy','fire','ghost'])if(run.stock[k]>0)hand.push(k);sel=0;if(hst.frz){hst.frz=0;if(hand.length>1){hand=['plain'];banner={s:'Особые шары примёрзли на этот ход',t:0}}}}
 function ballColor(k){return k==='heavy'?['#6b7280','#2b2f3a']:k==='ghost'?['#e6fbff','#7fd3ff']:k==='fire'?['#fff6c8','#ff7a2a']:['#ffffff','#b9c2d8']}
 let HERO_MAX=100;
@@ -273,7 +273,7 @@ addEventListener('resize',fit);fit();
 
 let pegs,ball,state,t,shot,heroHp,foeHp,intent,turn,aim,aiming,stuck,fly,texts=[],parts=[],proj=null,heroHurt=0,foeHurt=0,foeLunge=0,heroLunge=0,banner=null,firstShot=true;
 const BTN={x:170,y:560,w:260,h:76};
-const ATK={x:250,get y(){return bY()-28},w:330,h:56};let btnDown=0;
+const ATK={x:292,get y(){return bY()-28},w:300,h:56};let btnDown=0;
 function startBall(){cur=BT[hand[sel]];curK=hand[sel];ghostLeft=cur===BT.ghost?10:0}
 function fireNow(){if(state!=='aim')return;startBall();aiming=false;btnDown=0.15;ball={k:hand[sel],x:LX,y:LY,vx:aim.x*SPEED,vy:aim.y*SPEED};state='fly';stuck=0;fly=0;shot=0;crits=0;firstShot=false;launchInit()}
 function launchInit(){abTip=null;if(hero.anim==='scratch'||hero.anim==='yawn')setAnim('idle');sfx.launch();if(hand[sel]!=='plain'&&run.stock[hand[sel]]>0){if(freeLeft>0){freeLeft--;banner={s:'Шар не потрачен: он остался в запасе',t:0}}else run.stock[hand[sel]]--}popped=0;bombCnt=0;tarDone=false;fuses=[];extraBalls=0;if(has('breakfast')&&!usedBreakfast){usedBreakfast=true;extraBalls=1}lastShot={x:aim.x,y:aim.y,k:hand[sel]}}
