@@ -441,7 +441,7 @@ function drawNewPeg(p){const x=p.x,y=p.y,tm=performance.now()/1000;
   ctx.restore()}
 function reflect(f,d){if(has('quills')&&quillLeft>0&&!f.dead){quillLeft--;const r=Math.round((d===undefined?f.intent:d)*0.5);damageFoe(f,r,false);pop(f.x,150,'отражено','#ffd27a',22)}}
 
-function startBattle(enc){foeCard=null;foeHold=null;markSeen(enc.defs);hst={burn:0,poison:0,weak:0,frz:0};abTip=null;const defs=enc.defs.map(k=>ENEMIES[k]);encInfo={bossName:(defs.find(d=>d.boss)||{}).name,boss:defs.some(d=>d.boss),elite:defs.some(d=>d.elite),name:defs.length===1?defs[0].name:'Враги'};
+function startBattle(enc){foeHold=null;markSeen(enc.defs);hst={burn:0,poison:0,weak:0,frz:0};abTip=null;const defs=enc.defs.map(k=>ENEMIES[k]);encInfo={bossName:(defs.find(d=>d.boss)||{}).name,boss:defs.some(d=>d.boss),elite:defs.some(d=>d.elite),name:defs.length===1?defs[0].name:'Враги'};
   const xs=foeXs(defs.length);foes=defs.map((d,i)=>{const hp=Math.round(d.hp*hpK(run.act,enc.p||0)*GHP[defs.length-1]*stepHp(d)*(has('crown')?1.12:1));return{key:enc.defs[i],m:hp/d.hp,tn:0,def:d,hp,max:hp,sz:d.vary?0.88+Math.random()*0.26:1,dk:dmK(run.act,enc.p||0),intent:0,anim:'idle',t:i*0.4,hurt:0,x:xs[i],dead:false,fade:0}});
   run.carry=0;carryMsg=0;
   tgt=0;ei=0;hitDone=false;battleKind=bossKind(defs);{const B=makeBoard();pegs=B.pegs;obs=B.obs;bolts=[]}if(run.curse>0){run.curse--;run.hintCurse=1}shot=0;crits=0;booms=[];fuses=[];quillLeft=3;usedBreakfast=false;if(has('ember'))run.stock.fire++;freeLeft=(has('pocket')?1:0)+(famN('ball')>=3?1:0);angryOn=false;hatchHeal=0;extraBalls=0;popped=0;dealHand();turn=1;state='aim';t=0;ball=null;aiming=false;hero={anim:'idle',t:0};fired=false;aim={x:0,y:1};aimA=0;texts=[];parts=[];pops=[];proj=null;
@@ -760,15 +760,7 @@ function abTurn(){let d=0;const s=[];if(hst.burn){d+=hst.burn;hst.burn=0;s.push(
 function abStart(){for(const f of foes){const A=abOf(f);if(A.start)A.start(f)}
   if(!META.ab)META.ab={};const L=[];for(const f of foes){if(!ABIL[f.key]||META.ab[f.key]||L.some(q=>q.k===f.key))continue;META.ab[f.key]=1;L.push({k:f.key,who:f.def.name,n:ABIL[f.key].n,d:ABIL[f.key].d})}
   if(L.length){saveMeta();abTip={L,t:0,d:3.5}}}
-let foeCard=null,foeHold=null;
-function drawFoeCard(){if(!foeCard)return;const f=foeCard.f,d=f.def,A=ABIL[f.key],ds=BDESC[f.key]||'',cw=440,
-  ah=A?38+wrapN(A.d,cw,15)*20:0,dh=ds?wrapN(ds,cw,16)*22+12:0,h=64+ah+dh+34,y=TOP+40;
-  ctx.save();ctx.globalAlpha=Math.min(1,foeCard.t*6);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(0,-OY,W,VH);
-  rr(50,y,500,h,16);ctx.fillStyle='rgba(20,18,48,.96)';ctx.fill();ctx.strokeStyle='#ffd27a';ctx.lineWidth=2.5;ctx.stroke();
-  txt(d.name,W/2,y+28,24,'#ffd27a',null,true);txt('Здоровье '+f.max+'  ·  Удар '+d.dmg[0]+'–'+d.dmg[1],W/2,y+54,15,'#a9a6d6');
-  let yy=y+72;if(A){txt('Умение: '+A.n,W/2,yy+8,18,'#e0ccff',null,true);wrap(A.d,W/2,yy+36,cw,15,'#e6e1f5',20);yy+=ah}
-  if(ds)wrap(ds,W/2,yy+14,cw,16,'#f4ecff',22);
-  txt('Коснись, чтобы закрыть',W/2,y+h-16,13,'#7d7aa0');ctx.restore()}
+let foeHold=null;
 function wrapN(s,maxW,size){ctx.font=size+'px '+F;let n=1,line='';for(const q of s.split(' ')){const t=line?line+' '+q:q;if(ctx.measureText(t).width>maxW&&line){n++;line=q}else line=t}return n}
 function drawAbTip(){if(!abTip)return;const L=abTip.L,hs=L.map(q=>40+wrapN(q.d,440,15)*18+10),h=14+hs.reduce((a,b)=>a+b,0),y=TOP+150;ctx.globalAlpha=Math.min(1,abTip.t*5,(abTip.d-abTip.t)*3);
   rr(60,y,480,h,14);ctx.fillStyle='rgba(20,18,48,.93)';ctx.fill();ctx.strokeStyle='#ffd27a';ctx.lineWidth=2;ctx.stroke();
@@ -1564,7 +1556,7 @@ function drawBookDet(){pageBG();const P=page,[k,c]=BOOK[P.i],d=ENEMIES[k],A=ABIL
   if(c==='boss'){crown(W/2,DST.y+34,16)}
   ctx.restore();rr(DST.x,DST.y,DST.w,DST.h,20);ctx.strokeStyle=C_.c;ctx.lineWidth=3;ctx.stroke();
   for(const[b,ch]of[[DL,'‹'],[DR,'›']]){rr(b.x+6,b.y,b.w-12,b.h,14);ctx.fillStyle='rgba(10,10,30,.55)';ctx.fill();txt(ch,b.x+b.w/2,b.y+b.h/2-4,60,'#ffd27a',null,true)}
-  rr(DBK.x,DBK.y,DBK.w,DBK.h,16);ctx.fillStyle='#2b2f66';ctx.fill();ctx.strokeStyle='#8a86d8';ctx.lineWidth=2;ctx.stroke();txt('‹ Список',DBK.x+DBK.w/2,DBK.y+DBK.h/2+1,22,'#fff3d6',null,true);
+  rr(DBK.x,DBK.y,DBK.w,DBK.h,16);ctx.fillStyle='#2b2f66';ctx.fill();ctx.strokeStyle='#8a86d8';ctx.lineWidth=2;ctx.stroke();txt(P.fb?'‹ Назад':'‹ Список',DBK.x+DBK.w/2,DBK.y+DBK.h/2+1,22,'#fff3d6',null,true);
   txt((BOOK.filter((q,j)=>seenK(q[0])&&j<=P.i).length)+' / '+BOOK.filter(q=>seenK(q[0])).length,W-24,40,20,'#a9a6d6','right');
   shadowTxt(d.name,W/2,506,38,'#ffd27a');
   txt(C_.n+'  ·  '+C_.k,W/2,546,19,C_.c,null,true);
@@ -1623,7 +1615,7 @@ function drawHelp(){pageBG();shadowTxt('Как играть',W/2,46,38,'#ffd27a'
 function drawPage(){if(!page)return;if(page.k==='book')drawBook();else if(page.k==='det')drawBookDet();else if(page.k==='unl')drawUnl();else drawHelp()}
 function bookGo(d){const P=page;let n=0;do{P.i=(P.i+d+BOOK.length)%BOOK.length;n++}while(!seenK(BOOK[P.i][0])&&n<BOOK.length);P.t0=performance.now()/1000;P.poke=0;sfx.click()}
 function pageDown(p){const P=page;P.drag={x:p.x,y:p.y,sc:P.sc,moved:0};
-  if(P.k==='det'){if(inBox(p,DBK)){page={k:'book',tab:'mon',i:0,t:0,sc:P.back||0,drag:null,poke:0};sfx.click();return}
+  if(P.k==='det'){if(inBox(p,DBK)){if(P.fb)page=null;else page={k:'book',tab:'mon',i:0,t:0,sc:P.back||0,drag:null,poke:0};sfx.click();return}
     if(inBox(p,DL)){bookGo(-1);P.drag=null;return}if(inBox(p,DR)){bookGo(1);P.drag=null;return}return}
   if(P.k==='book')for(let i=0;i<2;i++)if(inBox(p,TABB(i))){const tb=i?'art':'mon';if(P.tab!==tb){P.tab=tb;P.sc=0;sfx.click()}P.drag=null;return}
   if(inBox(p,PBACK)){page=null;sfx.click();P.drag=null;return}}
@@ -1642,9 +1634,8 @@ let backArmed=false,exitHint=0,exitEl=null;
 function backHint(){if(!exitEl){exitEl=document.createElement('div');exitEl.textContent='Нажми «назад» ещё раз, чтобы выйти';exitEl.style.cssText='position:fixed;left:50%;bottom:9%;transform:translateX(-50%);background:rgba(20,22,52,.92);color:#fff3d6;padding:12px 20px;border-radius:14px;font:600 18px "Press Start 2P",sans-serif;z-index:9;pointer-events:none;border:2px solid #8a86d8;text-align:center';document.body.appendChild(exitEl)}exitEl.style.display='block';clearTimeout(exitHint);exitHint=setTimeout(()=>{exitEl.style.display='none';exitHint=0;armBack()},2200)}
 function goBack(){
   if(menu){if(menu.mode==='start')return false;if(menu.conf){menu.conf=false}else{menu=null}sfx.click();return true}
-  if(page){if(page.k==='det')page={k:'book',tab:'mon',i:0,t:0,sc:0,drag:null,poke:0};else page=null;sfx.click();return true}
+  if(page){if(page.k==='det'&&!page.fb)page={k:'book',tab:'mon',i:0,t:0,sc:0,drag:null,poke:0};else page=null;sfx.click();return true}
   if(relicInfo){relicInfo=null;return true}
-  if(foeCard){foeCard=null;return true}
   if(abTip){abTip=null;return true}
   if(scene==='intro'){if(intro.conf){intro.conf=false;return true}if(INTRO[intro.i].title)return false;introToTitle();sfx.click();return true}
   openMenu();sfx.click();return true}
@@ -1668,7 +1659,6 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();sfx.unlock();const p=to
   if(scene==='intro'){themePlay();if(INTRO[intro.i].title)titleTap(p);else{intro.hold={x:p.x,y:p.y,t:0};try{cv.setPointerCapture(e.pointerId)}catch(_){}}return}
   if(scene==='map'&&!hitRelic(p)){mapDrag={y:p.y,x:p.x,s:mapScroll,moved:0};try{cv.setPointerCapture(e.pointerId)}catch(_){}return}
   if(scene!=='battle'){uiTap(p);return}
-  if(foeCard){foeCard=null;return}
   if(state==='win'||state==='lose'){if(t>1.6&&p.x>BTN.x&&p.x<BTN.x+BTN.w&&p.y>BTN.y&&p.y<BTN.y+BTN.h)battleEnd();return}
   {const rk=hitRelic(p);if(rk){relicInfo={k:rk,t:0};return}}
   if(p.y<TOP-5&&p.y>40){const n=foes.length,rx=n===1?115:n===2?64:50;for(let i=0;i<n;i++){const f=foes[i];if(!f.dead&&Math.abs(p.x-f.x)<rx){if(state==='aim'&&n>1)tgt=i;sfx.click();const A=ABIL[f.key];if(A)abTip={L:[{k:f.key,who:f.def.name,n:A.n,d:A.d}],t:0,d:3.5};foeHold={f,t:0,x:p.x,y:p.y};return}}}
@@ -1774,7 +1764,7 @@ function update(dt){
   for(const p of parts){p.t+=dt;p.vy+=500*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}parts=parts.filter(p=>p.t<0.7);
   if(banner){banner.t+=dt;if(banner.t>1.6)banner=null}
   if(abTip){abTip.t+=dt;if(abTip.t>abTip.d)abTip=null}
-  if(foeHold){foeHold.t+=dt;if(foeHold.t>=0.5){foeCard={f:foeHold.f,t:0};foeHold=null;abTip=null;sfx.click()}}if(foeCard)foeCard.t+=dt}
+  if(foeHold){foeHold.t+=dt;if(foeHold.t>=0.5){const bi=BOOK.findIndex(q=>q[0]===foeHold.f.key);foeHold=null;abTip=null;aiming=false;if(bi>=0){page={k:'det',i:bi,t:0,t0:performance.now()/1000,sc:0,back:0,fb:1,drag:null,poke:0};sfx.click()}}}}
 
 /* ---------- рисование ---------- */
 function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
@@ -1921,7 +1911,7 @@ function drawGame(){ctx.setTransform(scale*dpr,0,0,scale*dpr,0,Math.round(OY*sca
   for(const p of parts){ctx.globalAlpha=1-p.t/0.7;ctx.fillStyle=p.c;ctx.fillRect(p.x-3,p.y-3,6,6)}ctx.globalAlpha=1;
   for(const x of texts){ctx.globalAlpha=1-x.t;(/\d/.test(x.s)?ntxt(x.s,x.x,x.y-x.t*36,x.size,x.c):txt(x.s,x.x,x.y-x.t*36,x.size,x.c,null,true))}ctx.globalAlpha=1;
   if(banner){ctx.globalAlpha=Math.min(1,(1.6-banner.t)*3);{const by=TOP+94+(state==='aim'&&firstShot?30:0);rr(110,by,380,44,12);ctx.fillStyle='#2b2f5e';ctx.fill();txt(banner.s,W/2,by+22,20,'#7fd3ff',null,true)};ctx.globalAlpha=1}
-  drawAbTip();drawFoeCard();drawOverlay();drawRelicInfo();drawMute();drawMenu()}
+  drawAbTip();drawOverlay();drawRelicInfo();drawMute();drawMenu()}
 
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveRun()});
 let last=performance.now();
