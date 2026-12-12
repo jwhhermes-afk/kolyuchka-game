@@ -13,7 +13,10 @@ def report(pat):
         if r['end'] == 'dead':
             a = r['at']; deaths[(a['act'], a['type'], 'early' if a['l'] < 5 else 'mid' if a['l'] < 10 else 'late')] += 1
     act2 = sum(1 for r in d if any(f['act'] == 1 for f in r['fights']))
-    print(f"{pat}: runs {n}, victory {vic} ({100*vic/n:.0f}%), reached act2 {act2} ({100*act2/n:.0f}%)")
+    act3 = sum(1 for r in d if any(f['act'] == 2 for f in r['fights']))
+    print(f"{pat}: runs {n}, victory {vic} ({100*vic/n:.0f}%), reached act2 {act2} ({100*act2/n:.0f}%), reached act3 {act3} ({100*act3/n:.0f}%)")
+    if act2: print(f"   act2 passed: {act3}/{act2} ({100*act3/act2:.0f}%)")
+    if act3: print(f"   act3 passed: {vic}/{act3} ({100*vic/act3:.0f}%)")
     for k, v in sorted(deaths.items()): print('   died', k, v)
     # per act/type: avg hp lost, turns, dmg/shot
     agg = collections.defaultdict(list)

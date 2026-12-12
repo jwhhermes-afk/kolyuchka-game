@@ -92,7 +92,7 @@ for (let r = 0; r < RUNS; r++) {
   if (process.env.GIVE && !process.env.GIVEGAP) for (const k of process.env.GIVE.split(',')) D(`addRelic('${k}')`);
   const log = { fights: [], end: null };
   let steps = 0;
-  while (steps++ < 200) {
+  while (steps++ < 400) {
     const sc = D('scene');
     if (sc === 'victory') { log.end = 'victory'; break; }
     if (sc === 'map') {
