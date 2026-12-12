@@ -1001,11 +1001,49 @@ function cvRunes(t,x,y0,y1,ph){ctx.save();ctx.globalCompositeOperation='lighter'
 function cvVign(t,x,y,w,h,a){const k=a*(0.85+0.15*Math.sin(t*0.7)),cx=x+w/2,cy=y+h/2,R=Math.max(w,h);const g=ctx.createRadialGradient(cx,cy,R*0.3,cx,cy,R*0.72);g.addColorStop(0,'rgba(2,2,10,0)');g.addColorStop(1,'rgba(2,2,10,'+k.toFixed(3)+')');ctx.fillStyle=g;ctx.fillRect(x,y,w,h)}
 function cvVis(L){return L.filter(c=>c[1]>360&&c[0]>60&&c[0]<540)}
 const CVLAVA_F=[[232,712],[270,760],[200,790],[160,830],[210,860],[300,890],[350,905],[380,935],[320,970]],CVLAVA_B=[[378,128],[370,148],[357,163],[352,186],[336,191],[311,196]];
-function fxCave(k){const t=performance.now()/1000;
+/* ================= СВЕТ И ТЕНИ С ДИЗЕРИНГОМ (матрица Байера) =================
+   DitherLight: тёмный слой + цветной свет считаются на «крупных пикселях» (px×px единиц игры),
+   каждый пиксель сравнивается с порогом из матрицы Байера → чёткая ретро-сетка без размытых градиентов.
+   Использование: DLT.beginFrame(x,y,w,h); DLT.addLight({x,y,r,color,intensity,falloff,flicker,speed,phase}); DLT.update(dt); DLT.render(ctx) */
+function bayerMatrix(n){let m=[[0]];for(let s=1;s<n;s*=2){const k=s*2,q=Array.from({length:k},()=>Array(k).fill(0));for(let y=0;y<s;y++)for(let x=0;x<s;x++){const v=m[y][x]*4;q[y][x]=v;q[y][x+s]=v+2;q[y+s][x]=v+3;q[y+s][x+s]=v+1}m=q}return m.map(r=>r.map(v=>(v+0.5)/(n*n)))}
+class DitherLight{
+  constructor(o){o=o||{};this.n=o.matrix===8?8:4;this.px=o.px||4;this.ambient=o.ambient==null?0.6:o.ambient;this.shadow=o.shadow||[6,7,24];this.shadowAlpha=o.shadowAlpha==null?0.62:o.shadowAlpha;this.tintAlpha=o.tintAlpha==null?0.3:o.tintAlpha;
+    this.M=bayerMatrix(this.n);this.lights=[];this.t=0;this.reg=null;this.cd=document.createElement('canvas');this.ct=document.createElement('canvas');this.cw=0;this.ch=0}
+  setMatrix(n){this.n=n===8?8:4;this.M=bayerMatrix(this.n)}
+  beginFrame(x,y,w,h,o){o=o||{};if(o.ambient!=null)this.ambient=o.ambient;this.lights.length=0;const p=this.px,gx=Math.floor(x/p),gy=Math.floor(y/p);this.reg={gx,gy,cw:Math.ceil(w/p)+1,ch:Math.ceil(h/p)+1};
+    if(this.cw!==this.reg.cw||this.ch!==this.reg.ch){this.cw=this.reg.cw;this.ch=this.reg.ch;this.cd.width=this.ct.width=this.cw;this.cd.height=this.ct.height=this.ch;this.id=this.cd.getContext('2d').createImageData(this.cw,this.ch);this.it=this.ct.getContext('2d').createImageData(this.cw,this.ch);this.lv=new Float32Array(this.cw*this.ch);this.cr=new Float32Array(this.cw*this.ch);this.cg=new Float32Array(this.cw*this.ch);this.cb=new Float32Array(this.cw*this.ch)}}
+  addLight(l){this.lights.push(l)}
+  update(dt){this.t+=dt}
+  render(ctx){const R=this.reg;if(!R)return;const p=this.px,cw=R.cw,ch=R.ch,n=this.n,M=this.M,lv=this.lv,cr=this.cr,cg=this.cg,cb=this.cb,N=cw*ch,t=this.t;lv.fill(0);cr.fill(0);cg.fill(0);cb.fill(0);
+    for(const L of this.lights){const c=L.color||[255,200,120],fl=L.flicker||0,k=L.intensity*(1-fl+fl*(0.5+0.35*Math.sin(t*(L.speed||9)+(L.phase||0))+0.15*Math.sin(t*(L.speed||9)*2.7+(L.phase||0)*1.7))),r=L.r*(1-fl*0.15+fl*0.15*Math.sin(t*(L.speed||9)*0.8+(L.phase||0))),f=L.falloff||1.6,tn=L.tint==null?1:L.tint;
+      const i0=Math.max(0,Math.floor((L.x-r)/p)-R.gx),i1=Math.min(cw-1,Math.ceil((L.x+r)/p)-R.gx),j0=Math.max(0,Math.floor((L.y-r)/p)-R.gy),j1=Math.min(ch-1,Math.ceil((L.y+r)/p)-R.gy);
+      for(let j=j0;j<=j1;j++){const dy=(R.gy+j+0.5)*p-L.y;for(let i=i0;i<=i1;i++){const dx=(R.gx+i+0.5)*p-L.x,d=Math.sqrt(dx*dx+dy*dy);if(d>=r)continue;const a=Math.pow(1-d/r,f)*k,q=j*cw+i;lv[q]+=a;const w=a*tn;cr[q]+=w*c[0];cg[q]+=w*c[1];cb[q]+=w*c[2]}}}
+    const D=this.id.data,T=this.it.data,sh=this.shadow,sa=Math.round(this.shadowAlpha*255),ta=Math.round(this.tintAlpha*255),amb=this.ambient;
+    for(let j=0;j<ch;j++){const row=M[(R.gy+j)%n<0?0:(R.gy+j)%n],row2=M[(R.gy+j+n/2)%n];for(let i=0;i<cw;i++){const q=j*cw+i,th=row[(R.gx+i)%n],dark=amb*(1-Math.min(1,lv[q])),o=q*4;
+      if(dark>th){D[o]=sh[0];D[o+1]=sh[1];D[o+2]=sh[2];D[o+3]=sa}else D[o+3]=0;
+      const tl=Math.min(1,lv[q])*0.6,th2=row2[(R.gx+i+n/2)%n];
+      if(tl>th2&&lv[q]>0.001){const s=1/Math.max(0.001,Math.max(cr[q],cg[q],cb[q]))*255;T[o]=Math.min(255,cr[q]*s);T[o+1]=Math.min(255,cg[q]*s);T[o+2]=Math.min(255,cb[q]*s);T[o+3]=ta}else T[o+3]=0}}
+    this.cd.getContext('2d').putImageData(this.id,0,0);this.ct.getContext('2d').putImageData(this.it,0,0);
+    ctx.save();ctx.imageSmoothingEnabled=false;const X=R.gx*p,Y=R.gy*p;ctx.drawImage(this.cd,X,Y,cw*p,ch*p);ctx.globalCompositeOperation='lighter';ctx.drawImage(this.ct,X,Y,cw*p,ch*p);ctx.restore()}
+}
+const DLT=new DitherLight({matrix:4,px:4});let DLON=true,_dlT=performance.now();
+function dlTick(){const n=performance.now();DLT.update(Math.min(0.1,(n-_dlT)/1000));_dlT=n}
+
+function dlBattle(){if(!DLON)return;DLT.beginFrame(0,0,W,TOP,{ambient:0.42});
+  DLT.addLight({x:352,y:176,r:190,color:[255,130,50],intensity:1.15,falloff:1.3,flicker:0.5,speed:9,phase:0});
+  DLT.addLight({x:219,y:196,r:80,color:[110,255,150],intensity:0.8,falloff:1.5,flicker:0.3,speed:1.7,phase:1});
+  DLT.addLight({x:405,y:200,r:80,color:[110,255,150],intensity:0.75,falloff:1.5,flicker:0.3,speed:1.3,phase:2});
+  DLT.addLight({x:490,y:175,r:60,color:[110,255,150],intensity:0.7,falloff:1.5,flicker:0.3,speed:2.1,phase:3});
+  for(const c of CRY.bg)DLT.addLight({x:c[0],y:c[1],r:c[2]*4+18,color:[150,190,255],intensity:0.85,falloff:1.6,flicker:0.2,speed:1.2,phase:c[0]});
+  DLT.render(ctx)}
+function dlRest(){if(!DLON)return;DLT.beginFrame(0,0,W,H,{ambient:0.45});
+  DLT.addLight({x:253,y:740,r:340,color:[255,140,50],intensity:1.3,falloff:1.2,flicker:0.45,speed:10,phase:0});
+  DLT.render(ctx)}
+function fxCave(k){dlTick();const t=performance.now()/1000;
   if(k==='battle'){cvRay(t,60,150,25,215,0,215,'150,190,255',0.09);cvRay(t,95,120,80,150,0,215,'190,215,255',0.07,2);cvMotes(t,30,10,220,210,12,'200,220,255',0.55);
     cvFire(t,352,170,80,0.28,'255,110,40');cvLava(t,CVLAVA_B,2.5);embers(t,348,185,6,70,'255,150,60');
     pulse(t,219,196,16,'120,255,150',0.45,1.7);pulse(t,405,200,16,'120,255,150',0.4,1.3);pulse(t,490,175,12,'120,255,150',0.35,2.1);
-    cvCry(t,CRY.bg);cvMotes(t,0,0,600,240,14,'190,200,255',0.35);fog(t,212,20,.10,'120,130,190');cvVign(t,0,0,W,TOP,0.55);return}
+    cvCry(t,CRY.bg);cvMotes(t,0,0,600,240,14,'190,200,255',0.35);fog(t,212,20,.10,'120,130,190');cvVign(t,0,0,W,TOP,0.3);dlBattle();return}
   if(k==='map'){const h=run.map.worldH,by=h-1000,sc=mapScroll;ctx.save();ctx.translate(0,-sc);
     for(const o of h>1000?[0,by]:[0]){ctx.save();ctx.translate(0,o);if(o){ctx.beginPath();ctx.rect(0,960,600,1040);ctx.clip()}
       pulse(t,300,125,110,'255,50,30',0.2,1.2);for(const c of CRED.map)pulse(t,c[0],c[1],c[2]*2+12,'255,70,40',0.3,1.6+c[0]%3*0.3);embers(t,300,160,10,110,'255,90,60');
@@ -1020,8 +1058,8 @@ function fxCave(k){const t=performance.now()/1000;
       pulse(t,188,470,40,'110,255,170',0.4,1.6);pulse(t,476,348,40,'120,190,255',0.4,1.3);pulse(t,462,502,40,'190,130,255',0.4,1.9);
       cvCry(t,CRY.shop);cvMotes(t,60,300,540,900,16,'255,225,170',0.4)}
     else{cvFire(t,253,770,260,0.2);cvFire(t+0.4,253,762,80,0.5);pixFire('crest',253,790,84,120);embers(t,253,752,20,230,'255,170,70');cvSmoke(t,253,690,6,260,'170,160,150',0.10,22,0.12);cvSmoke(t+2,253,700,4,80,'235,235,235',0.12,8,0.3);
-      cvCry(t,CRY.rest);cvMotes(t,40,300,560,1000,14,'255,210,150',0.35)}
-    ctx.restore();cvVign(t,0,-OY,W,H+2*OY,0.45);return}
+      cvCry(t,CRY.rest);cvMotes(t,40,300,560,1000,14,'255,210,150',0.35);if(k==='rest')dlRest()}
+    ctx.restore();cvVign(t,0,-OY,W,H+2*OY,0.3);return}
   if(CAVEX[k]!==undefined){ctx.save();ctx.translate(roomX(k),-540);ctx.scale(1.45,1.45);
     if(k==='forge'){cvFire(t,225,640,120,0.45);pixFire('cforge',225,664,70,90);embers(t,225,625,16,160,'255,170,70');cvLava(t,CVLAVA_F,5);cvSmoke(t,485,790,5,130,'230,230,235',0.14,12,0.22);cvSparks(t,360,742,3.2,0)}
     else if(k==='chest'){pulse(t,300,720,120,'255,200,80',0.22,1.8);twinkles(t,300,878,190,32,10,'255,235,150');twinkles(t+1.7,300,760,110,40,6,'255,245,190');pulse(t,300,740,60,'190,120,255',0.25,2.6)}
@@ -2003,7 +2041,7 @@ function loop(now){{const w=scene==='battle'&&!introMode;if(w!==tallB){tallB=w;f
 requestAnimationFrame(loop);
 setTimeout(()=>{const b=document.getElementById('boot');if(b){b.style.opacity=0;b.style.pointerEvents='none';setTimeout(()=>b.remove(),500)}},300);
 if(document.fonts)document.fonts.load('20px "Press Start 2P"','Яя0Aa').catch(()=>{});
-window.__game={startAct:()=>{if(run.act<ACTS.length-1)run.act++;startAct()},get actI(){return actI},goBack,openPage:(k)=>openPage(k),get menu(){return menu},get page(){return page},get scene(){return scene},get hint(){return !!exitHint},openRoom:t=>openRoom(t),get room(){return room},roomTap:i=>{if(room.opts[i]){roomTap({x:100,y:ROPT(i).y+20})}},restart:()=>newRun(),setScene:(sc)=>{if(sc==='victory'){scene='victory';uiT=2;return true}if(sc==='shop'){shop={msg:'',relic:'quills',sold:false};scene='shop'}else{scene='rest'}uiT=0;return true},get scroll(){return mapScroll},get heroAnim(){return hero.anim},battle:()=>{const n=run.map[0][0];enterNode(n)},get obs(){return obs},get pegs(){return pegs},get state(){return state},get rw(){return rw},pick:i=>pickReward(i),give:k=>addRelic(k),get scene(){return scene},get run(){return run},get toast(){return toast},
+window.__game={dl:v=>{DLON=v},startAct:()=>{if(run.act<ACTS.length-1)run.act++;startAct()},get actI(){return actI},goBack,openPage:(k)=>openPage(k),get menu(){return menu},get page(){return page},get scene(){return scene},get hint(){return !!exitHint},openRoom:t=>openRoom(t),get room(){return room},roomTap:i=>{if(room.opts[i]){roomTap({x:100,y:ROPT(i).y+20})}},restart:()=>newRun(),setScene:(sc)=>{if(sc==='victory'){scene='victory';uiT=2;return true}if(sc==='shop'){shop={msg:'',relic:'quills',sold:false};scene='shop'}else{scene='rest'}uiT=0;return true},get scroll(){return mapScroll},get heroAnim(){return hero.anim},battle:()=>{const n=run.map[0][0];enterNode(n)},get obs(){return obs},get pegs(){return pegs},get state(){return state},get rw(){return rw},pick:i=>pickReward(i),give:k=>addRelic(k),get scene(){return scene},get run(){return run},get toast(){return toast},
   fire(ax,ay,idx){aim={x:ax,y:ay};if(idx!==undefined)sel=idx;startBall();ball={k:hand[sel],x:LX,y:LY,vx:ax*SPEED,vy:ay*SPEED};state='fly';stuck=0;fly=0;shot=0;crits=0;firstShot=false;launchInit()},
   step(n){for(let i=0;i<n;i++)update(1/60)},get hand(){return hand.slice()},get t(){return t},reachable:()=>reachable().map(n=>({l:n.l,i:n.i,x:n.x,y:n.y,type:n.type})),enter:(l,i)=>enterNode(run.map[l][i]),get scroll(){return mapScroll},
   get foes(){return foes},set mul(v){testMul=v},get info(){return{heroHp,heroMax:HERO_MAX,foeHp:foes.reduce((a,f)=>a+f.hp,0),foeMax:foes.reduce((a,f)=>a+f.max,0),shot,pegs:pegs?pegs.length:0,turn,crits}}};
