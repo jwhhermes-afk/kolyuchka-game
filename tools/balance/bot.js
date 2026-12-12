@@ -4,8 +4,8 @@ const RUNS = +process.argv[2] || 20, K = +process.argv[3] || 4, FILE = process.a
 const g = load(FILE && FILE!=='-' ? FILE : undefined); const D = g.D;
 if (process.argv[5]) D(require('fs').readFileSync(process.argv[5],'utf8'));
 D(`window.__snap=function(){return{pegs:(()=>{const c=pegs.map(p=>Object.assign({},p));c.forEach((p,i)=>{if(pegs[i].pair)p.pair=c[pegs.indexOf(pegs[i].pair)]});return c})(),obs:obs.map(o=>Object.assign({},o)),
- v:[ball,shot,crits,popped,booms,fuses,bolts,extraBalls,usedBreakfast,state,t,fly,stuck,banner,springKick,ghostLeft,cur,curK,heroHp,lastShot,sel,hand.slice(),fired,quillLeft,proj,hero],coins:run.coins,stock:Object.assign({},run.stock)}}`);
-D(`window.__rest=function(s){pegs=s.pegs;obs=s.obs;[ball,shot,crits,popped,booms,fuses,bolts,extraBalls,usedBreakfast,state,t,fly,stuck,banner,springKick,ghostLeft,cur,curK,heroHp,lastShot,sel,hand,fired,quillLeft,proj,hero]=s.v;run.coins=s.coins;run.stock=s.stock}`);
+ v:[ball,shot,crits,popped,booms,fuses,bolts,extraBalls,usedBreakfast,state,t,fly,stuck,banner,springKick,ghostLeft,cur,curK,heroHp,lastShot,sel,hand.slice(),fired,quillLeft,proj,hero,falls.slice(),pearlN],coins:run.coins,stock:Object.assign({},run.stock)}}`);
+D(`window.__rest=function(s){pegs=s.pegs;obs=s.obs;[ball,shot,crits,popped,booms,fuses,bolts,extraBalls,usedBreakfast,state,t,fly,stuck,banner,springKick,ghostLeft,cur,curK,heroHp,lastShot,sel,hand,fired,quillLeft,proj,hero,falls,pearlN]=s.v;run.coins=s.coins;run.stock=s.stock}`);
 D(`window.__fly=function(ax,ay,idx){window.__game.fire(ax,ay,idx);let n=0;while(state==='fly'&&n<3000){update(1/60);n++}return shot}`);
 D(`window.__fwd=function(){let n=0;while(scene==='battle'&&state!=='aim'&&state!=='win'&&state!=='lose'&&n<20000){update(1/60);n++}if(state==='win'||state==='lose'){let m=0;while(m<10){update(1/60);m++}}return state}`);
 const dt = 1 / 60;
@@ -30,7 +30,7 @@ function battle(stats, kind) {
     D('{let b=-1,bh=1e9;foes.forEach((f,i)=>{if(!f.dead&&f.hp<bh){bh=f.hp;b=i}});if(b>=0)tgt=b}');
     const hand = D('hand.slice()'); let idx = 0;
     const big = kind === 'boss' || kind === 'elite', low = D('heroHp/HERO_MAX') < 0.35;
-    if ((big || low) && hand.length > 1) { const pr = ['ghost', 'fire', 'heavy']; for (const k of pr) { const j = hand.indexOf(k); if (j >= 0) { idx = j; break } } }
+    if ((big || low) && hand.length > 1) { const pr = ['ghost', 'pearl', 'fire', 'drill', 'heavy']; for (const k of pr) { const j = hand.indexOf(k); if (j >= 0) { idx = j; break } } }
     const [ax, ay] = pickAngle(idx);
     const v = D(`__fly(${ax},${ay},${idx})`); shots.push(v);
     D('__fwd()');
@@ -67,7 +67,7 @@ function shop() {
   let guard = 0;
   while (guard++ < 10 && D('heroHp<HERO_MAX-12&&run.coins>=HEAL_PRICE')) D('run.coins-=HEAL_PRICE;heroHp=Math.min(HERO_MAX,heroHp+HEAL_AMT)');
   if (D('shop.relic&&!shop.sold&&!RELICS[shop.relic].curse&&run.coins>=relPrice(shop.relic)')) D('run.coins-=relPrice(shop.relic);shop.sold=true;addRelic(shop.relic)');
-  while (guard++ < 20 && D('run.coins>=70')) D("{const k=rnd(['fire','ghost','heavy']);run.coins-=PRICE[k];run.stock[k]++}");
+  while (guard++ < 20 && D('run.coins>=70')) D("{const k=rnd(shopKs());run.coins-=PRICE[k];run.stock[k]++}");
   D("scene='map';shop=null");
 }
 function reward() {
