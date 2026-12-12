@@ -3,9 +3,9 @@
 <head>
 <script>
 /* Автообновление: APK при запуске спрашивает у сайта номер свежей версии и, если она новее, открывает её */
-(function(){try{var B=/*BUILD*/0;window.__BUILD=B;if(!window.Capacitor||location.hostname.indexOf('github.io')>=0){window.__upd=window.Capacitor?'сайт':'';return}window.__upd='проверка…';
+(function(){try{var B=/*BUILD*/0;window.__BUILD=B;if(!window.Capacitor||location.hostname.indexOf('github.io')>=0){window.__upd=window.Capacitor?'сайт':'';return}window.__upd='проверка…';window.__updWait=true;
 var U='https://jwhhermes-afk.github.io/kolyuchka-game/',c=new AbortController();setTimeout(function(){c.abort()},4000);
-fetch(U+'version.json?'+Date.now(),{cache:'no-store',signal:c.signal}).then(function(r){return r.json()}).then(function(v){window.__upd='сайт '+(v&&v.build)+' / у меня '+B;if(v&&v.build>B){window.__upd+=' → обновляю';var bt=document.getElementById('boot');if(!bt&&document.body){bt=document.createElement('div');bt.id='boot';bt.innerHTML='<b>Колючка</b><i></i><span id="bootmsg"></span>';document.body.appendChild(bt)}var m=document.getElementById('bootmsg');if(m)m.textContent='Внимание: идёт обновление игры. Не закрывайте, это может занять до минуты.';if(bt){bt.style.opacity=1;bt.style.pointerEvents='auto'}location.replace(U)}else window.__upd+=' (свежая)'}).catch(function(e){window.__upd='нет связи: '+(e&&e.name)+' '+(e&&e.message)})}catch(e){}})();
+fetch(U+'version.json?'+Date.now(),{cache:'no-store',signal:c.signal}).then(function(r){return r.json()}).then(function(v){window.__upd='сайт '+(v&&v.build)+' / у меня '+B;if(v&&v.build>B){window.__upd+=' → обновляю';var bt=document.getElementById('boot');if(!bt&&document.body){bt=document.createElement('div');bt.id='boot';bt.innerHTML='<b>Колючка</b><i></i><span id="bootmsg"></span>';document.body.appendChild(bt)}var m=document.getElementById('bootmsg');if(m)m.textContent='Внимание: идёт обновление игры. Не закрывайте, это может занять до минуты.';if(bt){bt.style.opacity=1;bt.style.pointerEvents='auto'}location.replace(U)}else{window.__upd+=' (свежая)';window.__updWait=false}}).catch(function(e){window.__upd='нет связи: '+(e&&e.name)+' '+(e&&e.message);window.__updWait=false})}catch(e){}})();
 </script>
 <meta charset="utf-8">
 <meta name="theme-color" content="#000000">
@@ -1625,10 +1625,10 @@ const ACT_IMG={};for(const k in ACT_ART){const i=new Image();i.src=ACT_ART[k];AC
 const ACT_PAL={0:{top:'#03060a',mid:'#0d1c1a',bot:'#040806',rock:'#050c0a',glow:'#9fd6b4',forest:1},1:{top:'#04040e',mid:'#1a1432',bot:'#07050f',rock:'#0a0916',glow:'#7a5cff'},2:{top:'#06100e',mid:'#12302c',bot:'#040a08',rock:'#071412',glow:'#5cffc8'}};
 const ACT_DEF={top:'#060610',mid:'#1c1c34',bot:'#07070e',rock:'#0b0b16',glow:'#9a8cff'};
 let actI=null;
-function startAct(){actI={t:0,a:run.act,out:0};scene='act';uiT=0;sfx.actAmbient(5.6,run.act)}
+function startAct(){actI={t:0,a:run.act,out:0,hold:!!window.__updWait};scene='act';uiT=0;if(!actI.hold)sfx.actAmbient(5.6,run.act)}
 function actEnd(){if(!actI||actI.out>0)return;actI.out=0.0001;sfx.actAmbientStop(0.7)}
-function actTap(){if(actI&&actI.t>1.0)actEnd()}
-function actTick(dt){if(!actI)return;actI.t+=dt;if(actI.out>0){actI.out+=dt;if(actI.out>0.7){actI=null;scene='map';uiT=0;if(toast)toast.t=0}}else if(actI.t>6)actEnd()}
+function actTap(){if(actI&&!actI.hold&&actI.t>1.0)actEnd()}
+function actTick(dt){if(!actI)return;if(actI.hold){if(window.__updWait)return;actI.hold=false;sfx.actAmbient(5.6,actI.a)}actI.t+=dt;if(actI.out>0){actI.out+=dt;if(actI.out>0.7){actI=null;scene='map';uiT=0;if(toast)toast.t=0}}else if(actI.t>6)actEnd()}
 function drawAct(){const a=actI;if(!a)return;const P=ACT_PAL[a.a]||ACT_DEF,im=ACT_IMG[a.a],y0=-OY,hh=H+2*OY;
   const fade=Math.min(1,a.t/1.4)*(a.out>0?Math.max(0,1-a.out/0.7):1);
   ctx.fillStyle='#000';ctx.fillRect(0,y0,W,hh);ctx.save();ctx.globalAlpha=fade;
