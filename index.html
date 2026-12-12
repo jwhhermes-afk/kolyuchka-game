@@ -1141,7 +1141,7 @@ function drawReward(){sceneBG();fxScene('plain');hud();txt('Награда',W/2,
     else if(o.t==='ball'){drawBall(c.x+74,cy,o.k,o.k==='fire'?1.5:1.3);title='Шар: '+BT[o.k].n;desc=BT[o.k].d+'. Одноразовый'}
     else if(o.t==='up'){drawBall(c.x+74,cy,o.k,o.k==='fire'?1.5:1.3);txt('+1',c.x+112,c.y+36,28,'#7ee08a',null,true);const u=run.up[o.k]||0;title='Улучшение обычного шара';desc='Каждый штырь даёт на 1 урона больше, насовсем'+(u?' (уже +'+u+')':'')}
     else{coinIcon(c.x+74,cy,36);title='+15 монет';desc='Пригодятся в магазине'}
-    txt(title,c.x+152,c.y+(R&&R.curse?38:48),R?24:26,'#fff','left',true);
+    txt(title,c.x+152,c.y+(R&&R.curse?38:48),R?24:26,'#fff','left',true,c.w-152-16);
     if(R&&R.curse)txt('Проклятие',c.x+152,c.y+66,18,'#ff5c7a','left',true);
     wrap(desc,c.x+152,c.y+(R&&R.curse?96:92),c.w-172,20,'#c9c3e6',26,'left')});
   txt('Нажми на награду, чтобы взять',W/2,830,20,'#a9a6d6')}
@@ -1766,7 +1766,7 @@ function update(dt){
 /* ---------- рисование ---------- */
 function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
 function otxt(s,x,y,size,c){ctx.font='700 '+size+'px '+F;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='#0c0a1e';ctx.strokeText(s,x,y);ctx.fillStyle=c;ctx.fillText(s,x,y)}
-function txt(s,x,y,size,c,al,bold){ctx.font=(bold?'700 ':'')+size+'px '+F;ctx.textAlign=al||'center';ctx.textBaseline='middle';ctx.fillStyle=c;ctx.fillText(s,x,y)}
+function txt(s,x,y,size,c,al,bold,maxW){ctx.font=(bold?'700 ':'')+size+'px '+F;{const a=al||'center',m=maxW||(a==='left'?W-x-30:a==='right'?x-30:2*Math.min(x,W-x)-20);const w=ctx.measureText(s).width;if(w>m&&m>40){size=Math.max(8,Math.floor(size*m/w));ctx.font=(bold?'700 ':'')+size+'px '+F}}ctx.textAlign=al||'center';ctx.textBaseline='middle';ctx.fillStyle=c;ctx.fillText(s,x,y)}
 const NF=F;
 function ntxt(s,x,y,size,c,al){ctx.font='700 '+size+'px '+NF;ctx.textAlign=al||'center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=Math.max(3,size*0.22);ctx.strokeStyle='#140a24';ctx.strokeText(s,x,y+1);ctx.fillStyle=c;ctx.fillText(s,x,y+1)}
 function ell(x,y,rx,ry,c){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,6.283);ctx.fillStyle=c;ctx.fill()}
