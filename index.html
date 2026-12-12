@@ -5,7 +5,7 @@
 /* Автообновление: APK при запуске спрашивает у сайта номер свежей версии и, если она новее, открывает её */
 (function(){try{var B=/*BUILD*/0;window.__BUILD=B;if(!window.Capacitor||location.hostname.indexOf('github.io')>=0){window.__upd=window.Capacitor?'сайт':'';return}window.__upd='проверка…';
 var U='https://jwhhermes-afk.github.io/kolyuchka-game/',c=new AbortController();setTimeout(function(){c.abort()},4000);
-fetch(U+'version.json?'+Date.now(),{cache:'no-store',signal:c.signal}).then(function(r){return r.json()}).then(function(v){window.__upd='сайт '+(v&&v.build)+' / у меня '+B;if(v&&v.build>B){window.__upd+=' → обновляю';location.replace(U)}else window.__upd+=' (свежая)'}).catch(function(e){window.__upd='нет связи: '+(e&&e.name)+' '+(e&&e.message)})}catch(e){}})();
+fetch(U+'version.json?'+Date.now(),{cache:'no-store',signal:c.signal}).then(function(r){return r.json()}).then(function(v){window.__upd='сайт '+(v&&v.build)+' / у меня '+B;if(v&&v.build>B){window.__upd+=' → обновляю';var bt=document.getElementById('boot');if(!bt&&document.body){bt=document.createElement('div');bt.id='boot';bt.innerHTML='<b>Колючка</b><i></i><span id="bootmsg"></span>';document.body.appendChild(bt)}var m=document.getElementById('bootmsg');if(m)m.textContent='Внимание: идёт обновление игры. Не закрывайте, это может занять до минуты.';if(bt){bt.style.opacity=1;bt.style.pointerEvents='auto'}location.replace(U)}else window.__upd+=' (свежая)'}).catch(function(e){window.__upd='нет связи: '+(e&&e.name)+' '+(e&&e.message)})}catch(e){}})();
 </script>
 <meta charset="utf-8">
 <meta name="theme-color" content="#000000">
@@ -25,10 +25,15 @@ fetch(U+'version.json?'+Date.now(),{cache:'no-store',signal:c.signal}).then(func
 :root{color-scheme:dark}
 html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
 body{display:flex;align-items:center;justify-content:center;font-family:"Press Start 2P",monospace;color:#f4ecff}
+#boot{position:fixed;inset:0;z-index:9;background:#05050f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-family:monospace;color:#ffd27a;text-align:center;padding:24px;transition:opacity .4s}
+#boot b{font-size:20px;letter-spacing:1px}#boot span{font-size:13px;color:#c9c2e6;max-width:280px;line-height:1.5}
+#boot i{display:block;width:200px;height:12px;border:2px solid #ffd27a;padding:2px;box-sizing:content-box}#boot i:after{content:'';display:block;height:100%;width:30%;background:#ff9a3c;animation:bootbar 1.4s steps(8) infinite}
+@keyframes bootbar{0%{margin-left:0}100%{margin-left:70%}}
 canvas{display:block;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 </style>
 </head>
 <body>
+<div id="boot"><b>Колючка</b><i></i><span id="bootmsg">Загрузка игры…</span></div>
 <canvas id="g" aria-label="Игровое поле: веди пальцем, чтобы прицелиться, отпусти, чтобы бросить шар"></canvas>
 <script>
 {
@@ -1996,6 +2001,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)saveRun()})
 let last=performance.now();
 function loop(now){{const w=scene==='battle'&&!introMode;if(w!==tallB){tallB=w;fit()}}const dt=Math.min(0.033,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
+setTimeout(()=>{const b=document.getElementById('boot');if(b){b.style.opacity=0;b.style.pointerEvents='none';setTimeout(()=>b.remove(),500)}},300);
 if(document.fonts)document.fonts.load('20px "Press Start 2P"','Яя0Aa').catch(()=>{});
 window.__game={startAct:()=>{if(run.act<ACTS.length-1)run.act++;startAct()},get actI(){return actI},goBack,openPage:(k)=>openPage(k),get menu(){return menu},get page(){return page},get scene(){return scene},get hint(){return !!exitHint},openRoom:t=>openRoom(t),get room(){return room},roomTap:i=>{if(room.opts[i]){roomTap({x:100,y:ROPT(i).y+20})}},restart:()=>newRun(),setScene:(sc)=>{if(sc==='victory'){scene='victory';uiT=2;return true}if(sc==='shop'){shop={msg:'',relic:'quills',sold:false};scene='shop'}else{scene='rest'}uiT=0;return true},get scroll(){return mapScroll},get heroAnim(){return hero.anim},battle:()=>{const n=run.map[0][0];enterNode(n)},get obs(){return obs},get pegs(){return pegs},get state(){return state},get rw(){return rw},pick:i=>pickReward(i),give:k=>addRelic(k),get scene(){return scene},get run(){return run},get toast(){return toast},
   fire(ax,ay,idx){aim={x:ax,y:ay};if(idx!==undefined)sel=idx;startBall();ball={k:hand[sel],x:LX,y:LY,vx:ax*SPEED,vy:ay*SPEED};state='fly';stuck=0;fly=0;shot=0;crits=0;firstShot=false;launchInit()},
