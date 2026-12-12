@@ -1,7 +1,7 @@
 # Вшивает assets/intro/intro.mp4 в index.html между метками /*INTROVID*/"..."/*INTROVID_END*/.
 # Запуск из корня репозитория: python3 -I tools/intro_video/embed.py
 # Повторный запуск безопасен. Ролик собирается tools/intro_video/build.py из исходника Kling
-# (исходник лежит в файлах проекта: game/intro-video/source.mp4).
+# (клипы лежат в файлах проекта: game/intro-video/clips/).
 import base64,re
 s=open('index.html',encoding='utf-8').read()
 b=base64.b64encode(open('assets/intro/intro.mp4','rb').read()).decode()
