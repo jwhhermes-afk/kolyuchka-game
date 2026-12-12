@@ -1008,9 +1008,9 @@ const CVLAVA_F=[[232,712],[270,760],[200,790],[160,830],[210,860],[300,890],[350
 function bayerMatrix(n){let m=[[0]];for(let s=1;s<n;s*=2){const k=s*2,q=Array.from({length:k},()=>Array(k).fill(0));for(let y=0;y<s;y++)for(let x=0;x<s;x++){const v=m[y][x]*4;q[y][x]=v;q[y][x+s]=v+2;q[y+s][x]=v+3;q[y+s][x+s]=v+1}m=q}return m.map(r=>r.map(v=>(v+0.5)/(n*n)))}
 class DitherLight{
   constructor(o){o=o||{};this.n=o.matrix===8?8:4;this.px=o.px||4;this.ambient=o.ambient==null?0.6:o.ambient;this.shadow=o.shadow||[6,7,24];this.shadowAlpha=o.shadowAlpha==null?0.62:o.shadowAlpha;this.tintAlpha=o.tintAlpha==null?0.3:o.tintAlpha;
-    this.M=bayerMatrix(this.n);this.lights=[];this.t=0;this.reg=null;this.cd=document.createElement('canvas');this.ct=document.createElement('canvas');this.cw=0;this.ch=0}
+    this.M=bayerMatrix(this.n);this.lights=[];this.t=0;this.reg=null;this.cd=document.createElement('canvas');this.ct=document.createElement('canvas');this.cw=0;this.ch=0;this.reach=o.reach==null?3:o.reach}
   setMatrix(n){this.n=n===8?8:4;this.M=bayerMatrix(this.n)}
-  beginFrame(x,y,w,h,o){o=o||{};if(o.ambient!=null)this.ambient=o.ambient;this.lights.length=0;const p=this.px,gx=Math.floor(x/p),gy=Math.floor(y/p);this.reg={gx,gy,cw:Math.ceil(w/p)+1,ch:Math.ceil(h/p)+1};
+  beginFrame(x,y,w,h,o){o=o||{};if(o.ambient!=null)this.ambient=o.ambient;if(o.reach!=null)this.reach=o.reach;this.lights.length=0;const p=this.px,gx=Math.floor(x/p),gy=Math.floor(y/p);this.reg={gx,gy,cw:Math.ceil(w/p)+1,ch:Math.ceil(h/p)+1};
     if(this.cw!==this.reg.cw||this.ch!==this.reg.ch){this.cw=this.reg.cw;this.ch=this.reg.ch;this.cd.width=this.ct.width=this.cw;this.cd.height=this.ct.height=this.ch;this.id=this.cd.getContext('2d').createImageData(this.cw,this.ch);this.it=this.ct.getContext('2d').createImageData(this.cw,this.ch);this.lv=new Float32Array(this.cw*this.ch);this.cr=new Float32Array(this.cw*this.ch);this.cg=new Float32Array(this.cw*this.ch);this.cb=new Float32Array(this.cw*this.ch)}}
   addLight(l){this.lights.push(l)}
   update(dt){this.t+=dt}
@@ -1019,7 +1019,7 @@ class DitherLight{
       const i0=Math.max(0,Math.floor((L.x-r)/p)-R.gx),i1=Math.min(cw-1,Math.ceil((L.x+r)/p)-R.gx),j0=Math.max(0,Math.floor((L.y-r)/p)-R.gy),j1=Math.min(ch-1,Math.ceil((L.y+r)/p)-R.gy);
       for(let j=j0;j<=j1;j++){const dy=(R.gy+j+0.5)*p-L.y;for(let i=i0;i<=i1;i++){const dx=(R.gx+i+0.5)*p-L.x,d=Math.sqrt(dx*dx+dy*dy);if(d>=r)continue;const a=Math.pow(1-d/r,f)*k,q=j*cw+i;lv[q]+=a;const w=a*tn;cr[q]+=w*c[0];cg[q]+=w*c[1];cb[q]+=w*c[2]}}}
     const D=this.id.data,T=this.it.data,sh=this.shadow,sa=Math.round(this.shadowAlpha*255),ta=Math.round(this.tintAlpha*255),amb=this.ambient;
-    for(let j=0;j<ch;j++){const row=M[(R.gy+j)%n<0?0:(R.gy+j)%n],row2=M[(R.gy+j+n/2)%n];for(let i=0;i<cw;i++){const q=j*cw+i,th=row[(R.gx+i)%n],dark=amb*(1-Math.min(1,lv[q])),o=q*4;
+    for(let j=0;j<ch;j++){const row=M[(((R.gy+j)%n)+n)%n],row2=M[(((R.gy+j+n/2)%n)+n)%n];for(let i=0;i<cw;i++){const q=j*cw+i,th=row[(R.gx+i)%n],dark=amb*(1-Math.min(1,lv[q]))*Math.min(1,lv[q]*this.reach),o=q*4;
       if(dark>th){D[o]=sh[0];D[o+1]=sh[1];D[o+2]=sh[2];D[o+3]=sa}else D[o+3]=0;
       const tl=Math.min(1,lv[q])*0.6,th2=row2[(R.gx+i+n/2)%n];
       if(tl>th2&&lv[q]>0.001){const s=1/Math.max(0.001,Math.max(cr[q],cg[q],cb[q]))*255;T[o]=Math.min(255,cr[q]*s);T[o+1]=Math.min(255,cg[q]*s);T[o+2]=Math.min(255,cb[q]*s);T[o+3]=ta}else T[o+3]=0}}
@@ -1029,21 +1029,18 @@ class DitherLight{
 const DLT=new DitherLight({matrix:4,px:4});let DLON=true,_dlT=performance.now();
 function dlTick(){const n=performance.now();DLT.update(Math.min(0.1,(n-_dlT)/1000));_dlT=n}
 
-function dlBattle(){if(!DLON)return;DLT.beginFrame(0,0,W,TOP,{ambient:0.42});
-  DLT.addLight({x:352,y:176,r:190,color:[255,130,50],intensity:1.15,falloff:1.3,flicker:0.5,speed:9,phase:0});
-  DLT.addLight({x:219,y:196,r:80,color:[110,255,150],intensity:0.8,falloff:1.5,flicker:0.3,speed:1.7,phase:1});
-  DLT.addLight({x:405,y:200,r:80,color:[110,255,150],intensity:0.75,falloff:1.5,flicker:0.3,speed:1.3,phase:2});
-  DLT.addLight({x:490,y:175,r:60,color:[110,255,150],intensity:0.7,falloff:1.5,flicker:0.3,speed:2.1,phase:3});
-  for(const c of CRY.bg)DLT.addLight({x:c[0],y:c[1],r:c[2]*4+18,color:[150,190,255],intensity:0.85,falloff:1.6,flicker:0.2,speed:1.2,phase:c[0]});
+function dlAct(a,P,y0,hh){if(!DLON)return;DLT.beginFrame(0,y0,W,hh,{ambient:0.8,reach:3});
+  DLT.addLight({x:W/2,y:y0+hh*0.62,r:380,color:[255,170,90],intensity:1.2,falloff:1.3,flicker:0.35,speed:5,phase:0});
+  for(let i=0;i<5;i++)DLT.addLight({x:60+i*120+(i%2)*20,y:y0+hh*(0.5+(i*37%30)/100),r:90,color:[150,190,255],intensity:0.7,falloff:1.6,flicker:0.3,speed:1.3,phase:i*2});
   DLT.render(ctx)}
-function dlRest(){if(!DLON)return;DLT.beginFrame(0,0,W,H,{ambient:0.45});
+function dlRest(){if(!DLON)return;DLT.beginFrame(0,0,W,H,{ambient:0.8,reach:3});
   DLT.addLight({x:253,y:740,r:340,color:[255,140,50],intensity:1.3,falloff:1.2,flicker:0.45,speed:10,phase:0});
   DLT.render(ctx)}
 function fxCave(k){dlTick();const t=performance.now()/1000;
   if(k==='battle'){cvRay(t,60,150,25,215,0,215,'150,190,255',0.09);cvRay(t,95,120,80,150,0,215,'190,215,255',0.07,2);cvMotes(t,30,10,220,210,12,'200,220,255',0.55);
     cvFire(t,352,170,80,0.28,'255,110,40');cvLava(t,CVLAVA_B,2.5);embers(t,348,185,6,70,'255,150,60');
     pulse(t,219,196,16,'120,255,150',0.45,1.7);pulse(t,405,200,16,'120,255,150',0.4,1.3);pulse(t,490,175,12,'120,255,150',0.35,2.1);
-    cvCry(t,CRY.bg);cvMotes(t,0,0,600,240,14,'190,200,255',0.35);fog(t,212,20,.10,'120,130,190');cvVign(t,0,0,W,TOP,0.3);dlBattle();return}
+    cvCry(t,CRY.bg);cvMotes(t,0,0,600,240,14,'190,200,255',0.35);fog(t,212,20,.10,'120,130,190');cvVign(t,0,0,W,TOP,0.55);return}
   if(k==='map'){const h=run.map.worldH,by=h-1000,sc=mapScroll;ctx.save();ctx.translate(0,-sc);
     for(const o of h>1000?[0,by]:[0]){ctx.save();ctx.translate(0,o);if(o){ctx.beginPath();ctx.rect(0,960,600,1040);ctx.clip()}
       pulse(t,300,125,110,'255,50,30',0.2,1.2);for(const c of CRED.map)pulse(t,c[0],c[1],c[2]*2+12,'255,70,40',0.3,1.6+c[0]%3*0.3);embers(t,300,160,10,110,'255,90,60');
@@ -1466,7 +1463,7 @@ function drawAct(){const a=actI;if(!a)return;const P=ACT_PAL[a.a]||ACT_DEF,im=AC
       ctx.beginPath();ctx.moveTo(0,y0);ctx.lineTo(0,y0+30+L*20);for(let x=0;x<=W;x+=24+L*6){ctx.lineTo(x,y0+30+L*20);ctx.lineTo(x+12,y0+60+R()*(180-L*40)+L*30)}ctx.lineTo(W,y0+30+L*20);ctx.lineTo(W,y0);ctx.fill()}
     ctx.globalAlpha=fade;for(let i=0;i<14;i++){const x=R()*W,y=y0+hh*(0.55+R()*0.4),r=2+R()*3,tw=0.5+0.5*Math.sin(a.t*2+i*1.7);ctx.globalAlpha=fade*(0.3+0.6*tw);ctx.fillStyle=P.glow;ctx.beginPath();ctx.moveTo(x,y-r*3);ctx.lineTo(x+r,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r,y);ctx.fill()}
     ctx.globalAlpha=fade;for(let i=0;i<3;i++){const fy=y0+hh*(0.45+i*0.17),fx=((a.t*14*(i+1)+i*200)%(W+400))-200,fg=ctx.createRadialGradient(fx,fy,10,fx,fy,260);fg.addColorStop(0,'rgba(180,170,220,.10)');fg.addColorStop(1,'rgba(180,170,220,0)');ctx.fillStyle=fg;ctx.fillRect(0,fy-260,W,520)}}
-  ctx.globalAlpha=fade;
+  ctx.globalAlpha=fade;dlAct(a,P,y0,hh);ctx.globalAlpha=fade;
   const tt=Math.max(0,Math.min(1,(a.t-0.6)/1.2)),t2=Math.max(0,Math.min(1,(a.t-1.4)/1.2)),A=ACTS[a.a];
   ctx.globalAlpha=fade*tt;ctx.fillStyle='rgba(0,0,0,.35)';rr(40,380,W-80,230,18);ctx.fill();
   txt('АКТ '+(a.a+1),W/2+3,452+3,72,'#000');txt('АКТ '+(a.a+1),W/2,452,72,'#ffd27a',null,true);
@@ -1535,7 +1532,11 @@ function titleFx(i,k,al){const f=INTRO[i],im=INTRO_IMG[i];if(!im.complete||!im.n
   {const gl=0.16+0.05*Math.sin(t*6)+0.03*Math.sin(t*11.3);const gg=ctx.createRadialGradient(285,600,10,285,600,230);gg.addColorStop(0,'rgba(255,150,40,'+gl+')');gg.addColorStop(1,'rgba(255,90,0,0)');ctx.fillStyle=gg;ctx.fillRect(40,360,500,500)}
   // светлячки
   for(let j=0;j<16;j++){const sd=j*12.9898,fx=300+Math.sin(sd)*270+Math.sin(t*0.4+j)*26,fy=330+((Math.sin(sd*1.7)+1)/2)*520+Math.cos(t*0.35+j*1.3)*18,a=0.15+0.4*Math.max(0,Math.sin(t*1.7+j*2.1));ctx.fillStyle='rgba(255,236,120,'+a+')';ctx.fillRect(fx,fy,3,3);ctx.fillStyle='rgba(255,236,120,'+a*0.25+')';ctx.fillRect(fx-2,fy-2,7,7)}
-  ctx.restore()}
+  ctx.restore();
+  {const mx=(x,y)=>[300-w/2+px+x*w/600,500-h/2+py+y*h/1066],sc=w/600;ctx.save();ctx.globalAlpha=al;DLT.beginFrame(0,-OY,W,VH,{ambient:0.55,reach:3});
+   let q=mx(285,600);DLT.addLight({x:q[0],y:q[1],r:300*sc,color:[255,140,50],intensity:1.35,falloff:1.2,flicker:0.5,speed:9,phase:0});
+   for(const [ex,ey,ph] of [[335,552,1],[392,546,2]]){q=mx(ex,ey);DLT.addLight({x:q[0],y:q[1],r:34*sc,color:[255,200,90],intensity:0.8,falloff:1.5,flicker:0.3,speed:3,phase:ph})}
+   DLT.render(ctx);ctx.restore()}}
 function drawIntro(){
   ctx.fillStyle='#05050d';ctx.fillRect(0,-OY,W,VH);if(!intro)return;
   const f=INTRO[intro.i],T=intro.t,dur=Math.min(f.d,12),k=T/(f.title?8:dur);
