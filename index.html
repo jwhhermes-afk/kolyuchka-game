@@ -760,9 +760,10 @@ function abTurn(){let d=0;const s=[];if(hst.burn){d+=hst.burn;hst.burn=0;s.push(
 function abStart(){for(const f of foes){const A=abOf(f);if(A.start)A.start(f)}
   if(!META.ab)META.ab={};const L=[];for(const f of foes){if(!ABIL[f.key]||META.ab[f.key]||L.some(q=>q.k===f.key))continue;META.ab[f.key]=1;L.push({k:f.key,who:f.def.name,n:ABIL[f.key].n,d:ABIL[f.key].d})}
   if(L.length){saveMeta();abTip={L,t:0,d:3.5}}}
-function drawAbTip(){if(!abTip)return;const L=abTip.L,h=24+L.length*58,y=TOP+150;ctx.globalAlpha=Math.min(1,abTip.t*5,(abTip.d-abTip.t)*3);
+function wrapN(s,maxW,size){ctx.font=size+'px '+F;let n=1,line='';for(const q of s.split(' ')){const t=line?line+' '+q:q;if(ctx.measureText(t).width>maxW&&line){n++;line=q}else line=t}return n}
+function drawAbTip(){if(!abTip)return;const L=abTip.L,hs=L.map(q=>40+wrapN(q.d,440,15)*18+10),h=14+hs.reduce((a,b)=>a+b,0),y=TOP+150;ctx.globalAlpha=Math.min(1,abTip.t*5,(abTip.d-abTip.t)*3);
   rr(60,y,480,h,14);ctx.fillStyle='rgba(20,18,48,.93)';ctx.fill();ctx.strokeStyle='#ffd27a';ctx.lineWidth=2;ctx.stroke();
-  L.forEach((q,i)=>{const yy=y+30+i*58;txt(q.who+': '+q.n,W/2,yy,19,'#ffd27a',null,true);wrap(q.d,W/2,yy+24,440,15,'#e6e1f5',18)});ctx.globalAlpha=1}
+  let yy=y+30;L.forEach((q,i)=>{txt(q.who+': '+q.n,W/2,yy,19,'#ffd27a',null,true);wrap(q.d,W/2,yy+24,440,15,'#e6e1f5',18);yy+=hs[i]});ctx.globalAlpha=1}
 function drawHeroStatus(){const s=[];if(hst.burn)s.push(['ожог '+hst.burn,'#ff9a4d',4]);if(hst.poison)s.push(['яд '+hst.poison,'#8fe07a',5]);if(hst.weak)s.push(['слабость','#c9a0ff',6]);if(hst.frz)s.push(['мороз','#8fd8ff',7]);
   let x=70;for(const[t2,c,ii]of s){ctx.font='700 12px '+F;const ic=uiOk(UI.ic),w=ctx.measureText(t2).width+14+(ic?16:0);rr(x,78,w,18,9);ctx.fillStyle='rgba(20,18,43,.85)';ctx.fill();ctx.strokeStyle=c;ctx.lineWidth=1.5;ctx.stroke();if(ic)uIcon(ii,x+12,87,18);txt(t2,x+w/2+(ic?8:0),87,12,c,null,true);x+=w+4}}
 function drawAbTag(f,x,y,w){const A=ABIL[f.key];if(!A)return;const tg=A.tag?A.tag(f):'',sh=f.sh>0;
