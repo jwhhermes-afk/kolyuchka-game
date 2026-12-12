@@ -1870,7 +1870,7 @@ function sumBG(a){let im=SUM_ART[a];if(im&&!(im instanceof Image)){const i=new I
   const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,p[0]);g.addColorStop(1,p[1]);ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
 function sceneBG0(){if(NIGHTBG.complete&&NIGHTBG.naturalWidth){ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(NIGHTBG,0,0,W,H);ctx.restore();ctx.fillStyle='rgba(8,9,26,.38)';ctx.fillRect(0,0,W,H);return}
   const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1a1d45');g.addColorStop(1,'#0e1022');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
-function hud(){hpBar(156,16,heroHp,HERO_MAX,'#7ee08a');ux9('coin',280,6,112,40,20,13);ux9('ball',WR+44-192,9,204,34,20,12);coinIcon(300,26,15);ntxt(String(run.coins),322,27,28,'#ffd27a','left');ntxt('Особых шаров: '+(run.stock.heavy+run.stock.fire+run.stock.ghost),WR+44,27,16,'#e6e1f5','right');relicRow()}
+function hud(){hpBar(156,16,heroHp,HERO_MAX,'#7ee08a');ux9('coin',280,6,134,40,20,13);coinIcon(300,26,15);ntxt(String(run.coins),322,27,28,'#ffd27a','left');relicRow()}
 function drawMap(){const A=ACTS[run.act],sc=mapScroll,h=run.map.worldH;
   if(MAPBG.complete&&MAPBG.naturalWidth){if(!run.bgc||mapBgI!==cimg(MAPBG,CAVE.map))buildMapBG();ctx.drawImage(run.bgc,0,-sc);ctx.fillStyle=A.tint;ctx.fillRect(0,-OY,W,VH)}else sceneBG();
   fxScene('map');const reach=reachable();ctx.save();ctx.translate(0,-sc);
