@@ -382,12 +382,12 @@ const curDmg=()=>cur.dmg+((run&&run.up[curK])||0)+(run&&run.bag==='b_heavy'&&cur
 let hand=[],sel=0,cur=BT.plain,ghostLeft=0;
 /* кнопки шаров и «Атака»: на высоком экране уходят на чёрную полосу под доской */
 function bY(){return OY>=70?H+Math.min(OY,150)/2:960}
-let pick=false;
+let pick=false,iceOn=false,iceT0=0,iceOffT=0;
 const SELB=()=>({x:8,y:bY()-48,w:106,h:78});
 let pickAt=0;
 const others=()=>hand.map((k,i)=>i).filter(i=>i!==sel);
 const CARD=(i)=>{const j=others().indexOf(i),e=Math.min(1,(Date.now()-pickAt)/180),q=1-(1-e)*(1-e);return{x:8,y:bY()-48-(j+1)*84*q,w:106,h:78}};
-function dealHand(){pick=false;hand=['plain'];if(run&&run.mad>=3){run.mad=0;hst.blind=1;banner={s:'Безумие: этот бросок без прицела',t:0}}if(run)for(const k of SPALL)if(run.stock[k]>0)hand.push(k);sel=0;if(hst.frz){hst.frz=0;if(hand.length>1){hand=['plain'];banner={s:'Особые шары примёрзли на этот ход',t:0}}}}
+function dealHand(){pick=false;iceOn=false;iceOffT=0;hand=['plain'];if(run&&run.mad>=3){run.mad=0;hst.blind=1;banner={s:'Безумие: этот бросок без прицела',t:0}}if(run)for(const k of SPALL)if(run.stock[k]>0)hand.push(k);sel=0;if(hst.frz){hst.frz=0;if(hand.length>1){hand=['plain'];iceOn=true;iceT0=Date.now();banner={s:'Особые шары примёрзли на этот ход',t:0}}}}
 function ballColor(k){return k==='heavy'?['#6b7280','#2b2f3a']:k==='ghost'?['#e6fbff','#7fd3ff']:k==='fire'?['#fff6c8','#ff7a2a']:['#ffffff','#b9c2d8']}
 let HERO_MAX=100;
 const F='"Press Start 2P",monospace';
@@ -423,15 +423,40 @@ let pegs,ball,state,t,shot,heroHp,foeHp,intent,turn,aim,aiming,stuck,fly,texts=[
 const BTN={x:170,y:560,w:260,h:76};
 const ATK={x:128,get y(){return bY()-28},w:464,h:56};let btnDown=0;
 function startBall(){cur=BT[hand[sel]];curK=hand[sel];ghostLeft=cur===BT.ghost?10:0;pearlN=0}
-function fireNow(){if(state!=='aim')return;pick=false;startBall();aiming=false;btnDown=0.15;ball={k:hand[sel],x:LX,y:LY,vx:aim.x*SPEED,vy:aim.y*SPEED};state='fly';stuck=0;fly=0;shot=0;crits=0;firstShot=false;launchInit()}
+function fireNow(){if(state!=='aim')return;pick=false;if(iceOn){iceOn=false;iceOffT=Date.now()}startBall();aiming=false;btnDown=0.15;ball={k:hand[sel],x:LX,y:LY,vx:aim.x*SPEED,vy:aim.y*SPEED};state='fly';stuck=0;fly=0;shot=0;crits=0;firstShot=false;launchInit()}
 function launchInit(){abTip=null;hst.blind=0;if(hero.anim==='scratch'||hero.anim==='yawn')setAnim('idle');sfx.launch();if(hand[sel]!=='plain'&&run.stock[hand[sel]]>0){if(freeLeft>0){freeLeft--;banner={s:'Шар не потрачен: он остался в запасе',t:0}}else run.stock[hand[sel]]--}popped=0;bombCnt=0;tarDone=false;fuses=[];extraBalls=0;if(has('breakfast')&&!usedBreakfast){usedBreakfast=true;extraBalls=1}lastShot={x:aim.x,y:aim.y,k:hand[sel]}}
 function relaunch(){for(const p of pegs)if(p.hit){burst(p.x,p.y,'#ff9a4d',4);pops.push({x:p.x,y:p.y,t:0})}
   clearHit();clearObs();cur=BT[lastShot.k];curK=lastShot.k;ghostLeft=cur===BT.ghost?10:0;pearlN=0;
   ball={k:lastShot.k,x:LX,y:LY,vx:lastShot.x*SPEED,vy:lastShot.y*SPEED};stuck=0;fly=0;banner={s:'Второй завтрак!',t:0}}
 function drawCard(c,k,S){if(!ux9(S?'cardS':'card',c.x-(S?3:0),c.y-(S?3:0),c.w+(S?6:0),c.h+(S?6:0),S?30:26,22)){rr(c.x,c.y,c.w,c.h,12);ctx.fillStyle=S?'#3b3f86':'#1a1c3d';ctx.fill();ctx.strokeStyle=S?'#ffd27a':'#4a4d86';ctx.lineWidth=S?3:2;ctx.stroke()}
     drawBall(c.x+c.w/2,c.y+40,k,k==='fire'?0.62:0.52);fitTxt(BT[k].n,c.x+c.w/2,c.y+66,11,c.w-4,S?'#fff':'#c9c3e6',true);if(k!=='plain')txt('×'+run.stock[k],c.x+c.w/2,c.y+13,20,'#ffd27a',null,true)}
+/* Лёд на кнопке шара при заморозке: пиксели 3x3, форма детерминированная, готовый слой кешируется */
+const ICE={px:3,gw:35,gh:26,cells:null,cache:null,spark:null};
+function iceBuild(){const gw=ICE.gw,gh=ICE.gh,P=ICE.px;let sd=20260;const R=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296};
+  const m=new Map(),put=(x,y,c,r,ic)=>{if(x<0||y<0||x>=gw||y>=gh)return;const k=y*gw+x,o=m.get(k);if(o&&o.r<=r&&!ic)return;m.set(k,{x,y,c,r,ic:!!ic})};
+  for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const d=Math.min(x,gw-1-x,y,gh-1-y),dx=Math.min(x,gw-1-x),dy=Math.min(y,gh-1-y),cor=Math.max(0,5-Math.hypot(dx,dy)),dep=(dy===y?4:2.2)+cor;
+    if(d<dep&&R()<(1-d/dep)*0.95+0.05){const t=R();put(x,y,t<0.45?'#f2fbff':t<0.8?'#c4e8ff':'#8fd0f5',R()*0.8)}
+    else if(d<dep+1.2&&R()<0.22)put(x,y,'#8fd0f5',0.4+R()*0.5)}
+  for(let x=2;x<gw-2;x+=2+Math.floor(R()*3)){const len=3+Math.floor(R()*(x%5===0?7:4)),w0=len>5?2:1;
+    for(let j=0;j<len;j++){const half=Math.max(0,Math.round(w0*(1-j/len)));for(let q=-half;q<=half;q++)put(x+q,3+j,q<0||j===len-1?'#8fd0f5':q===0&&j<len-1?'#f2fbff':'#c4e8ff',0.25+0.6*(j/len)+R()*0.15,true)}}
+  ICE.cells=[...m.values()];
+  ICE.spark=[];for(let i=0;i<5;i++)ICE.spark.push({x:3+Math.floor(R()*(gw-6)),y:2+Math.floor(R()*(gh-5)),p:R()*3000});
+  const cv=document.createElement('canvas');cv.width=gw*P;cv.height=gh*P;const q=cv.getContext('2d');q.imageSmoothingEnabled=false;
+  q.fillStyle='rgba(150,215,255,0.16)';q.fillRect(0,0,cv.width,cv.height);
+  for(const c of ICE.cells){q.fillStyle=c.c;q.fillRect(c.x*P,c.y*P,P,P)}
+  q.fillStyle='rgba(255,255,255,0.22)';for(let i=0;i<9;i++)q.fillRect((12+i*2)*P,(4+Math.floor(i*1.6)+0)*P,2*P,P);
+  ICE.cache=cv}
+function iceDraw(c){const now=Date.now();let k=1;
+  if(iceOn)k=Math.min(1,(now-iceT0)/350);else if(iceOffT){k=1-(now-iceOffT)/500;if(k<=0)return}else return;
+  if(!ICE.cells)iceBuild();const P=ICE.px,x0=c.x+Math.round((c.w-ICE.gw*P)/2),y0=c.y;
+  ctx.save();ctx.imageSmoothingEnabled=false;
+  if(k>=1)ctx.drawImage(ICE.cache,x0,y0);
+  else{ctx.fillStyle='rgba(150,215,255,'+(0.16*k).toFixed(3)+')';ctx.fillRect(x0,y0,ICE.gw*P,ICE.gh*P);const melt=!iceOn;
+    for(const e of ICE.cells){if(e.r>k)continue;const dy=melt&&e.ic?Math.round((1-k)*e.r*5)*P:0;ctx.fillStyle=e.c;ctx.fillRect(x0+e.x*P,y0+e.y*P+dy,P,P)}}
+  if(iceOn&&k>=1)for(const s of ICE.spark){const ph=((now+s.p)%2600)/2600;if(ph>0.16)continue;const a=ph<0.08?ph/0.08:(0.16-ph)/0.08,L=a>0.6?2:1;ctx.fillStyle='#fff';const X=x0+s.x*P,Y=y0+s.y*P;ctx.fillRect(X,Y,P,P);ctx.fillRect(X-L*P,Y,L*P,P);ctx.fillRect(X+P,Y,L*P,P);ctx.fillRect(X,Y-L*P,P,L*P);ctx.fillRect(X,Y+P,P,L*P)}
+  ctx.restore()}
 function drawCards(){const on=state==='aim';if(!on)pick=false;ctx.globalAlpha=on?1:0.4;
-  {const c=SELB();drawCard(c,hand[sel],true);if(hand.length>1)txt(pick?'▼':'▲',c.x+c.w-14,c.y+13,14,'#ffd27a',null,true)}
+  {const c=SELB();drawCard(c,hand[sel],true);iceDraw(c);if(hand.length>1)txt(pick?'▼':'▲',c.x+c.w-14,c.y+13,14,'#ffd27a',null,true)}
   if(pick){ctx.globalAlpha=1;for(const i of others())drawCard(CARD(i),hand[i],false)}
   ctx.globalAlpha=1;
   if(on){const u=(run&&run.up[hand[sel]])||0;txt(BT[hand[sel]].d+(u?'  (+'+u+' за штырь)':''),W/2,TOP+58,16,'#c9c3e6')}}
@@ -641,7 +666,7 @@ function drawNewPeg(p){if(p.k==='stal'||p.k==='whirl'){drawActPeg(p);return}cons
   ctx.restore()}
 function reflect(f,d){if(has('quills')&&quillLeft>0&&!f.dead){quillLeft--;const r=Math.round((d===undefined?f.intent:d)*0.5);damageFoe(f,r,false);pop(f.x,150,'отражено','#ffd27a',22)}}
 
-function startBattle(enc){foeHold=null;markSeen(enc.defs);hst={burn:0,poison:0,weak:0,frz:0};tideY=1e9;abTip=null;const defs=enc.defs.map(k=>ENEMIES[k]);encInfo={bossName:(defs.find(d=>d.boss)||{}).name,boss:defs.some(d=>d.boss),elite:defs.some(d=>d.elite),name:defs.length===1?defs[0].name:'Враги'};
+function startBattle(enc){foeHold=null;markSeen(enc.defs);hst={burn:0,poison:0,weak:0,frz:0};iceOn=false;iceOffT=0;tideY=1e9;abTip=null;const defs=enc.defs.map(k=>ENEMIES[k]);encInfo={bossName:(defs.find(d=>d.boss)||{}).name,boss:defs.some(d=>d.boss),elite:defs.some(d=>d.elite),name:defs.length===1?defs[0].name:'Враги'};
   const xs=foeXs(defs.length);foes=defs.map((d,i)=>{const hp=Math.round(d.hp*hpK(run.act,enc.p||0)*GHP[defs.length-1]*stepHp(d)*(has('crown')?1.12:1));return{key:enc.defs[i],m:hp/d.hp,tn:0,def:d,hp,max:hp,sz:d.vary?0.88+Math.random()*0.26:1,dk:dmK(run.act,enc.p||0),intent:0,anim:'idle',t:i*0.4,hurt:0,x:xs[i],dead:false,fade:0}});
   run.carry=0;carryMsg=0;
   tgt=0;ei=0;hitDone=false;battleKind=bossKind(defs);{const B=makeBoard();pegs=B.pegs;obs=B.obs;bolts=[];falls=[]}if(run.curse>0){run.curse--;run.hintCurse=1}shot=0;crits=0;booms=[];fuses=[];quillLeft=3;usedBreakfast=false;if(has('ember'))run.stock.fire++;freeLeft=(has('pocket')?1:0)+(famN('ball')>=3?1:0);angryOn=false;hatchHeal=0;extraBalls=0;popped=0;dealHand();turn=1;state='aim';t=0;ball=null;aiming=false;hero={anim:'idle',t:0};fired=false;aim={x:0,y:1};aimA=0;texts=[];parts=[];pops=[];proj=null;
