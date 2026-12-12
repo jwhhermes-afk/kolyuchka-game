@@ -1555,9 +1555,9 @@ function drawBookDet(){pageBG();const P=page,[k,c]=BOOK[P.i],d=ENEMIES[k],A=ABIL
   foeArt(k,pose.a,pose.fr,W/2+30+pose.dx*(d.dash===undefined?1:Math.min(1,d.dash*2.5)),DST.y+DST.h-52,S);
   if(c==='boss'){crown(W/2,DST.y+34,16)}
   ctx.restore();rr(DST.x,DST.y,DST.w,DST.h,20);ctx.strokeStyle=C_.c;ctx.lineWidth=3;ctx.stroke();
-  for(const[b,ch]of[[DL,'‹'],[DR,'›']]){rr(b.x+6,b.y,b.w-12,b.h,14);ctx.fillStyle='rgba(10,10,30,.55)';ctx.fill();txt(ch,b.x+b.w/2,b.y+b.h/2-4,60,'#ffd27a',null,true)}
+  if(!P.fb)for(const[b,ch]of[[DL,'‹'],[DR,'›']]){rr(b.x+6,b.y,b.w-12,b.h,14);ctx.fillStyle='rgba(10,10,30,.55)';ctx.fill();txt(ch,b.x+b.w/2,b.y+b.h/2-4,60,'#ffd27a',null,true)}
   rr(DBK.x,DBK.y,DBK.w,DBK.h,16);ctx.fillStyle='#2b2f66';ctx.fill();ctx.strokeStyle='#8a86d8';ctx.lineWidth=2;ctx.stroke();txt(P.fb?'‹ Назад':'‹ Список',DBK.x+DBK.w/2,DBK.y+DBK.h/2+1,22,'#fff3d6',null,true);
-  txt((BOOK.filter((q,j)=>seenK(q[0])&&j<=P.i).length)+' / '+BOOK.filter(q=>seenK(q[0])).length,W-24,40,20,'#a9a6d6','right');
+  if(!P.fb)txt((BOOK.filter((q,j)=>seenK(q[0])&&j<=P.i).length)+' / '+BOOK.filter(q=>seenK(q[0])).length,W-24,40,20,'#a9a6d6','right');
   shadowTxt(d.name,W/2,506,38,'#ffd27a');
   txt(C_.n+'  ·  '+C_.k,W/2,546,19,C_.c,null,true);
   txt('Здоровье '+d.hp+'   ·   Удар '+d.dmg[0]+'–'+d.dmg[1],W/2,576,18,'#a9a6d6');
@@ -1565,7 +1565,7 @@ function drawBookDet(){pageBG();const P=page,[k,c]=BOOK[P.i],d=ENEMIES[k],A=ABIL
     rr(40,y,520,h,14);ctx.fillStyle='#221a40';ctx.fill();ctx.strokeStyle='#b48cff';ctx.lineWidth=2;ctx.stroke();
     txt('Умение: '+A.n,W/2,y+26,21,'#e0ccff',null,true);pwrap(A.d,W/2,y+54,480,18,'#e6e1f5',24);y+=h+22}
   pwrap(BDESC[k]||'',W/2,y+14,510,21,'#f4ecff',29);
-  txt('Ткни по монстру, чтобы стукнуть. Листай стрелками',W/2,964,16,'#7d7aa0')}
+  txt(P.fb?'Ткни по монстру, чтобы стукнуть':'Ткни по монстру, чтобы стукнуть. Листай стрелками',W/2,964,16,'#7d7aa0')}
 const UROW=i=>({x:30,y:206+i*66,w:540,h:62});
 function drawUnl(){const P=page,UT=198,UB=862,uh=UNL.length*66+4;P.mx=Math.max(0,uh-(UB-UT));P.sc=Math.max(0,Math.min(P.mx,P.sc));pageBG();shadowTxt('Открытия',W/2,52,40,'#ffd27a');
   seedIcon(160,100,13);txt('Семечек в копилке: '+META.seeds,W/2+16,101,22,'#e8d29a');
@@ -1616,12 +1616,12 @@ function drawPage(){if(!page)return;if(page.k==='book')drawBook();else if(page.k
 function bookGo(d){const P=page;let n=0;do{P.i=(P.i+d+BOOK.length)%BOOK.length;n++}while(!seenK(BOOK[P.i][0])&&n<BOOK.length);P.t0=performance.now()/1000;P.poke=0;sfx.click()}
 function pageDown(p){const P=page;P.drag={x:p.x,y:p.y,sc:P.sc,moved:0};
   if(P.k==='det'){if(inBox(p,DBK)){if(P.fb)page=null;else page={k:'book',tab:'mon',i:0,t:0,sc:P.back||0,drag:null,poke:0};sfx.click();return}
-    if(inBox(p,DL)){bookGo(-1);P.drag=null;return}if(inBox(p,DR)){bookGo(1);P.drag=null;return}return}
+    if(!P.fb){if(inBox(p,DL)){bookGo(-1);P.drag=null;return}if(inBox(p,DR)){bookGo(1);P.drag=null;return}}return}
   if(P.k==='book')for(let i=0;i<2;i++)if(inBox(p,TABB(i))){const tb=i?'art':'mon';if(P.tab!==tb){P.tab=tb;P.sc=0;sfx.click()}P.drag=null;return}
   if(inBox(p,PBACK)){page=null;sfx.click();P.drag=null;return}}
 function pageMove(p){const P=page;if(!P||!P.drag)return;const dd=P.drag;dd.moved=Math.max(dd.moved,Math.abs(p.y-dd.y),Math.abs(p.x-dd.x));if((P.k==='help'||P.k==='book'||P.k==='unl')&&dd.moved>8){const n=performance.now(),ns=dd.sc-(p.y-dd.y);if(dd.lt){const dtm=Math.max(1,n-dd.lt);dd.v=0.6*(dd.v||0)+0.4*(ns-P.sc)/dtm*1000}dd.lt=n;P.sc=ns;P.vel=0}}
 function pageUp(p){const P=page;if(!P||!P.drag)return;const dd=P.drag;P.drag=null;if(dd.moved>8&&dd.v&&performance.now()-dd.lt<90)P.vel=Math.max(-3500,Math.min(3500,dd.v));
-  if(P.k==='det'){const dx=p.x-dd.x;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(p.y-dd.y)){bookGo(dx<0?1:-1);return}
+  if(P.k==='det'){const dx=p.x-dd.x;if(!P.fb&&Math.abs(dx)>70&&Math.abs(dx)>Math.abs(p.y-dd.y)){bookGo(dx<0?1:-1);return}
     if(dd.moved<12&&inBox(p,DST)){P.poke=0.5;sfx.hit(8)}return}
   if(P.k==='book'&&P.tab!=='art'&&dd.moved<12){const i=bookCardAt(p);if(i>=0){if(!seenK(BOOK[i][0])){sfx.click();return}page={k:'det',i,t:0,t0:performance.now()/1000,sc:0,back:P.sc,drag:null,poke:0};sfx.click();return}}}
 function pageTick(dt){if(!page)return;if(page.poke>0)page.poke=Math.max(0,page.poke-dt);
