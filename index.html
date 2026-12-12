@@ -1660,7 +1660,7 @@ function setAim(p){if(!aimStart)return;aimA=Math.max(-1.7,Math.min(1.7,aimStart.
 cv.addEventListener('pointerdown',e=>{e.preventDefault();sfx.unlock();const p=toGame(e);
   if(menu){menuDown(p);try{cv.setPointerCapture(e.pointerId)}catch(_){}return}
   if(page){pageDown(p);try{cv.setPointerCapture(e.pointerId)}catch(_){}return}
-  if((p.x-MUTE.x)**2+(p.y-MUTE.y)**2<=30*30){sfx.click();openMenu();return}
+  if(scene!=='intro'&&(p.x-MUTE.x)**2+(p.y-MUTE.y)**2<=30*30){sfx.click();openMenu();return}
   if(scene==='act'){actTap();return}
   if(scene==='intro'){themePlay();if(INTRO[intro.i].title)titleTap(p);else{intro.hold={x:p.x,y:p.y,t:0};try{cv.setPointerCapture(e.pointerId)}catch(_){}}return}
   if(scene==='map'&&!hitRelic(p)){mapDrag={y:p.y,x:p.x,s:mapScroll,moved:0};try{cv.setPointerCapture(e.pointerId)}catch(_){}return}
@@ -1910,7 +1910,7 @@ function dimEdge(top,a0,a1){const g=top?ctx.createLinearGradient(0,0,0,-OY):ctx.
 function drawMarginsPre(){if(OY<1||scene==='intro')return;ctx.fillStyle='#000';ctx.fillRect(0,-OY,W,OY);ctx.fillRect(0,H,W,OY)}
 function drawGame(){ctx.setTransform(scale*dpr,0,0,scale*dpr,0,Math.round(OY*scale*dpr));ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';drawMarginsPre();
   if(page){drawPage();drawMenu();return}
-  if(scene!=='battle'){drawScene();drawRelicInfo();drawMute();drawMenu();return}
+  if(scene!=='battle'){drawScene();drawRelicInfo();if(scene!=='intro')drawMute();drawMenu();return}
   if(BG.complete&&BG.naturalWidth)ctx.drawImage(cimg(BG,CAVE.bg),0,0,W,TOP);else drawSky();
   fxScene('battle');
   drawHeroSprite();drawFoes();hpBar(135,54,heroHp,HERO_MAX,'#7ee08a');drawHeroStatus();drawFoeUI();relicRow();drawBoard();for(const q of pops){const k=q.t/0.35;ctx.globalAlpha=1-k;if(itemsOk())item(7,q.x,q.y,0.5+0.55*k);ctx.globalAlpha=1}drawProj();
