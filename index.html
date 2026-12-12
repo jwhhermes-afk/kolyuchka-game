@@ -108,7 +108,18 @@ const sfx=(()=>{let ac=null,master=null,nb=null,last={};
   const P=[0,2,4,7,9];
   let amb=null;
   function ambStop(q){if(!amb)return;const a=ac,g=amb.g,t=a.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0.0001,t+(q||0.5));const n=amb.n;setTimeout(()=>{n.forEach(x=>{try{x.stop()}catch(e){}})},(q||0.5)*1000+80);amb=null}
+  function deepAmb(a,t,dur,g,n){
+    const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(150,t);lp.frequency.linearRampToValueAtTime(360,t+dur*0.55);lp.frequency.linearRampToValueAtTime(130,t+dur);lp.connect(g);
+    const go=(o,x)=>{o.start(t);o.stop(t+dur+0.2);n.push(o);return x};
+    [[27.5,0.36,0.02],[36.7,0.32,0.03],[55,0.18,0.05],[43.7,0.16,0.04]].forEach(([f,v,lf])=>{const o=a.createOscillator(),og=a.createGain(),l=a.createOscillator(),lg=a.createGain();o.type='triangle';o.frequency.value=f;l.frequency.value=lf;lg.gain.value=f*0.03;l.connect(lg);lg.connect(o.frequency);og.gain.value=v*0.55;o.connect(og);og.connect(lp);go(o);go(l)});
+    if(!nb){nb=a.createBuffer(1,a.sampleRate,a.sampleRate);const c=nb.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1}
+    const ns=a.createBufferSource(),bp=a.createBiquadFilter(),ng=a.createGain(),nl=a.createOscillator(),nlg=a.createGain();ns.buffer=nb;ns.loop=true;bp.type='lowpass';bp.frequency.value=260;bp.Q.value=0.3;ng.gain.value=0.09;nl.frequency.value=0.13;nlg.gain.value=0.09;nl.connect(nlg);nlg.connect(ng.gain);ns.connect(bp);bp.connect(ng);ng.connect(g);go(ns);go(nl);
+    {const d=t+1.1,o=a.createOscillator(),og=a.createGain(),v=a.createOscillator(),vg=a.createGain();o.type='sawtooth';o.frequency.setValueAtTime(92,d);o.frequency.linearRampToValueAtTime(118,d+0.9);o.frequency.exponentialRampToValueAtTime(58,d+2.8);v.frequency.value=4.5;vg.gain.value=3;v.connect(vg);vg.connect(o.frequency);og.gain.setValueAtTime(0.0001,t);og.gain.setValueAtTime(0.0001,d);og.gain.linearRampToValueAtTime(0.26,d+0.6);og.gain.exponentialRampToValueAtTime(0.0001,d+3);const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=420;o.connect(og);og.connect(f);f.connect(g);go(o);go(v)}
+    {const bl=2.7+Math.random()*0.3;[[164.8,0.07,2.4],[392,0.03,1.7],[523,0.016,1.1]].forEach(([f,v,d])=>tone(f,d,'sine',v,null,bl))}
+    for(let k=0;k<7;k++){const d=0.6+Math.random()*(dur-1.6);tone(320+Math.random()*260,0.07,'sine',0.04,700+Math.random()*500,d)}
+    [2.2,4.6].forEach(d=>tone(1250,0.06,'sine',0.025,620,d+Math.random()*0.4))}
   function ambStart(dur,kind){ambStop(0.1);if(!SET.snd||SET.vol<=0)return;const a=A();if(!a)return;const t=a.currentTime,g=a.createGain(),n=[];g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.9,t+2.2);g.gain.setValueAtTime(0.9,t+dur-2.2);g.gain.linearRampToValueAtTime(0.0001,t+dur);g.connect(master);
+    if(kind===2){deepAmb(a,t,dur,g,n);amb={g,n};return}
     const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(220,t);lp.frequency.linearRampToValueAtTime(520,t+dur*0.5);lp.frequency.linearRampToValueAtTime(180,t+dur);lp.connect(g);
     (kind===0?[[49,0.30,0.05],[73.4,0.18,0.04],[58.3,0.16,0.07],[36.7,0.34,0.03]]:[[55,0.30,0.07],[82.4,0.20,0.05],[110.7,0.13,0.11],[41.2,0.34,0.04]]).forEach(([f,v,lf],i)=>{const o=a.createOscillator(),og=a.createGain(),l=a.createOscillator(),lg=a.createGain();o.type=i%2?'sawtooth':'triangle';o.frequency.value=f;l.frequency.value=lf;lg.gain.value=f*0.02;l.connect(lg);lg.connect(o.frequency);og.gain.value=v*0.5;o.connect(og);og.connect(lp);o.start(t);l.start(t);o.stop(t+dur+0.2);l.stop(t+dur+0.2);n.push(o,l)});
     if(!nb){nb=a.createBuffer(1,a.sampleRate,a.sampleRate);const c=nb.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1}
