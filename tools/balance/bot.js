@@ -21,6 +21,26 @@ function pickAngle(idx) {
   }
   return best;
 }
+// AIM=2: умный бот. Углы равномерно по сектору (K штук), пробует каждый шар в руке,
+// особый шар берёт на элите, боссе, при малом здоровье или если он бьёт на 30% сильнее обычного.
+function smartShot(hand, big) {
+  const kinds = []; hand.forEach((k, j) => { if (!kinds.some(x => x[0] === k)) kinds.push([k, j]); });
+  const res = {};
+  for (const [k, j] of kinds) {
+    let best = null, bv = -1;
+    for (let i = 0; i < Math.max(2, K); i++) {
+      const a = -1.45 + (i + Math.random()) / Math.max(2, K) * 2.9, ax = Math.sin(a), ay = Math.cos(a);
+      const s = D('__snap()'); const v = D(`__fly(${ax},${ay},${j})`); D('__rest')(s);
+      if (v > bv) { bv = v; best = [j, ax, ay]; }
+    }
+    res[k] = [bv, best];
+  }
+  const pl = res.plain ? res.plain[0] : 0;
+  let pick = res.plain ? res.plain[1] : null, pv = res.plain ? pl : -1;
+  for (const k in res) { if (k === 'plain') continue; const [v, b] = res[k];
+    if ((big || v > pl * 1.3 || !res.plain) && v > pv) { pv = v; pick = b; } }
+  return pick;
+}
 function battle(stats, kind) {
   let turns = 0, shots = [], fl = 0;
   while (true) {
@@ -33,7 +53,9 @@ function battle(stats, kind) {
     const hand = D('hand.slice()'); let idx = 0;
     const big = kind === 'boss' || kind === 'elite', low = D('heroHp/HERO_MAX') < 0.35;
     if ((big || low) && hand.length > 1) { const pr = ['ghost', 'pearl', 'fire', 'drill', 'heavy']; for (const k of pr) { const j = hand.indexOf(k); if (j >= 0) { idx = j; break } } }
-    const [ax, ay] = pickAngle(idx);
+    let ax, ay;
+    if (process.env.AIM === '2') { [idx, ax, ay] = smartShot(hand, big || low); }
+    else [ax, ay] = pickAngle(idx);
     const v = D(`__fly(${ax},${ay},${idx})`); shots.push(v); if (D('fly') > 15) fl++;
     D('__fwd()');
   }

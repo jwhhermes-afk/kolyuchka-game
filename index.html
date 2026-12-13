@@ -67,7 +67,7 @@ const BKEYS=['plain','heavy','fire','ghost','drill','pearl'];
 const SPALL=['heavy','fire','ghost','drill','pearl'],ACTBALL=[null,'drill','pearl'],ACTPEG=[null,'stal','whirl'],spPool=()=>run&&ACTBALL[run.act]?SPK.concat([ACTBALL[run.act]]):SPK;
 const RELICS={
  toothpick:{n:'Зубочистка Колючки',d:'Крит-штыри дают +100% вместо +50%'},
- lint:{n:'Карманный пух',d:'+2 урона в каждом броске за каждые 10 монет в кошельке'},
+ lint:{n:'Карманный пух',d:'+2 урона в каждом броске за каждые 10 монет в кошельке (не больше +30)'},
  compost:{n:'Компостная куча',d:'Каждые 15 лопнувших штырей за бросок лечат 2 здоровья'},
  breakfast:{n:'Второй завтрак',d:'В каждом бою первый бросок идёт два раза подряд'},
  mitt:{n:'Огнеупорная рукавица',d:'Огненный шар поджигает ещё 3 штыря рядом'},
@@ -91,7 +91,7 @@ const RELICS={
  ember:{n:'Тёплый уголёк',d:'В начале каждого боя +1 огненный шар в запас'},
  loupe:{n:'Лупа ювелира',d:'На каждой доске появляется лишний крит-штырь'},
  furr:{n:'Статичный мех',d:'Каждые 8 лопнувших штырей за бросок бьют током врага на +4'},
- mole:{n:'Договор с кротом',d:'Сразу +80 монет, но черепов на досках больше',curse:1},
+ mole:{n:'Договор с кротом',d:'Сразу +100 монет, но черепов на досках больше',curse:1},
  smolder:{n:'Тлеющие иглы',d:'Горящие штыри бьют на +2 сильнее'},
  ground:{n:'Заземление',d:'Когда Колючку бьют, молния бьёт обидчика на +8'},
  whistle:{n:'Птичий свисток',d:'Вылупившийся птенец поджигает 2 штыря рядом'},
@@ -99,7 +99,7 @@ const RELICS={
  penny:{n:'Счастливый грош',d:'Собранная монетка с шансом 50% делает ближайший штырь критом'},
  rod:{n:'Громоотвод',d:'Молния всегда находит бомбу и взрывает её, даже далёкую'},
  crown:{n:'Кривая корона',d:'Каждый бросок на 25% сильнее. Но враги крепче на 12%',curse:1},
- candle:{n:'Чёрная свеча',d:'Горящие штыри бьют вдвое сильнее. Но каждый бросок стоит 1 здоровье (не ниже 1)',curse:1},
+ candle:{n:'Чёрная свеча',d:'Первый задетый штырь в броске загорается, горящие штыри бьют вдвое сильнее. Но каждый бросок стоит 1 здоровье (не ниже 1)',curse:1},
  detfuse:{n:'Запальный шнур',d:'Взрыв бомбы шире на треть, а каждый крит-штырь в нём считается дважды'},
  pocket:{n:'Запасной карман',d:'Раз в бой особый шар не тратится из запаса'},
  scales:{n:'Весы торговца',d:'Реликвии в магазине дешевле на 20%, а после покупки там появляется ещё одна'}};
@@ -107,7 +107,7 @@ const RELICS={
 const FAM={fire:{n:'Огонь',c:'#ff8a3a'},zap:{n:'Молнии',c:'#ffe45c'},egg:{n:'Птенцы',c:'#f4ecd0'},bomb:{n:'Взрывы',c:'#ff6a4d'},crit:{n:'Криты',c:'#ffd24a'},coin:{n:'Монеты',c:'#e0a21a'},shield:{n:'Колючки',c:'#7ee08a'},ball:{n:'Шары',c:'#7fd3ff'},risk:{n:'Риск',c:'#ff5c7a'}};
 const RTAG={toothpick:['crit'],lint:['coin'],compost:['shield'],breakfast:['ball'],mitt:['fire'],fuse:['bomb'],quills:['shield'],fertilizer:['ball'],glass:['risk'],compass:['risk'],nest:['egg'],shell:['egg'],wire:['zap'],storm:['zap'],piggy:['coin'],powder:['bomb'],amulet:['risk'],
  generous:['coin'],angry:['shield'],bedding:['egg','shield'],casing:['bomb'],moss:['shield'],ember:['fire','ball'],loupe:['crit'],furr:['zap'],mole:['risk','coin'],smolder:['fire'],ground:['zap','shield'],whistle:['egg','fire'],tar:['fire','ball'],penny:['coin','crit'],rod:['zap','bomb'],crown:['risk'],candle:['risk','fire'],detfuse:['bomb','crit'],pocket:['ball'],scales:['coin']};
-const FAMB={fire:['Огненный шар поджигает ещё 1 штырь','Горящие штыри бьют на 1 сильнее'],zap:['Молния бьёт на 1 штырь дальше','Молния ещё бьёт врага на +4'],egg:['Птенец бьёт на +5','Яйцо вылупляется с первого удара'],bomb:['Бомба бьёт на +3','Каждая третья бомба за бросок рвётся ещё раз'],crit:['Крит даёт на 10% больше','Первый крит за бросок даёт вдвое больше'],coin:['+10% монет за бой','Монетка бьёт врага на +6'],shield:['+8 к максимуму здоровья','Всё лечение сильнее на 50%'],ball:['Обычный шар: +1 за штырь','Раз в бой особый шар не тратится'],risk:['Череп штрафует на 5% меньше','Череп штрафует на 10% меньше']};
+const FAMB={fire:['Огненный шар поджигает ещё 1 штырь, обычный поджигает первый задетый','Горящие штыри бьют на 1 сильнее'],zap:['Молния бьёт на 1 штырь дальше','Молния ещё бьёт врага на +4'],egg:['Птенец бьёт на +5','Яйцо вылупляется с первого удара'],bomb:['Бомба бьёт на +3','Каждая третья бомба за бросок рвётся ещё раз, бомбы бьют ещё на +3, на доске на 1 бомбу больше'],crit:['Крит даёт на 10% больше','Первый крит за бросок даёт вдвое больше'],coin:['+10% монет за бой','Монетка бьёт врага на +6'],shield:['+8 к максимуму здоровья','Всё лечение сильнее на 50%'],ball:['Обычный шар: +1 за штырь','Раз в бой особый шар не тратится'],risk:['Череп штрафует на 5% меньше','Череп штрафует на 10% меньше']};
 const famN=f=>run?run.relics.filter(k=>(RTAG[k]||[]).indexOf(f)>=0).length:0;
 
 /* ================= ЗВУКИ (синтез, без файлов) ================= */
@@ -350,7 +350,7 @@ const BAGS={base:{n:'Походная',d:'Один огненный шар. Бе
  b_greed:{n:'Жадная',d:'+50 монет сразу, но черепов на досках больше'},
  b_heavy:{n:'Тяжёлая',d:'Обычный шар бьёт на 1 сильнее, но прицел вдвое короче'}};
 const BAGK=Object.keys(BAGS);
-const STEPS=[{d:''},{d:'Враги на 10% крепче'},{d:'Привал лечит меньше'},{d:'Черепов на досках больше'},{d:'Боссы на 15% крепче'},{d:'Нет огненного шара на старте'}];
+const STEPS=[{d:''},{d:'Монет за победу на 20% меньше'},{d:'Привал лечит меньше'},{d:'Черепов на досках больше'},{d:'В начале боя падают 2 плиты'},{d:'Нет огненного шара, враги на 10% крепче'}];
 const UNL=[{at:5,t:'relic',k:'nest'},{at:15,t:'bag',k:'b_fire'},{at:28,t:'relic',k:'wire'},{at:42,t:'relic',k:'piggy'},{at:60,t:'bag',k:'b_greed'},
  {at:80,t:'relic',k:'powder'},{at:105,t:'relic',k:'shell'},{at:130,t:'bag',k:'b_heavy'},{at:160,t:'relic',k:'storm'},{at:200,t:'relic',k:'amulet'},
  {at:25,t:'relic',k:'ember'},{at:35,t:'relic',k:'loupe'},{at:50,t:'relic',k:'furr'},{at:70,t:'relic',k:'mole'},{at:90,t:'relic',k:'smolder'},{at:120,t:'relic',k:'ground'},{at:140,t:'relic',k:'whistle'},{at:175,t:'relic',k:'tar'},{at:210,t:'relic',k:'penny'},{at:250,t:'relic',k:'rod'},{at:300,t:'relic',k:'crown'},{at:350,t:'relic',k:'candle'},{at:400,t:'nose'},{at:420,t:'relic',k:'detfuse'},{at:500,t:'relic',k:'pocket'},{at:600,t:'relic',k:'scales'}].sort((a,b)=>a.at-b.at);
@@ -363,9 +363,9 @@ loadMeta();
 const unl=k=>{const u=UNL.find(q=>q.k===k);return!u||META.seeds>=u.at};
 const relPool=()=>RKEYS.filter(k=>run.relics.indexOf(k)<0&&unl(k));
 const ST=n=>!!(run&&(run.step||0)>=n);
-const stepHp=d=>(ST(1)?1.1:1)*(d.boss&&ST(4)?1.15:1);
+const stepHp=d=>ST(5)?1.1:1;
 const restAmt=()=>Math.round(HERO_MAX*(ST(2)?0.25:0.375));
-const skullX=()=>run?(run.curse>0?0.06:0)+(ST(3)?0.03:0)+(run.bag==='b_greed'?0.04:0)+(has('amulet')?0.05:0)+(has('mole')?0.05:0):0;
+const skullX=()=>run?(run.curse>0?0.06:0)+(ST(3)?0.03:0)+(run.bag==='b_greed'?0.04:0)+(has('amulet')?0.05:0)+(has('mole')?0.03:0):0;
 /* статистика забега для экрана итогов */
 const RS=()=>run?(run.st||(run.st={t:0,shots:0,best:0,bestK:'plain',bestF:'',dealt:0,taken:0,by:{},big:0,bigF:'',killer:'',crit:0,pegs:0,kills:0,coins:0,heal:0})):{by:{}};
 const unlName=u=>u.t==='nose'?'способность «Нюх»':u.t==='relic'?'реликвия «'+RELICS[u.k].n+'»':'сумка «'+BAGS[u.k].n+'»';
@@ -378,7 +378,7 @@ function startPrep(){META.bag=prep.bag;META.sel=prep.step;saveMeta();const o=pre
 const has=k=>!!(run&&run.relics.indexOf(k)>=0);
 const CM=()=>(has('toothpick')?1.0:0.5)+(famN('crit')>=2?0.1:0);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-let freeLeft=0,bombCnt=0,tarDone=false,angryOn=false,hatchHeal=0,amuN=0;
+let freeLeft=0,bombCnt=0,tarDone=false,angryOn=false,hatchHeal=0,amuN=0,cndDone=false;
 let curK='plain',fuses=[],popped=0,extraBalls=0,usedBreakfast=false,quillLeft=0,relicInfo=null,lastShot=null,carryMsg=0,rw=null;
 const curDmg=()=>cur.dmg+((run&&run.up[curK])||0)+(run&&run.bag==='b_heavy'&&curK==='plain'?1:0)+(famN('ball')>=2&&curK==='plain'?1:0);
 let hand=[],sel=0,cur=BT.plain,ghostLeft=0;
@@ -426,7 +426,7 @@ const BTN={x:170,y:560,w:260,h:76};
 const ATK={x:128,get y(){return bY()-28},w:464,h:56};let btnDown=0;
 function startBall(){cur=BT[hand[sel]];curK=hand[sel];ghostLeft=cur===BT.ghost?10:0;pearlN=0}
 function fireNow(){if(state!=='aim')return;pick=false;if(iceOn){iceOn=false;iceOffT=Date.now()}startBall();aiming=false;btnDown=0.15;ball={k:hand[sel],x:LX,y:LY,vx:aim.x*SPEED,vy:aim.y*SPEED};state='fly';stuck=0;fly=0;shot=0;crits=0;firstShot=false;launchInit()}
-function launchInit(){abTip=null;hst.blind=0;if(hero.anim==='scratch'||hero.anim==='yawn')setAnim('idle');sfx.launch();if(hand[sel]!=='plain'&&run.stock[hand[sel]]>0){if(freeLeft>0){freeLeft--;banner={s:'Шар не потрачен: он остался в запасе',t:0}}else run.stock[hand[sel]]--}popped=0;bombCnt=0;tarDone=false;amuN=0;fuses=[];extraBalls=0;if(has('breakfast')&&!usedBreakfast){usedBreakfast=true;extraBalls=1}lastShot={x:aim.x,y:aim.y,k:hand[sel]}}
+function launchInit(){abTip=null;hst.blind=0;if(hero.anim==='scratch'||hero.anim==='yawn')setAnim('idle');sfx.launch();if(hand[sel]!=='plain'&&run.stock[hand[sel]]>0){if(freeLeft>0){freeLeft--;banner={s:'Шар не потрачен: он остался в запасе',t:0}}else run.stock[hand[sel]]--}popped=0;bombCnt=0;tarDone=false;amuN=0;cndDone=false;fuses=[];extraBalls=0;if(has('breakfast')&&!usedBreakfast){usedBreakfast=true;extraBalls=1}lastShot={x:aim.x,y:aim.y,k:hand[sel]}}
 function relaunch(){for(const p of pegs)if(p.hit){burst(p.x,p.y,'#ff9a4d',4);pops.push({x:p.x,y:p.y,t:0})}
   clearHit();clearObs();cur=BT[lastShot.k];curK=lastShot.k;ghostLeft=cur===BT.ghost?10:0;pearlN=0;
   ball={k:lastShot.k,x:LX,y:LY,vx:lastShot.x*SPEED,vy:lastShot.y*SPEED};stuck=0;fly=0;banner={s:'Второй завтрак!',t:0}}
@@ -621,7 +621,7 @@ function makePegs(){return makeBoard().pegs}
 /* особые штыри: всегда 2 крита (у босса 3), 1 обновление, 1-2 бомбы; криты переезжают после каждого броска, как в Peglin */
 const NCRIT=()=>(encInfo&&encInfo.boss?3:2)+(has('loupe')?1:0);
 function kindRest(){const k=kindOf();return k==='crit'||k==='bomb'||k==='refresh'?'peg':k}
-function placeFixed(pg){const c=shuffle(pg.filter(q=>q.k==='peg'));let i=0;const put=(k,n)=>{for(let j=0;j<n&&i<c.length;j++)c[i++].k=k};put('crit',NCRIT());put('refresh',1);put('bomb',(Math.random()<0.5?2:1)+(has('powder')?2:0));{const ak=run&&ACTPEG[run.act];if(ak)put(ak,encInfo&&encInfo.boss?2:1)}}
+function placeFixed(pg){const c=shuffle(pg.filter(q=>q.k==='peg'));let i=0;const put=(k,n)=>{for(let j=0;j<n&&i<c.length;j++)c[i++].k=k};put('crit',NCRIT());put('refresh',1);put('bomb',(Math.random()<0.5?2:1)+(has('powder')?2:0)+(famN('bomb')>=3?1:0));{const ak=run&&ACTPEG[run.act];if(ak)put(ak,encInfo&&encInfo.boss?2:1)}}
 function moveCrits(){for(const p of pegs)if(p.k==='crit'&&!p.hit)p.k='peg';for(const p of shuffle(pegs.filter(p=>p.k==='peg'&&!p.hit)).slice(0,NCRIT())){p.k='crit';p.glow=1}}
 function shelfObs(){const o=[];for(let r=0;r<3;r++){const s=r%2?1:-1;o.push({k:'wall',x:300-s*80+(Math.random()*30-15),y:PY0+98+r*135,a:s*0.13,len:150,th:13,glow:0})}if(Math.random()<0.5)o.push({k:'bar',x:300,y:PY1-50,a:(Math.random()<0.5?-1:1)*0.35,len:84,th:11,hit:false,glow:0});return o}
 function portalGo(b,p){const q=p.pair,sp=Math.hypot(b.vx,b.vy)||1,d=PR+BR+4;b.x=Math.max(WL+BR,Math.min(WR-BR,q.x+b.vx/sp*d));b.y=q.y+b.vy/sp*d;b.pcool=0.45;p.glow=q.glow=1;sfx.portal();burst(p.x,p.y,p.pc?'#ffb030':'#3fe0d0',8);burst(q.x,q.y,q.pc?'#ffb030':'#3fe0d0',8);hint('portal')}
@@ -671,7 +671,7 @@ function reflect(f,d){if(has('quills')&&quillLeft>0&&!f.dead){quillLeft--;const 
 function startBattle(enc){foeHold=null;markSeen(enc.defs);hst={burn:0,poison:0,weak:0,frz:0};iceOn=false;iceOffT=0;tideY=1e9;abTip=null;const defs=enc.defs.map(k=>ENEMIES[k]);encInfo={bossName:(defs.find(d=>d.boss)||{}).name,boss:defs.some(d=>d.boss),elite:defs.some(d=>d.elite),name:defs.length===1?defs[0].name:'Враги'};
   const xs=foeXs(defs.length);foes=defs.map((d,i)=>{const hp=Math.round(d.hp*hpK(run.act,enc.p||0)*GHP[defs.length-1]*stepHp(d)*(has('crown')?1.12:1));return{key:enc.defs[i],m:hp/d.hp,tn:0,def:d,hp,max:hp,sz:d.vary?0.88+Math.random()*0.26:1,dk:dmK(run.act,enc.p||0),intent:0,anim:'idle',t:i*0.4,hurt:0,x:xs[i],dead:false,fade:0}});
   run.carry=0;carryMsg=0;
-  tgt=0;ei=0;hitDone=false;battleKind=bossKind(defs);{const B=makeBoard();pegs=B.pegs;obs=B.obs;bolts=[];falls=[]}if(run.curse>0){run.curse--;run.hintCurse=1}shot=0;crits=0;booms=[];fuses=[];quillLeft=3;usedBreakfast=false;if(has('ember'))run.stock.fire++;freeLeft=(has('pocket')?1:0)+(famN('ball')>=3?1:0);angryOn=false;hatchHeal=0;extraBalls=0;popped=0;dealHand();turn=1;state='aim';t=0;ball=null;aiming=false;hero={anim:'idle',t:0};fired=false;aim={x:0,y:1};aimA=0;texts=[];parts=[];pops=[];proj=null;
+  tgt=0;ei=0;hitDone=false;battleKind=bossKind(defs);{const B=makeBoard();pegs=B.pegs;obs=B.obs;bolts=[];falls=[]}if(ST(4))for(let i=0;i<2;i++)abObs('wall');if(run.curse>0){run.curse--;run.hintCurse=1}shot=0;crits=0;booms=[];fuses=[];quillLeft=3;usedBreakfast=false;if(has('ember'))run.stock.fire++;freeLeft=(has('pocket')?1:0)+(famN('ball')>=3?1:0);angryOn=false;hatchHeal=0;extraBalls=0;popped=0;dealHand();turn=1;state='aim';t=0;ball=null;aiming=false;hero={anim:'idle',t:0};fired=false;aim={x:0,y:1};aimA=0;texts=[];parts=[];pops=[];proj=null;
   banner=carryMsg>0?{s:'Удобрение: −'+carryMsg+' здоровья врагу',t:0}:(foes.length>1&&!run.hintT)?{s:'Нажми на врага, чтобы выбрать цель',t:0}:null;if(foes.length>1)run.hintT=1;
   foes.forEach(newIntent);abStart();scene='battle'}
 /* ================= ЗАБЕГ: карта, магазин, отдых ================= */
@@ -1206,7 +1206,7 @@ function enterNode(n){run.cur=n;n.done=true;uiT=0;
   else if(n.type==='rest'){scene='rest';run.madOff=run.mad||0;run.mad=0}
   else if(ROOMS[n.type])openRoom(n.type);
   else startBattle(n.enc)}
-function onWin(){sfx.win();rewardBall=null;let c=0;const k=foes.length>1?0.8:1;for(const f of foes){const d=f.def;if(d.coins)c+=Math.round((d.coins[0]+Math.floor(Math.random()*(d.coins[1]-d.coins[0]+1)))*k)}if(has('generous'))c+=(encInfo.elite||encInfo.boss)?12:5;if(famN('coin')>=2)c+=Math.max(1,Math.round(c*0.1));rewardCoins=c;run.coins+=c;if(has('moss'))heal(4);RS().coins+=c;run.fights++;if(encInfo.boss)run.bs=(run.bs||0)+1;else if(encInfo.elite)run.el=(run.el||0)+1}
+function onWin(){sfx.win();rewardBall=null;let c=0;const k=foes.length>1?0.8:1;for(const f of foes){const d=f.def;if(d.coins)c+=Math.round((d.coins[0]+Math.floor(Math.random()*(d.coins[1]-d.coins[0]+1)))*k)}c=Math.round(c*(ST(1)?0.8:1));if(has('generous'))c+=(encInfo.elite||encInfo.boss)?12:5;if(famN('coin')>=2)c+=Math.max(1,Math.round(c*0.1));rewardCoins=c;run.coins+=c;if(has('moss'))heal(4);RS().coins+=c;run.fights++;if(encInfo.boss)run.bs=(run.bs||0)+1;else if(encInfo.elite)run.el=(run.el||0)+1}
 function nextAct(){run.act++;run.map=makeMap(run.act);run.bgc=null;run.cur=null;mapFocus(true);const h=Math.round(HERO_MAX*0.35);heroHp=Math.min(HERO_MAX,heroHp+h);toast={s:'Акт '+(run.act+1)+'. Привал по пути: +'+h+' здоровья',t:0}}
 function battleEnd(){if(state==='lose'){bankRun(false);if(sumR){scene='sum';uiT=0}else openPrep();return}if(encInfo.boss){if(run.act+1>=ACTS.length){scene='victory';uiT=0;bankRun(true)}else{run.pendAct=true;makeReward(true)}}else makeReward(encInfo.elite)}
 
@@ -1494,7 +1494,7 @@ const heal=n=>{n=Math.round(n*(famN('shield')>=3?1.5:1));const a=Math.max(0,Math
 const hl=n=>{const a=heal(n);return a?'+'+a+' здоровья':'здоровье и так полное'};
 const hurtHero=n=>{const a=Math.max(0,Math.min(n,heroHp-1));heroHp-=a;RS().taken+=a;sfx.hurt();return a};
 function syncFam(){const want=famN('shield')>=2?8:0,d=want-(run.famHp||0);if(d){HERO_MAX+=d;heroHp=Math.max(1,Math.min(HERO_MAX,heroHp+(d>0?d:0)));run.famHp=want}}
-function addRelic(k){run.famMsg=null;const before={};for(const f in FAM)before[f]=famN(f);run.relics.push(k);if(k==='glass'){HERO_MAX=Math.ceil(HERO_MAX*0.75);heroHp=Math.min(heroHp,HERO_MAX)}if(k==='mole'){run.coins+=80;RS().coins+=60}syncFam();sfx.pick();
+function addRelic(k){run.famMsg=null;const before={};for(const f in FAM)before[f]=famN(f);run.relics.push(k);if(k==='glass'){HERO_MAX=Math.ceil(HERO_MAX*0.75);heroHp=Math.min(heroHp,HERO_MAX)}if(k==='mole'){run.coins+=100;RS().coins+=100}syncFam();sfx.pick();
   for(const t of RTAG[k]||[]){const n=famN(t);if(n>=2&&n<=3&&n>before[t]){run.famMsg='Связка «'+FAM[t].n+'» ×'+n+': '+FAMB[t][n-2];break}}}
 function giveRelic(safe){let pool=relPool();if(safe){const p2=pool.filter(k=>!RELICS[k].curse);if(p2.length&&Math.random()<0.85)pool=p2}
   if(!pool.length){run.coins+=40;return'Реликвии кончились: +40 монет'}const k=rnd(pool);addRelic(k);return'Реликвия: «'+RELICS[k].n+'»'+(run.famMsg?'. '+run.famMsg:'')}
@@ -1987,7 +1987,7 @@ function drawPrep(){sceneBG(0);fxScene('plain');const P=prep;if(!P)return;
   if(!ux3('stepP',150,583,300,84,36)){rr(160,585,280,80,16);ctx.fillStyle='#1a1c3d';ctx.fill();ctx.strokeStyle=s?'#ff9a6a':'#4a4d86';ctx.lineWidth=3;ctx.stroke()}if(s)uMedal(s,190,625,60);txt(s?'Ступень '+s:'Обычная',W/2+(s?18:0),626,32,s?'#ffb08a':'#fff',null,true);
   for(const[b,on,ch]of[[STL,s>0,'‹'],[STR,s<META.step,'›']]){if(!uxDraw((ch==='‹'?'sl':'sr')+(on?'':'D'),b.x,b.y,b.w,b.h)){rr(b.x,b.y,b.w,b.h,16);ctx.fillStyle=on?'#3b3f86':'#15162e';ctx.fill();txt(ch,b.x+b.w/2,b.y+b.h/2-3,56,on?'#ffd27a':'#3a3c66',null,true)}}
   if(META.step===0)wrap('Ступени сложности откроются после первой победы',W/2,712,460,19,'#8a86b8',26);
-  else if(s===0)wrap('Открыто ступеней: '+META.step+'. Каждая добавляет врагам силы, а тебе семечек',W/2,712,460,19,'#a9a6d6',26);
+  else if(s===0)wrap('Открыто ступеней: '+META.step+'. Каждая добавляет новую трудность, а тебе семечек',W/2,712,460,19,'#a9a6d6',26);
   else{for(let i=1;i<=s;i++)txt('• '+STEPS[i].d,120,686+(i-1)*28,19,'#e6c9c0','left');txt('Семечек за забег больше на '+s*25+'%',W/2,692+s*28,19,'#7ee08a')}
   btn(GOB,'В путь',true,32)}
 function drawScene(){if(scene==='intro')drawIntro();else if(scene==='act')drawAct();else if(scene==='reward')drawReward();else if(scene==='map')drawMap();else if(scene==='shop')drawShop();else if(scene==='rest')drawRest();else if(scene==='room')drawRoom();else if(scene==='bonus')drawBonus();else if(scene==='sum')drawSum();else if(scene==='prep')drawPrep();else drawVictory()}
@@ -2433,8 +2433,8 @@ function hitPeg(p,depth,dm){dm=dm||curDmg();if(p.hit||p.k==='portal')return;
   else{sfx.peg(popped);shot+=dm;pop(p.x,p.y-16,'+'+dm,'#ffd27a',20)}
   if(cur===BT.fire&&depth===0){sfx.fire();burst(p.x,p.y,'#ff7a2a',8);for(const q of pegs)if(!q.hit&&q.k!=='bomb'&&q.k!=='refresh'&&q.k!=='portal'&&(q.x-p.x)**2+(q.y-p.y)**2<54*54)hitPeg(q,depth+1,fireDm());
     if(has('mitt')||famN('fire')>=2){const o=pegs.filter(q=>!q.hit&&q.k!=='bomb'&&q.k!=='refresh'&&(q.x-p.x)**2+(q.y-p.y)**2<140*140).sort((a,b)=>(a.x-p.x)**2+(a.y-p.y)**2-(b.x-p.x)**2-(b.y-p.y)**2).slice(0,(has('mitt')?3:0)+(famN('fire')>=2?1:0));for(const q of o){burst(q.x,q.y,'#ff7a2a',6);hitPeg(q,depth+1,fireDm())}}}
-  if(has('tar')&&cur===BT.plain&&depth===0&&!tarDone){tarDone=true;igniteNear(p,3,depth)}}
-const fireDm=()=>(1+(has('smolder')?2:0)+(famN('fire')>=3?1:0))*(has('candle')?2:1),bombDmg=()=>BOMB_DMG+(has('casing')?6:0)+(famN('bomb')>=2?3:0),bombR=()=>BOMB_R*(has('detfuse')?1.33:1),skullEase=()=>famN('risk')>=3?0.1:famN('risk')>=2?0.05:0;
+  if(has('tar')&&cur===BT.plain&&depth===0&&!tarDone){tarDone=true;igniteNear(p,3,depth)}if((has('candle')||famN('fire')>=2&&cur===BT.plain)&&depth===0&&!cndDone){cndDone=true;igniteNear(p,1,depth)}}
+const fireDm=()=>(1+(has('smolder')?2:0)+(famN('fire')>=3?1:0))*(has('candle')?2:1),bombDmg=()=>BOMB_DMG+(has('casing')?6:0)+(famN('bomb')>=2?3:0)+(famN('bomb')>=3?3:0),bombR=()=>BOMB_R*(has('detfuse')?1.33:1),skullEase=()=>famN('risk')>=3?0.1:famN('risk')>=2?0.05:0;
 function igniteNear(p,n,depth){const o=pegs.filter(q=>!q.hit&&q!==p&&q.k!=='bomb'&&q.k!=='refresh'&&q.k!=='portal'&&(q.x-p.x)**2+(q.y-p.y)**2<140*140).sort((a,b)=>(a.x-p.x)**2+(a.y-p.y)**2-(b.x-p.x)**2-(b.y-p.y)**2).slice(0,n);for(const q of o){burst(q.x,q.y,'#ff7a2a',6);hitPeg(q,depth+1,fireDm())}}
 /* сталактит падает и лопает штыри под собой; каменная плита его останавливает, ветку ломает */
 function runFalls(dt){if(!falls.length)return;for(const f of falls){f.vy+=G*1.4*dt;f.y+=f.vy*dt;
@@ -2458,7 +2458,7 @@ function runFuses(dt){for(const f of fuses)f.t+=dt;const go=fuses.filter(f=>f.t>
 function refreshField(){const keep=pegs.filter(p=>p.hit);const b=ball;
   const NB=makeBoard();obs=NB.obs;const fresh=NB.pegs.filter(n=>!keep.some(h=>(h.x-n.x)**2+(h.y-n.y)**2<38*38)&&!(b&&(b.x-n.x)**2+(b.y-n.y)**2<44*44));
   {const fl=fresh.filter(n=>n.k!=='portal'||fresh.indexOf(n.pair)>=0);pegs=keep.concat(fl)}banner={s:'Поле перемешалось!',t:0}}
-function flatDmg(){return(has('furr')?Math.floor(popped/8)*4:0)+(has('glass')?35:0)+(has('lint')?Math.floor(run.coins/10)*2:0)}
+function flatDmg(){return(has('furr')?Math.floor(popped/8)*4:0)+(has('glass')?35:0)+(has('lint')?Math.min(30,Math.floor(run.coins/10)*2):0)}
 let testMul=1;
 function dmgTotal(){if(state!=='fly')return shot;let v=shot*(1+crits*CM()+(famN('crit')>=3&&crits>0?CM():0))+flatDmg();if(pearlN)v*=1+0.2*pearlN;if(has('compass'))v*=1.35;if(has('crown'))v*=1.25;if(angryOn)v*=1.5;return Math.round(v*testMul)}
 function stepBall(dt){const b=ball;if(b.wh){whirlStep(b,dt);return}if(b.pcool>0)b.pcool-=dt;b.vy+=G*cur.g*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;
@@ -2508,7 +2508,7 @@ function update(dt){
   if(state==='fly'){fly+=dt;runFuses(dt);runFalls(dt);const n=6;if(ball&&!ball.parked)for(let i=0;i<n;i++){stepBall(dt/n);if(!ball)break}
     if(ball&&!ball.parked){const sp=Math.hypot(ball.vx,ball.vy);stuck=sp<70?stuck+dt:0;
       if(stuck>1.1){const b=ball;pegs=pegs.filter(p=>{const near=p.hit&&(p.x-b.x)**2+(p.y-b.y)**2<45*45;if(near){burst(p.x,p.y,'#ff9a4d',4);pops.push({x:p.x,y:p.y,t:0})}return!near});stuck=0;b.vy+=-120}
-      if(ball.y>H-34||fly>20){if(fuses.length||falls.length)ball.parked=true;else endFlight()}}
+      if(ball.y>H-34||fly>15){if(fuses.length||falls.length)ball.parked=true;else endFlight()}}
     else if(ball&&ball.parked&&!fuses.length&&!falls.length)endFlight()}
   else if(state==='hero'){const T=foes[tgt];
     if(!fired&&shot===0&&t<0.1){sfx.miss();pop(T.x,120,'Мимо!','#c9c3e6',28);t=0.6;fired=true}
