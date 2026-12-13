@@ -3,6 +3,8 @@ const { load } = require('./harness');
 const RUNS = +process.argv[2] || 20, K = +process.argv[3] || 4, FILE = process.argv[4];
 const g = load(FILE && FILE!=='-' ? FILE : undefined); const D = g.D;
 if (process.argv[5]) D(require('fs').readFileSync(process.argv[5],'utf8'));
+// LOCK=1 вместе с GIVE: бот получает только выданные реликвии, остальные (из наград, лавки, сундуков) не берутся. Так видна сила одной сборки.
+if (process.env.LOCK) D(`window.__lock=${JSON.stringify((process.env.GIVE||'').split(',').filter(Boolean))};{const _a=addRelic;addRelic=function(k){if(window.__lock.indexOf(k)<0)return;return _a(k)}}`);
 D(`window.__snap=function(){return{pegs:(()=>{const c=pegs.map(p=>Object.assign({},p));c.forEach((p,i)=>{if(pegs[i].pair)p.pair=c[pegs.indexOf(pegs[i].pair)]});return c})(),obs:obs.map(o=>Object.assign({},o)),
  v:[ball,shot,crits,popped,booms,fuses,bolts,extraBalls,usedBreakfast,state,t,fly,stuck,banner,springKick,ghostLeft,cur,curK,heroHp,lastShot,sel,hand.slice(),fired,quillLeft,proj,hero,falls.slice(),pearlN],coins:run.coins,stock:Object.assign({},run.stock)}}`);
 D(`window.__rest=function(s){pegs=s.pegs;obs=s.obs;[ball,shot,crits,popped,booms,fuses,bolts,extraBalls,usedBreakfast,state,t,fly,stuck,banner,springKick,ghostLeft,cur,curK,heroHp,lastShot,sel,hand,fired,quillLeft,proj,hero,falls,pearlN]=s.v;run.coins=s.coins;run.stock=s.stock}`);
@@ -20,7 +22,7 @@ function pickAngle(idx) {
   return best;
 }
 function battle(stats, kind) {
-  let turns = 0, shots = [];
+  let turns = 0, shots = [], fl = 0;
   while (true) {
     const st = D('state');
     if (st === 'win' || st === 'lose') break;
@@ -32,10 +34,10 @@ function battle(stats, kind) {
     const big = kind === 'boss' || kind === 'elite', low = D('heroHp/HERO_MAX') < 0.35;
     if ((big || low) && hand.length > 1) { const pr = ['ghost', 'pearl', 'fire', 'drill', 'heavy']; for (const k of pr) { const j = hand.indexOf(k); if (j >= 0) { idx = j; break } } }
     const [ax, ay] = pickAngle(idx);
-    const v = D(`__fly(${ax},${ay},${idx})`); shots.push(v);
+    const v = D(`__fly(${ax},${ay},${idx})`); shots.push(v); if (D('fly') > 15) fl++;
     D('__fwd()');
   }
-  return { win: D('state') === 'win', turns, shots };
+  return { win: D('state') === 'win', turns, shots, fl };
 }
 function chooseNode(opts) {
   const hp = D('heroHp/HERO_MAX'), coins = D('run.coins');
@@ -85,9 +87,13 @@ function reward() {
 }
 // сумка, ступень и семечки в копилке берутся из окружения: BAG=b_fire STEP=2 SEEDS=999 node bot.js ...
 const BAG = process.env.BAG || 'base', STEP = +(process.env.STEP || 0), SEEDS = +(process.env.SEEDS || 0);
+const SNAPS = process.env.SNAPIN ? require('fs').readFileSync(process.env.SNAPIN, 'utf8').split('\n').filter(Boolean).map(JSON.parse).filter(o => o.act === +(process.env.SNAPACT || 1)).map(o => o.s) : [];
 const out = [];
 for (let r = 0; r < RUNS; r++) {
   D(`META.seeds=${SEEDS};newRun({bag:'${BAG}',step:${STEP}})`);
+  // SNAPIN=файл SNAPACT=1: забег начинается не с леса, а с сохранения на входе в акт (снимки пишет SNAPOUT=файл)
+  if (SNAPS.length) { const sv = SNAPS[Math.floor(Math.random() * SNAPS.length)]; D(`localStorage.setItem('kol_save',${JSON.stringify(sv)});loadRun()`); }
+  const saved = {};
   let given = 0;
   if (process.env.GIVE && !process.env.GIVEGAP) for (const k of process.env.GIVE.split(',')) D(`addRelic('${k}')`);
   const log = { fights: [], end: null };
@@ -96,6 +102,7 @@ for (let r = 0; r < RUNS; r++) {
     const sc = D('scene');
     if (sc === 'victory') { log.end = 'victory'; break; }
     if (sc === 'map') {
+      if (process.env.SNAPOUT && D('run.cur===null&&run.act>=1') && !saved[D('run.act')]) { const a = D('run.act'); saved[a] = 1; D('saveRun()'); require('fs').appendFileSync(process.env.SNAPOUT, JSON.stringify({ act: a, s: D("localStorage.getItem('kol_save')") }) + '\n'); }
       if (process.env.GIVEGAP && process.env.GIVE) { const L = process.env.GIVE.split(','); const g = +process.env.GIVEGAP, f = D('run.fights'); while (given < L.length && f >= g * (given + 1)) { D(`addRelic('${L[given]}')`); given++; } }
       const ns = D('reachable().map(n=>({type:n.type,l:n.l}))');
       if (!ns.length) { log.end = 'stuck'; break; }
@@ -105,7 +112,7 @@ for (let r = 0; r < RUNS; r++) {
       if (sc2 === 'battle') {
         const names = D('foes.map(f=>f.def.name)'), fhp = D('foes.reduce((a,f)=>a+f.max,0)');
         const res = battle(log, type);
-        log.fights.push({ act, l, type, names, fhp, hp0, hp1: D('heroHp'), max: D('HERO_MAX'), up: D('run.up.plain||0'), med: res.shots.slice().sort((a,b)=>a-b)[Math.floor(res.shots.length/2)], turns: res.turns, avg: res.shots.reduce((a, b) => a + b, 0) / res.shots.length, win: res.win });
+        log.fights.push({ act, l, type, names, fhp, hp0, hp1: D('heroHp'), max: D('HERO_MAX'), up: D('run.up.plain||0'), med: res.shots.slice().sort((a,b)=>a-b)[Math.floor(res.shots.length/2)], mx: Math.max(0,...res.shots), fl: res.fl, turns: res.turns, avg: res.shots.reduce((a, b) => a + b, 0) / res.shots.length, win: res.win });
         if (!res.win) { log.end = 'dead'; log.at = { act, l, type, names }; break; }
         D('battleEnd()');
       } else if (sc2 === 'shop') shop();
@@ -117,7 +124,7 @@ for (let r = 0; r < RUNS; r++) {
     else if (sc === 'battle') { D('battleEnd()'); }
     else { log.end = 'scene:' + sc; break; }
   }
-  log.relics = D('run.relics.slice()'); log.up = D('Object.assign({},run.up)'); log.coins = D('run.coins');
+  log.relics = D('run.relics.slice()'); log.hpEnd = D('heroHp'); log.maxHp = D('HERO_MAX'); log.up = D('Object.assign({},run.up)'); log.coins = D('run.coins');
   out.push(log);
   process.stderr.write('.');
 }

@@ -66,7 +66,7 @@ const BKEYS=['plain','heavy','fire','ghost','drill','pearl'];
 /* шар и штырь каждого акта: в лесу нет, в пещере бур и сталактит, в затонувшем городе жемчужина и водоворот */
 const SPALL=['heavy','fire','ghost','drill','pearl'],ACTBALL=[null,'drill','pearl'],ACTPEG=[null,'stal','whirl'],spPool=()=>run&&ACTBALL[run.act]?SPK.concat([ACTBALL[run.act]]):SPK;
 const RELICS={
- toothpick:{n:'Зубочистка Колючки',d:'Крит-штыри дают +75% вместо +50%'},
+ toothpick:{n:'Зубочистка Колючки',d:'Крит-штыри дают +100% вместо +50%'},
  lint:{n:'Карманный пух',d:'+2 урона в каждом броске за каждые 10 монет в кошельке'},
  compost:{n:'Компостная куча',d:'Каждые 15 лопнувших штырей за бросок лечат 2 здоровья'},
  breakfast:{n:'Второй завтрак',d:'В каждом бою первый бросок идёт два раза подряд'},
@@ -74,7 +74,7 @@ const RELICS={
  fuse:{n:'Запал цепной реакции',d:'Через полсекунды после бомбы взрывается ещё одна, поменьше'},
  quills:{n:'Резиновые иглы',d:'Первые 3 удара по Колючке в каждом бою возвращают врагу половину урона'},
  fertilizer:{n:'Удобрение',d:'Лишний урон по врагу переходит на следующего в этом же бою (до половины его здоровья)'},
- glass:{n:'Стеклянное ядро',d:'+35 урона в каждом броске. Но максимум здоровья вдвое меньше',curse:1},
+ glass:{n:'Стеклянное ядро',d:'+35 урона в каждом броске. Но максимум здоровья на 25% меньше',curse:1},
  compass:{n:'Пьяный компас',d:'+35% к урону каждого броска. Но линии прицела не видно',curse:1},
  nest:{n:'Тёплое гнездо',d:'Яиц на досках больше. Яйцо даёт +10 с трещины и +10, когда вылупится'},
  shell:{n:'Скорлупа-колыбель',d:'Яиц больше. Птенец бьёт на +15, а на его месте появляется новое яйцо'},
@@ -82,24 +82,24 @@ const RELICS={
  storm:{n:'Грозовая шишка',d:'Молний больше. Каждая бьёт врага ещё на +7, а задетые ею штыри бьют соседей'},
  piggy:{n:'Звонкая копилка',d:'Монеток на досках больше, и каждая бьёт врага на +12'},
  powder:{n:'Мешок пороха',d:'На каждой доске на две бомбы больше'},
- amulet:{n:'Костяной оберег',d:'Череп даёт +30% урона вместо −15%, но черепов становится больше'},
+ amulet:{n:'Костяной оберег',d:'Череп даёт +30% урона вместо −15% (не больше 6 черепов за бросок), но черепов становится больше'},
  generous:{n:'Щедрый ёж',d:'+5 монет за победу в бою, +12 за сильного врага'},
- angry:{n:'Сердитый ёж',d:'После каждого удара по Колючке следующий бросок на 20% сильнее'},
- bedding:{n:'Тёплая подстилка',d:'Вылупившийся птенец лечит 1 здоровье (не больше 4 за бой)'},
- casing:{n:'Осколочная гильза',d:'Бомба бьёт на +4 сильнее'},
+ angry:{n:'Сердитый ёж',d:'После каждого удара по Колючке следующий бросок на 50% сильнее'},
+ bedding:{n:'Тёплая подстилка',d:'Вылупившийся птенец лечит 2 здоровья (не больше 4 раз за бой)'},
+ casing:{n:'Осколочная гильза',d:'Бомба бьёт на +6 сильнее'},
  moss:{n:'Мох-лекарь',d:'После каждой победы +4 здоровья'},
  ember:{n:'Тёплый уголёк',d:'В начале каждого боя +1 огненный шар в запас'},
- loupe:{n:'Лупа ювелира',d:'Иногда на доске появляется лишний крит-штырь'},
+ loupe:{n:'Лупа ювелира',d:'На каждой доске появляется лишний крит-штырь'},
  furr:{n:'Статичный мех',d:'Каждые 8 лопнувших штырей за бросок бьют током врага на +4'},
- mole:{n:'Договор с кротом',d:'Сразу +60 монет, но черепов на досках больше',curse:1},
- smolder:{n:'Тлеющие иглы',d:'Горящие штыри бьют на +1 сильнее'},
+ mole:{n:'Договор с кротом',d:'Сразу +80 монет, но черепов на досках больше',curse:1},
+ smolder:{n:'Тлеющие иглы',d:'Горящие штыри бьют на +2 сильнее'},
  ground:{n:'Заземление',d:'Когда Колючку бьют, молния бьёт обидчика на +8'},
  whistle:{n:'Птичий свисток',d:'Вылупившийся птенец поджигает 2 штыря рядом'},
- tar:{n:'Смоляной шар',d:'Обычный шар при первом касании поджигает 2 штыря рядом'},
- penny:{n:'Счастливый грош',d:'Собранная монетка с шансом 25% делает ближайший штырь критом'},
+ tar:{n:'Смоляной шар',d:'Обычный шар при первом касании поджигает 3 штыря рядом'},
+ penny:{n:'Счастливый грош',d:'Собранная монетка с шансом 50% делает ближайший штырь критом'},
  rod:{n:'Громоотвод',d:'Молния всегда находит бомбу и взрывает её, даже далёкую'},
  crown:{n:'Кривая корона',d:'Каждый бросок на 25% сильнее. Но враги крепче на 12%',curse:1},
- candle:{n:'Чёрная свеча',d:'Горящие штыри бьют вдвое сильнее. Но каждый бросок стоит 2 здоровья (не ниже 1)',curse:1},
+ candle:{n:'Чёрная свеча',d:'Горящие штыри бьют вдвое сильнее. Но каждый бросок стоит 1 здоровье (не ниже 1)',curse:1},
  detfuse:{n:'Запальный шнур',d:'Взрыв бомбы шире на треть, а каждый крит-штырь в нём считается дважды'},
  pocket:{n:'Запасной карман',d:'Раз в бой особый шар не тратится из запаса'},
  scales:{n:'Весы торговца',d:'Реликвии в магазине дешевле на 20%, а после покупки там появляется ещё одна'}};
@@ -376,9 +376,9 @@ function bankRun(won){if(!run||run.banked)return;run.banked=1;const st=run.step|
 function openPrep(){sumR=null;if(META.runs===0){newRun();startAct();return}prep={bag:unl(META.bag)&&BAGS[META.bag]?META.bag:'base',step:Math.min(META.sel||0,META.step)};scene='prep';uiT=0}
 function startPrep(){META.bag=prep.bag;META.sel=prep.step;saveMeta();const o=prep;prep=null;newRun({bag:o.bag,step:o.step});sfx.pick();startAct()}
 const has=k=>!!(run&&run.relics.indexOf(k)>=0);
-const CM=()=>(has('toothpick')?0.75:0.5)+(famN('crit')>=2?0.1:0);
+const CM=()=>(has('toothpick')?1.0:0.5)+(famN('crit')>=2?0.1:0);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-let freeLeft=0,bombCnt=0,tarDone=false,angryOn=false,hatchHeal=0;
+let freeLeft=0,bombCnt=0,tarDone=false,angryOn=false,hatchHeal=0,amuN=0;
 let curK='plain',fuses=[],popped=0,extraBalls=0,usedBreakfast=false,quillLeft=0,relicInfo=null,lastShot=null,carryMsg=0,rw=null;
 const curDmg=()=>cur.dmg+((run&&run.up[curK])||0)+(run&&run.bag==='b_heavy'&&curK==='plain'?1:0)+(famN('ball')>=2&&curK==='plain'?1:0);
 let hand=[],sel=0,cur=BT.plain,ghostLeft=0;
@@ -426,7 +426,7 @@ const BTN={x:170,y:560,w:260,h:76};
 const ATK={x:128,get y(){return bY()-28},w:464,h:56};let btnDown=0;
 function startBall(){cur=BT[hand[sel]];curK=hand[sel];ghostLeft=cur===BT.ghost?10:0;pearlN=0}
 function fireNow(){if(state!=='aim')return;pick=false;if(iceOn){iceOn=false;iceOffT=Date.now()}startBall();aiming=false;btnDown=0.15;ball={k:hand[sel],x:LX,y:LY,vx:aim.x*SPEED,vy:aim.y*SPEED};state='fly';stuck=0;fly=0;shot=0;crits=0;firstShot=false;launchInit()}
-function launchInit(){abTip=null;hst.blind=0;if(hero.anim==='scratch'||hero.anim==='yawn')setAnim('idle');sfx.launch();if(hand[sel]!=='plain'&&run.stock[hand[sel]]>0){if(freeLeft>0){freeLeft--;banner={s:'Шар не потрачен: он остался в запасе',t:0}}else run.stock[hand[sel]]--}popped=0;bombCnt=0;tarDone=false;fuses=[];extraBalls=0;if(has('breakfast')&&!usedBreakfast){usedBreakfast=true;extraBalls=1}lastShot={x:aim.x,y:aim.y,k:hand[sel]}}
+function launchInit(){abTip=null;hst.blind=0;if(hero.anim==='scratch'||hero.anim==='yawn')setAnim('idle');sfx.launch();if(hand[sel]!=='plain'&&run.stock[hand[sel]]>0){if(freeLeft>0){freeLeft--;banner={s:'Шар не потрачен: он остался в запасе',t:0}}else run.stock[hand[sel]]--}popped=0;bombCnt=0;tarDone=false;amuN=0;fuses=[];extraBalls=0;if(has('breakfast')&&!usedBreakfast){usedBreakfast=true;extraBalls=1}lastShot={x:aim.x,y:aim.y,k:hand[sel]}}
 function relaunch(){for(const p of pegs)if(p.hit){burst(p.x,p.y,'#ff9a4d',4);pops.push({x:p.x,y:p.y,t:0})}
   clearHit();clearObs();cur=BT[lastShot.k];curK=lastShot.k;ghostLeft=cur===BT.ghost?10:0;pearlN=0;
   ball={k:lastShot.k,x:LX,y:LY,vx:lastShot.x*SPEED,vy:lastShot.y*SPEED};stuck=0;fly=0;banner={s:'Второй завтрак!',t:0}}
@@ -619,7 +619,7 @@ function makeBoard(){const pts=layoutPts(),bk=forceKind||battleKind,obsN=bk==='s
   return{pegs:pg,obs:obsN}}
 function makePegs(){return makeBoard().pegs}
 /* особые штыри: всегда 2 крита (у босса 3), 1 обновление, 1-2 бомбы; криты переезжают после каждого броска, как в Peglin */
-const NCRIT=()=>(encInfo&&encInfo.boss?3:2)+(has('loupe')&&Math.random()<0.4?1:0);
+const NCRIT=()=>(encInfo&&encInfo.boss?3:2)+(has('loupe')?1:0);
 function kindRest(){const k=kindOf();return k==='crit'||k==='bomb'||k==='refresh'?'peg':k}
 function placeFixed(pg){const c=shuffle(pg.filter(q=>q.k==='peg'));let i=0;const put=(k,n)=>{for(let j=0;j<n&&i<c.length;j++)c[i++].k=k};put('crit',NCRIT());put('refresh',1);put('bomb',(Math.random()<0.5?2:1)+(has('powder')?2:0));{const ak=run&&ACTPEG[run.act];if(ak)put(ak,encInfo&&encInfo.boss?2:1)}}
 function moveCrits(){for(const p of pegs)if(p.k==='crit'&&!p.hit)p.k='peg';for(const p of shuffle(pegs.filter(p=>p.k==='peg'&&!p.hit)).slice(0,NCRIT())){p.k='crit';p.glow=1}}
@@ -945,9 +945,9 @@ const ENEMIES={
   boulder:{name:'Булыжник',spr:'boulder',dash:0.3,vary:1,hp:80,dmg:[4,6],s:0.75,f:'none',coins:[14,19]},
   cbat:{name:'Пискля',spr:'bat',dash:0.4,vary:1,hp:60,dmg:[3,5],s:0.7,f:'none',coins:[9,13]},
   mole:{name:'Крот-подрывник',spr:'mole',dash:0.2,vary:1,hp:90,dmg:[4,6],s:0.72,f:'none',coins:[13,18]},
-  mking:{name:'Горный король',spr:'mking',dash:0.3,nocrown:1,solo:1,hp:300,dmg:[9,12],s:0.98,f:'none',coins:[54,64],boss:1},
-  golem:{name:'Самоцветный голем',spr:'golem',dash:0.25,vary:1,hp:230,dmg:[8,10],s:0.8,f:'none',coins:[36,44],elite:1},
-  troll:{name:'Тролль-горняк',spr:'troll',dash:0.3,vary:1,hp:210,dmg:[7,10],s:0.78,f:'none',coins:[34,42],elite:1},
+  mking:{name:'Горный король',spr:'mking',dash:0.3,nocrown:1,solo:1,hp:220,dmg:[8,11],s:0.98,f:'none',coins:[54,64],boss:1},
+  golem:{name:'Самоцветный голем',spr:'golem',dash:0.25,vary:1,hp:189,dmg:[8,10],s:0.8,f:'none',coins:[36,44],elite:1},
+  troll:{name:'Тролль-горняк',spr:'troll',dash:0.3,vary:1,hp:172,dmg:[7,10],s:0.78,f:'none',coins:[34,42],elite:1},
    qboulder:{name:'Кварцевый булыжник',spr:'boulderq',dash:0.3,vary:1,hp:88,dmg:[4,6],s:0.75,f:'none',coins:[16,21]},
   lboulder:{name:'Лавовый булыжник',spr:'boulderl',dash:0.3,vary:1,hp:95,dmg:[5,7],s:0.75,f:'none',coins:[18,24]},
   bbat:{name:'Кровавая пискля',spr:'batr',dash:0.4,vary:1,hp:64,dmg:[3,5],s:0.7,f:'none',coins:[11,15]},
@@ -956,7 +956,7 @@ const ENEMIES={
   istalac:{name:'Ледяной сталактитик',spr:'stalaci',dash:0.15,vary:1,hp:88,dmg:[3,5],s:0.72,f:'none',coins:[13,17]},
   rwisp:{name:'Багровый огонёк',spr:'wispr',dash:0.35,vary:1,hp:76,dmg:[3,5],s:0.7,f:'none',coins:[12,16]},
   gwisp:{name:'Болотный огонёк',spr:'wispg',dash:0.35,vary:1,hp:80,dmg:[3,5],s:0.7,f:'none',coins:[12,16]},
-  ftroll:{name:'Огненный тролль',spr:'trollf',dash:0.3,vary:1,hp:250,dmg:[8,11],s:0.78,f:'none',coins:[38,46],elite:1},
+  ftroll:{name:'Огненный тролль',spr:'trollf',dash:0.3,vary:1,hp:205,dmg:[8,11],s:0.78,f:'none',coins:[38,46],elite:1},
   stalac:{name:'Сталактитик',spr:'stalac',dash:0.15,vary:1,hp:80,dmg:[3,5],s:0.72,f:'none',coins:[11,15]},
   wisp:{name:'Огонёк-блуждай',spr:'wisp',dash:0.35,vary:1,hp:70,dmg:[3,5],s:0.7,f:'none',coins:[10,14]},
   seedling:{name:'Лук-ниндзя',spr:'leek',dash:0.4,vary:1,hp:60,dmg:[3,5],s:0.66,f:'none',coins:[8,11]},
@@ -992,15 +992,15 @@ const ENEMIES={
   rakV:{name:'Жемчужница',spr:'rakv',dash:0.2,vary:1,hp:100,dmg:[4,6],s:0.72,f:'none',coins:[16,21]},
   posl:{name:'Послушник ордена',spr:'posl',dash:0.3,vary:1,hp:80,dmg:[3,5],s:0.72,f:'none',coins:[13,18]},
   poslR:{name:'Старший послушник',spr:'poslr',dash:0.3,vary:1,hp:88,dmg:[4,6],s:0.72,f:'none',coins:[15,20]},
-  zhrec:{name:'Жрец Сома',spr:'zhrec',dash:0.3,vary:1,hp:225,dmg:[7,10],s:0.84,f:'none',coins:[38,46],elite:1},
-  zhrecR:{name:'Багровый жрец',spr:'zhrecr',dash:0.3,vary:1,hp:240,dmg:[8,11],s:0.84,f:'none',coins:[40,48],elite:1},
-  shog:{name:'Шогготёнок',spr:'shog',dash:0.25,vary:1,hp:235,dmg:[7,10],s:1.05,f:'none',coins:[38,46],elite:1},
-  ktulh:{name:'Спящий Ктулх',spr:'ktulh',dash:0,nocrown:1,solo:1,hp:380,dmg:[10,13],s:0.98,f:'none',coins:[58,68],boss:1},
-  som:{name:'Сом Дагон',spr:'som',dash:0.25,nocrown:1,solo:1,hp:400,dmg:[10,13],s:1.1,f:'none',coins:[58,68],boss:1}};
+  zhrec:{name:'Жрец Сома',spr:'zhrec',dash:0.3,vary:1,hp:202,dmg:[7,10],s:0.84,f:'none',coins:[38,46],elite:1},
+  zhrecR:{name:'Багровый жрец',spr:'zhrecr',dash:0.3,vary:1,hp:216,dmg:[8,11],s:0.84,f:'none',coins:[40,48],elite:1},
+  shog:{name:'Шогготёнок',spr:'shog',dash:0.25,vary:1,hp:212,dmg:[7,10],s:1.05,f:'none',coins:[38,46],elite:1},
+  ktulh:{name:'Спящий Ктулх',spr:'ktulh',dash:0,nocrown:1,solo:1,hp:340,dmg:[10,13],s:0.98,f:'none',coins:[58,68],boss:1},
+  som:{name:'Сом Дагон',spr:'som',dash:0.25,nocrown:1,solo:1,hp:360,dmg:[10,13],s:1.1,f:'none',coins:[58,68],boss:1}};
 const GHP=[1,0.7,0.55],GDM=[1,0.8,0.7];
-const ACTS=[{name:'Тёмный лес',rows:15,layers:[3,3,3,4,3,4,3,4,4,3,4,3,3,3,2],tint:'rgba(8,8,24,.28)',hp:[1.02,1.34],dm:[0.9,1.06],boss:['boss2','seedling'],bossName:'Хищный куст',bosses:[['boss2','seedling'],['boss0','rootG'],['boss1','slimeG']]},
- {name:'Пещера горного короля',rows:15,layers:[3,3,3,4,3,4,3,4,4,3,4,3,3,3,2],tint:'rgba(4,4,16,.16)',hp:[1.38,1.7],dm:[1.06,1.25],boss:['mking'],bossName:'Горный король',bosses:[['mking']]},
- {name:'Затонувший город',rows:15,layers:[3,3,3,4,3,4,3,4,4,3,4,3,3,3,2],tint:'rgba(2,8,16,.2)',hp:[1.85,2.25],dm:[1.3,1.5],boss:['ktulh'],bossName:'Спящий Ктулх',bosses:[['ktulh'],['som']]}];
+const ACTS=[{name:'Тёмный лес',rows:15,layers:[3,3,3,4,3,4,3,4,4,3,4,3,3,3,2],tint:'rgba(8,8,24,.28)',hp:[0.95,1.22],dm:[0.84,0.98],boss:['boss2','seedling'],bossName:'Хищный куст',bosses:[['boss2','seedling'],['boss0','rootG'],['boss1','slimeG']]},
+ {name:'Пещера горного короля',rows:15,layers:[3,3,3,4,3,4,3,4,4,3,4,3,3,3,2],tint:'rgba(4,4,16,.16)',hp:[1.22,1.48],dm:[0.95,1.08],boss:['mking'],bossName:'Горный король',bosses:[['mking']]},
+ {name:'Затонувший город',rows:15,layers:[3,3,3,4,3,4,3,4,4,3,4,3,3,3,2],tint:'rgba(2,8,16,.2)',hp:[1.72,2.08],dm:[1.22,1.4],boss:['ktulh'],bossName:'Спящий Ктулх',bosses:[['ktulh'],['som']]}];
 const SP=74,hpK=(a,p)=>ACTS[a].hp[0]+(ACTS[a].hp[1]-ACTS[a].hp[0])*p,dmK=(a,p)=>ACTS[a].dm[0]+(ACTS[a].dm[1]-ACTS[a].dm[0])*p;
 const HPK=1.25,DMK=1.2;for(const k in ENEMIES){const e=ENEMIES[k];e.hp=Math.round(e.hp*HPK);e.dmg=[Math.round(e.dmg[0]*DMK),Math.round(e.dmg[1]*DMK)]}
 /* ---------- особые умения врагов: одна таблица ABIL, ключ = враг в ENEMIES. Новый враг с умением = новая строка ----------
@@ -1494,7 +1494,7 @@ const heal=n=>{n=Math.round(n*(famN('shield')>=3?1.5:1));const a=Math.max(0,Math
 const hl=n=>{const a=heal(n);return a?'+'+a+' здоровья':'здоровье и так полное'};
 const hurtHero=n=>{const a=Math.max(0,Math.min(n,heroHp-1));heroHp-=a;RS().taken+=a;sfx.hurt();return a};
 function syncFam(){const want=famN('shield')>=2?8:0,d=want-(run.famHp||0);if(d){HERO_MAX+=d;heroHp=Math.max(1,Math.min(HERO_MAX,heroHp+(d>0?d:0)));run.famHp=want}}
-function addRelic(k){run.famMsg=null;const before={};for(const f in FAM)before[f]=famN(f);run.relics.push(k);if(k==='glass'){HERO_MAX=Math.ceil(HERO_MAX/2);heroHp=Math.min(heroHp,HERO_MAX)}if(k==='mole'){run.coins+=60;RS().coins+=60}syncFam();sfx.pick();
+function addRelic(k){run.famMsg=null;const before={};for(const f in FAM)before[f]=famN(f);run.relics.push(k);if(k==='glass'){HERO_MAX=Math.ceil(HERO_MAX*0.75);heroHp=Math.min(heroHp,HERO_MAX)}if(k==='mole'){run.coins+=80;RS().coins+=60}syncFam();sfx.pick();
   for(const t of RTAG[k]||[]){const n=famN(t);if(n>=2&&n<=3&&n>before[t]){run.famMsg='Связка «'+FAM[t].n+'» ×'+n+': '+FAMB[t][n-2];break}}}
 function giveRelic(safe){let pool=relPool();if(safe){const p2=pool.filter(k=>!RELICS[k].curse);if(p2.length&&Math.random()<0.85)pool=p2}
   if(!pool.length){run.coins+=40;return'Реликвии кончились: +40 монет'}const k=rnd(pool);addRelic(k);return'Реликвия: «'+RELICS[k].n+'»'+(run.famMsg?'. '+run.famMsg:'')}
@@ -2421,18 +2421,18 @@ function hitPeg(p,depth,dm){dm=dm||curDmg();if(p.hit||p.k==='portal')return;
   else if(p.k==='bomb'){sfx.boom();const bd=bombDmg();shot+=bd;if(has('fuse')||(famN('bomb')>=3&&++bombCnt%3===0))fuses.push({x:p.x,y:p.y,t:0});pop(p.x,p.y-16,'+'+bd,'#ff9a4d',24);booms.push({x:p.x,y:p.y,t:0});burst(p.x,p.y,'#ff7a2a',22);
     {const R2=bombR();for(const q of pegs)if(!q.hit&&(q.x-p.x)**2+(q.y-p.y)**2<R2*R2){if(q.k==='crit'&&has('detfuse'))crits++;hitPeg(q,depth+1)}}}
   else if(p.k==='refresh'){sfx.refresh();shot+=dm;pop(p.x,p.y-16,'+'+dm,'#ffd27a',20);refreshField()}
-  else if(p.k==='egg'){sfx.hatch();const e=(has('shell')?15:has('nest')?10:6)+(famN('egg')>=2?5:0);shot+=e;if(has('bedding')&&hatchHeal<4){hatchHeal++;if(heal(1))pop(135,115,'+1','#7ee08a',22)}if(has('whistle'))igniteNear(p,2,depth);if(has('shell'))p.reb=1;pop(p.x,p.y-16,'+'+e,'#ffe8a0',24);burst(p.x,p.y,'#f4ecd0',10)}
+  else if(p.k==='egg'){sfx.hatch();const e=(has('shell')?15:has('nest')?10:6)+(famN('egg')>=2?5:0);shot+=e;if(has('bedding')&&hatchHeal<4){hatchHeal++;if(heal(2))pop(135,115,'+2','#7ee08a',22)}if(has('whistle'))igniteNear(p,2,depth);if(has('shell'))p.reb=1;pop(p.x,p.y-16,'+'+e,'#ffe8a0',24);burst(p.x,p.y,'#f4ecd0',10)}
   else if(p.k==='spring'){sfx.spring();shot+=dm;pop(p.x,p.y-16,'+'+dm,'#7ee08a',20);if(depth===0)springKick=1;hint('spring')}
   else if(p.k==='zap'){sfx.zap();const zb=dm+(has('storm')&&depth===0?7:0)+(famN('zap')>=3&&depth===0?4:0);shot+=zb;pop(p.x,p.y-16,'+'+zb,'#ffe45c',20);hint('zap');if(depth===0){const o=pegs.filter(q=>!q.hit&&q.k!=='portal'&&(q.x-p.x)**2+(q.y-p.y)**2<220*220).sort((a,b)=>(a.x-p.x)**2+(a.y-p.y)**2-(b.x-p.x)**2-(b.y-p.y)**2).slice(0,(has('wire')?4:3)+(famN('zap')>=2?1:0));if(has('rod')){const bb=pegs.filter(q=>!q.hit&&q.k==='bomb'&&o.indexOf(q)<0).sort((a,b)=>(a.x-p.x)**2+(a.y-p.y)**2-(b.x-p.x)**2-(b.y-p.y)**2)[0];if(bb)o.push(bb)}const zd=has('wire')?dm:1;for(const q of o){bolts.push({x1:p.x,y1:p.y,x2:q.x,y2:q.y,t:0});hitPeg(q,1,zd);if(has('storm')){const n=pegs.find(z=>!z.hit&&z.k!=='portal'&&z.k!=='bomb'&&(z.x-q.x)**2+(z.y-q.y)**2<64*64);if(n){bolts.push({x1:q.x,y1:q.y,x2:n.x,y2:n.y,t:0});hitPeg(n,2,zd)}}}}}
-  else if(p.k==='coin'){sfx.coin();run.coins+=2;if(has('piggy'))shot+=12;if(famN('coin')>=3)shot+=6;if(has('penny')&&Math.random()<0.25){const n=pegs.filter(z=>!z.hit&&z.k==='peg').sort((a,b)=>(a.x-p.x)**2+(a.y-p.y)**2-(b.x-p.x)**2-(b.y-p.y)**2)[0];if(n){n.k='crit';n.glow=1;burst(n.x,n.y,'#ffe45c',8)}}pop(p.x,p.y-16,has('piggy')?'+12 и 2 монеты':'+2 монеты','#ffd24a',20);burst(p.x,p.y,'#ffd24a',8);hint('coin')}
-  else if(p.k==='skull'){if(has('amulet')){sfx.crit();shot=Math.round(shot*1.3);pop(p.x,p.y-16,'+30%','#ffe45c',26);burst(p.x,p.y,'#ffe45c',10)}else{sfx.hurt();shot=Math.round(shot*(0.85+skullEase()));pop(p.x,p.y-16,'−'+Math.round((0.15-skullEase())*100)+'%','#ff5c7a',26);burst(p.x,p.y,'#ff5c7a',10);hint('skull')}}
+  else if(p.k==='coin'){sfx.coin();run.coins+=2;if(has('piggy'))shot+=12;if(famN('coin')>=3)shot+=6;if(has('penny')&&Math.random()<0.5){const n=pegs.filter(z=>!z.hit&&z.k==='peg').sort((a,b)=>(a.x-p.x)**2+(a.y-p.y)**2-(b.x-p.x)**2-(b.y-p.y)**2)[0];if(n){n.k='crit';n.glow=1;burst(n.x,n.y,'#ffe45c',8)}}pop(p.x,p.y-16,has('piggy')?'+12 и 2 монеты':'+2 монеты','#ffd24a',20);burst(p.x,p.y,'#ffd24a',8);hint('coin')}
+  else if(p.k==='skull'){if(has('amulet')){sfx.crit();const am=amuN<6;if(am){amuN++;shot=Math.round(shot*1.3)}pop(p.x,p.y-16,am?'+30%':'0%','#ffe45c',26);burst(p.x,p.y,'#ffe45c',10)}else{sfx.hurt();shot=Math.round(shot*(0.85+skullEase()));pop(p.x,p.y-16,'−'+Math.round((0.15-skullEase())*100)+'%','#ff5c7a',26);burst(p.x,p.y,'#ff5c7a',10);hint('skull')}}
   else if(p.k==='stal'){sfx.crack();shot+=dm;pop(p.x,p.y-16,'+'+dm,'#bfe3ff',20);p.fall=1;falls.push({p,x:p.x,y:p.y,vy:80,dm});hint('stal')}
   else if(p.k==='whirl'){sfx.portal();const w=dm*2;shot+=w;pop(p.x,p.y-16,'+'+w,'#7fe8d8',22);burst(p.x,p.y,'#7fe8d8',10);hint('whirl')}
   else{sfx.peg(popped);shot+=dm;pop(p.x,p.y-16,'+'+dm,'#ffd27a',20)}
   if(cur===BT.fire&&depth===0){sfx.fire();burst(p.x,p.y,'#ff7a2a',8);for(const q of pegs)if(!q.hit&&q.k!=='bomb'&&q.k!=='refresh'&&q.k!=='portal'&&(q.x-p.x)**2+(q.y-p.y)**2<54*54)hitPeg(q,depth+1,fireDm());
     if(has('mitt')||famN('fire')>=2){const o=pegs.filter(q=>!q.hit&&q.k!=='bomb'&&q.k!=='refresh'&&(q.x-p.x)**2+(q.y-p.y)**2<140*140).sort((a,b)=>(a.x-p.x)**2+(a.y-p.y)**2-(b.x-p.x)**2-(b.y-p.y)**2).slice(0,(has('mitt')?3:0)+(famN('fire')>=2?1:0));for(const q of o){burst(q.x,q.y,'#ff7a2a',6);hitPeg(q,depth+1,fireDm())}}}
-  if(has('tar')&&cur===BT.plain&&depth===0&&!tarDone){tarDone=true;igniteNear(p,2,depth)}}
-const fireDm=()=>(1+(has('smolder')?1:0)+(famN('fire')>=3?1:0))*(has('candle')?2:1),bombDmg=()=>BOMB_DMG+(has('casing')?4:0)+(famN('bomb')>=2?3:0),bombR=()=>BOMB_R*(has('detfuse')?1.33:1),skullEase=()=>famN('risk')>=3?0.1:famN('risk')>=2?0.05:0;
+  if(has('tar')&&cur===BT.plain&&depth===0&&!tarDone){tarDone=true;igniteNear(p,3,depth)}}
+const fireDm=()=>(1+(has('smolder')?2:0)+(famN('fire')>=3?1:0))*(has('candle')?2:1),bombDmg=()=>BOMB_DMG+(has('casing')?6:0)+(famN('bomb')>=2?3:0),bombR=()=>BOMB_R*(has('detfuse')?1.33:1),skullEase=()=>famN('risk')>=3?0.1:famN('risk')>=2?0.05:0;
 function igniteNear(p,n,depth){const o=pegs.filter(q=>!q.hit&&q!==p&&q.k!=='bomb'&&q.k!=='refresh'&&q.k!=='portal'&&(q.x-p.x)**2+(q.y-p.y)**2<140*140).sort((a,b)=>(a.x-p.x)**2+(a.y-p.y)**2-(b.x-p.x)**2-(b.y-p.y)**2).slice(0,n);for(const q of o){burst(q.x,q.y,'#ff7a2a',6);hitPeg(q,depth+1,fireDm())}}
 /* сталактит падает и лопает штыри под собой; каменная плита его останавливает, ветку ломает */
 function runFalls(dt){if(!falls.length)return;for(const f of falls){f.vy+=G*1.4*dt;f.y+=f.vy*dt;
@@ -2451,14 +2451,14 @@ function whirlStep(b,dt){const w=b.wh;w.t+=dt;w.a+=w.dir*dt*7.5;const r=Math.min
 function drillObs(o,c){o.drilled=1;o.glow=1;const v=6;shot+=v;pop(c.x,c.y-14,'+'+v+' бур','#e6e1f5',22);burst(c.x,c.y,'#c9cdf0',14);sfx.crack()}
 function pearlBounce(b){if(pearlN>=5)return;pearlN++;pop(b.x,b.y-20,'+'+(pearlN*20)+'%','#e9d7ff',20);burst(b.x,b.y,'#e9d7ff',6)}
 function runFuses(dt){for(const f of fuses)f.t+=dt;const go=fuses.filter(f=>f.t>=0.5);if(!go.length)return;fuses=fuses.filter(f=>f.t<0.5);
-  for(const f of go){sfx.boom();booms.push({x:f.x,y:f.y,t:0});burst(f.x,f.y,'#ff7a2a',14);shot+=3;pop(f.x,f.y-16,'+3','#ff9a4d',22);
-    for(const q of pegs)if(!q.hit&&(q.x-f.x)**2+(q.y-f.y)**2<62*62)hitPeg(q,1)}}
+  for(const f of go){sfx.boom();booms.push({x:f.x,y:f.y,t:0});burst(f.x,f.y,'#ff7a2a',14);shot+=6;pop(f.x,f.y-16,'+6','#ff9a4d',22);
+    for(const q of pegs)if(!q.hit&&(q.x-f.x)**2+(q.y-f.y)**2<84*84)hitPeg(q,1)}}
 function refreshField(){const keep=pegs.filter(p=>p.hit);const b=ball;
   const NB=makeBoard();obs=NB.obs;const fresh=NB.pegs.filter(n=>!keep.some(h=>(h.x-n.x)**2+(h.y-n.y)**2<38*38)&&!(b&&(b.x-n.x)**2+(b.y-n.y)**2<44*44));
   {const fl=fresh.filter(n=>n.k!=='portal'||fresh.indexOf(n.pair)>=0);pegs=keep.concat(fl)}banner={s:'Поле перемешалось!',t:0}}
 function flatDmg(){return(has('furr')?Math.floor(popped/8)*4:0)+(has('glass')?35:0)+(has('lint')?Math.floor(run.coins/10)*2:0)}
 let testMul=1;
-function dmgTotal(){if(state!=='fly')return shot;let v=shot*(1+crits*CM()+(famN('crit')>=3&&crits>0?CM():0))+flatDmg();if(pearlN)v*=1+0.2*pearlN;if(has('compass'))v*=1.35;if(has('crown'))v*=1.25;if(angryOn)v*=1.2;return Math.round(v*testMul)}
+function dmgTotal(){if(state!=='fly')return shot;let v=shot*(1+crits*CM()+(famN('crit')>=3&&crits>0?CM():0))+flatDmg();if(pearlN)v*=1+0.2*pearlN;if(has('compass'))v*=1.35;if(has('crown'))v*=1.25;if(angryOn)v*=1.5;return Math.round(v*testMul)}
 function stepBall(dt){const b=ball;if(b.wh){whirlStep(b,dt);return}if(b.pcool>0)b.pcool-=dt;b.vy+=G*cur.g*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;
   if(b.x<WL+BR){b.x=WL+BR;b.vx=Math.abs(b.vx)*0.9;sfx.wall();if(curK==='pearl')pearlBounce(b)}
   if(b.x>WR-BR){b.x=WR-BR;b.vx=-Math.abs(b.vx)*0.9;sfx.wall();if(curK==='pearl')pearlBounce(b)}
@@ -2478,7 +2478,7 @@ function clearHit(){const nb=pegs.filter(p=>p.hit&&p.reb).map(p=>({x:p.x,y:p.y,h
 function endFlight(){if(extraBalls>0){extraBalls--;relaunch();return}ball=null;sfx.drop();shot=dmgTotal();angryOn=false;{const S=RS(),T=foes[tgt];S.shots++;S.pegs+=popped;S.crit=Math.max(S.crit,crits);if(shot>S.best){S.best=shot;S.bestK=curK;S.bestF=T&&T.def?T.def.name:''}}
   for(const p of pegs)if(p.hit){burst(p.x,p.y,'#ff9a4d',4);pops.push({x:p.x,y:p.y,t:0})}
   clearHit();clearObs();
-  if(has('candle')){const h=hurtHero(2);if(h)pop(135,115,'−'+h+' свеча','#ff5c7a',22)}
+  if(has('candle')){const h=hurtHero(1);if(h)pop(135,115,'−'+h+' свеча','#ff5c7a',22)}
   if(has('compost')){const h=Math.floor(popped/15)*2;if(h>0&&heroHp<HERO_MAX){sfx.heal();heroHp=Math.min(HERO_MAX,heroHp+h);pop(135,115,'+'+h+' здоровья','#7ee08a',26)}}
   if(pegs.filter(p=>!p.hit).length<30){const B=makeBoard();pegs=B.pegs;obs=B.obs;banner={s:'Поле обновилось',t:0}}moveCrits();
   state='hero';t=0;fired=false;setAnim(shot>0?'attack':'idle')}
