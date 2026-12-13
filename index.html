@@ -2301,19 +2301,21 @@ function drawBookDet(){pageBG();const P=page,[k,c]=BOOK[P.i],d=ENEMIES[k],A=ABIL
     txt('Умение: '+A.n,W/2,y+26,21,'#e0ccff',null,true);pwrap(A.d,W/2,y+54,480,18,'#e6e1f5',24);y+=h+22}
   pwrap(BDESC[k]||'',W/2,y+14,510,21,'#f4ecff',29);
   txt(P.fb?'Ткни по монстру, чтобы стукнуть':'Ткни по монстру, чтобы стукнуть. Листай стрелками',W/2,964,16,'#7d7aa0')}
-const UROW=i=>({x:30,y:206+i*66,w:540,h:62});
-function drawUnl(){const P=page,UT=198,UB=862,uh=UNL.length*66+4;P.mx=Math.max(0,uh-(UB-UT));P.sc=Math.max(0,Math.min(P.mx,P.sc));pageBG();shadowTxt('Открытия',W/2,52,40,'#ffd27a');
+function unlText(u){return u.t==='nose'?'Реликвия за сильного врага подбирается под твои связки':u.t==='relic'?RELICS[u.k].d:BAGS[u.k].d}
+function unlLay(){ctx.font='14px '+F;let y=206;return UNL.map(u=>{const ok=META.seeds>=u.at,L=[];if(ok){let line='';for(const q of unlText(u).split(' ')){const t=line?line+' '+q:q;if(ctx.measureText(t).width>370&&line){L.push(line);line=q}else line=t}L.push(line)}const h=Math.max(62,38+L.length*18+6),r={x:30,y,w:540,h,L};y+=h+4;return r})}
+function drawUnl(){const P=page,UT=198,UB=862,LAY=unlLay(),uh=LAY[LAY.length-1].y+LAY[LAY.length-1].h-206+4;P.mx=Math.max(0,uh-(UB-UT));P.sc=Math.max(0,Math.min(P.mx,P.sc));pageBG();shadowTxt('Открытия',W/2,52,40,'#ffd27a');
   seedLine(101);
   txt('Забегов: '+META.runs+'   ·   Побед: '+META.wins,W/2,134,18,'#a9a6d6');
   const nx=UNL.find(u=>u.at>META.seeds),pi=UNL.indexOf(nx),lo=pi>0?UNL[pi-1].at:0;if(!ux3('trk',52,153,496,32,22)){rr(60,158,480,22,11);ctx.fillStyle='#0a0b1c';ctx.fill()}
   if(nx){if(!ux3('fill',60,158,Math.max(22,480*(META.seeds-lo)/(nx.at-lo)),22,22)){rr(60,158,Math.max(22,480*(META.seeds-lo)/(nx.at-lo)),22,11);ctx.fillStyle='#e8c060';ctx.fill()}txt(META.seeds+' / '+nx.at+' до следующего',W/2,169,14,'#fff',null,true)}
   else{if(!ux3('hpG',60,158,480,22,14)){rr(60,158,480,22,11);ctx.fillStyle='#7ee08a';ctx.fill()}txt('Открыто всё',W/2,169,14,'#14301a',null,true)}
   ctx.save();ctx.beginPath();ctx.rect(0,UT,W,UB-UT);ctx.clip();
-  UNL.forEach((u,i)=>{const b=UROW(i);b.y-=P.sc;if(b.y>UB||b.y+b.h<UT)return;const ok=META.seeds>=u.at;if(!ux9('plate',b.x,b.y,b.w,b.h,18,14)){rr(b.x,b.y,b.w,b.h,12);ctx.fillStyle=ok?'#1f2350':'#14152e';ctx.fill();ctx.strokeStyle=ok?'#7ee08a':'#34365e';ctx.lineWidth=2;ctx.stroke()}
-    ctx.save();if(!ok)ctx.globalAlpha=0.5;if(u.t==='relic')relicIcon(u.k,b.x+38,b.y+31,21);else if(u.t==='nose')txt('Н',b.x+38,b.y+33,34,'#ffd27a',null,true);else bagIcon(u.k,b.x+38,b.y+35,0.75,!ok);ctx.restore();
-    const n=u.t==='nose'?'Нюх':u.t==='relic'?RELICS[u.k].n:'Сумка «'+BAGS[u.k].n+'»',d=u.t==='nose'?'Реликвия за сильного врага подбирается под твои связки':u.t==='relic'?RELICS[u.k].d:BAGS[u.k].d;
-    txt(n,b.x+74,b.y+19,19,ok?'#fff':'#8a86b8','left',true);
-    ctx.font='14px '+F;let dd=d;while(ctx.measureText(dd).width>370&&dd.length>8)dd=dd.slice(0,-2);if(dd!==d)dd=dd.replace(/[ ,.]*$/,'')+'…';txt(dd,b.x+74,b.y+44,14,ok?'#c9c3e6':'#6c6a90','left');
+  UNL.forEach((u,i)=>{const b=Object.assign({},LAY[i]);b.y-=P.sc;if(b.y>UB||b.y+b.h<UT)return;const ok=META.seeds>=u.at;if(!ux9('plate',b.x,b.y,b.w,b.h,18,14)){rr(b.x,b.y,b.w,b.h,12);ctx.fillStyle=ok?'#1f2350':'#14152e';ctx.fill();ctx.strokeStyle=ok?'#7ee08a':'#34365e';ctx.lineWidth=2;ctx.stroke()}
+    if(!ok){rr(b.x+14,b.y+b.h/2-24,48,48,8);ctx.fillStyle='#0a0b1c';ctx.fill();ctx.strokeStyle='#34365e';ctx.lineWidth=2;ctx.stroke();txt('?',b.x+38,b.y+b.h/2+2,30,'#6c6a90',null,true)}
+    else{ctx.save();if(u.t==='relic')relicIcon(u.k,b.x+38,b.y+31,21);else if(u.t==='nose')txt('Н',b.x+38,b.y+33,34,'#ffd27a',null,true);else bagIcon(u.k,b.x+38,b.y+35,0.75,false);ctx.restore()}
+    if(ok){const n=u.t==='nose'?'Нюх':u.t==='relic'?RELICS[u.k].n:'Сумка «'+BAGS[u.k].n+'»';
+      txt(n,b.x+74,b.y+19,19,'#fff','left',true);b.L.forEach((l,j)=>txt(l,b.x+74,b.y+44+j*18,14,'#c9c3e6','left'))}
+    else txt('???',b.x+74,b.y+b.h/2,19,'#8a86b8','left',true);
     if(ok){if(!uIcon(13,b.x+b.w-30,b.y+b.h/2,30))txt('✓',b.x+b.w-30,b.y+b.h/2,28,'#7ee08a',null,true)}else{seedIcon(b.x+b.w-62,b.y+b.h/2,9);txt(String(u.at),b.x+b.w-16,b.y+b.h/2+1,19,'#e8d29a','right',true)}});
   ctx.restore();if(P.mx>0){const th=Math.max(24,(UB-UT)*(UB-UT)/uh),ty=UT+(UB-UT-th)*P.sc/P.mx;uxV('sbT',582,UT,14,UB-UT,14);if(!uxV('sbH',582,ty,14,th,24)){rr(586,ty,6,th,3);ctx.fillStyle='rgba(255,255,255,.25)';ctx.fill()}}
 
