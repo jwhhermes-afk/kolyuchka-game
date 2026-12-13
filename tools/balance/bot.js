@@ -6,8 +6,8 @@ if (process.argv[5]) D(require('fs').readFileSync(process.argv[5],'utf8'));
 // LOCK=1 вместе с GIVE: бот получает только выданные реликвии, остальные (из наград, лавки, сундуков) не берутся. Так видна сила одной сборки.
 if (process.env.LOCK) D(`window.__lock=${JSON.stringify((process.env.GIVE||'').split(',').filter(Boolean))};{const _a=addRelic;addRelic=function(k){if(window.__lock.indexOf(k)<0)return;return _a(k)}}`);
 D(`window.__snap=function(){return{pegs:(()=>{const c=pegs.map(p=>Object.assign({},p));c.forEach((p,i)=>{if(pegs[i].pair)p.pair=c[pegs.indexOf(pegs[i].pair)]});return c})(),obs:obs.map(o=>Object.assign({},o)),
- v:[ball,shot,crits,popped,booms,fuses,bolts,extraBalls,usedBreakfast,state,t,fly,stuck,banner,springKick,ghostLeft,cur,curK,heroHp,lastShot,sel,hand.slice(),fired,quillLeft,proj,hero,falls.slice(),pearlN],coins:run.coins,stock:Object.assign({},run.stock)}}`);
-D(`window.__rest=function(s){pegs=s.pegs;obs=s.obs;[ball,shot,crits,popped,booms,fuses,bolts,extraBalls,usedBreakfast,state,t,fly,stuck,banner,springKick,ghostLeft,cur,curK,heroHp,lastShot,sel,hand,fired,quillLeft,proj,hero,falls,pearlN]=s.v;run.coins=s.coins;run.stock=s.stock}`);
+ v:[ball,shot,crits,popped,booms,fuses,bolts,extraBalls,usedBreakfast,state,t,fly,stuck,banner,springKick,ghostLeft,cur,curK,heroHp,lastShot,sel,hand.slice(),fired,quillLeft,proj,hero,falls.slice(),pearlN],coins:run.coins,sh:typeof heroSh!=='undefined'?heroSh:0,stock:Object.assign({},run.stock)}}`);
+D(`window.__rest=function(s){pegs=s.pegs;obs=s.obs;[ball,shot,crits,popped,booms,fuses,bolts,extraBalls,usedBreakfast,state,t,fly,stuck,banner,springKick,ghostLeft,cur,curK,heroHp,lastShot,sel,hand,fired,quillLeft,proj,hero,falls,pearlN]=s.v;run.coins=s.coins;run.stock=s.stock;if(typeof heroSh!=='undefined')heroSh=s.sh}`);
 D(`window.__fly=function(ax,ay,idx){window.__game.fire(ax,ay,idx);let n=0;while(state==='fly'&&n<3000){update(1/60);n++}return shot}`);
 D(`window.__fwd=function(){let n=0;while(scene==='battle'&&state!=='aim'&&state!=='win'&&state!=='lose'&&n<20000){update(1/60);n++}if(state==='win'||state==='lose'){let m=0;while(m<10){update(1/60);m++}}return state}`);
 const dt = 1 / 60;
@@ -77,7 +77,7 @@ function chooseNode(opts) {
 function room() {
   const R = D('room'), opts = R.opts, hp = D('heroHp/HERO_MAX'), type = R.type;
   let pick = -1;
-  const en = opts.map(o => o.ok);
+  const en = opts.map(o => o.ok && !o.mg); // мини-игры и перековку бот не трогает
   if (type === 'forge') pick = en.indexOf(true);
   else if (type === 'chest') pick = en[1] ? 1 : 0;
   else if (type === 'trader') pick = en[0] ? 0 : en[2] ? 2 : -1;
@@ -95,6 +95,9 @@ function shop() {
   D("scene='map';shop=null");
 }
 function reward() {
+  if (process.env.SMART && D('typeof rerollReward==="function"') && D('rw.el') && !D('rw.rr') && D('run.coins>=rrPrice()+50')) { // сильный игрок перебрасывает реликвии сильного врага, если ни одна не в его семьи
+    const held = D('run.relics.slice()'), RT = D('RTAG'), tg = {}; held.forEach(r => (RT[r] || []).forEach(x => tg[x] = 1));
+    const ks = D('rw.opts.map(o=>o.k||"")'); if (held.length >= 2 && !ks.some(k => (RT[k] || []).some(x => tg[x]))) D('rerollReward()'); }
   const o = D('rw.opts.map(o=>o.t+":"+(o.k||"")+":"+(o.t==="relic"?(RELICS[o.k].curse?1:0):0))');
   let i = o.findIndex(s => s.startsWith('relic') && s.endsWith(':0'));
   if (process.env.SMART) { // игрок, который собирает связки: берёт реликвию с максимумом общих семейств, проклятые тоже если связка
