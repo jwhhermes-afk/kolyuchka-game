@@ -1185,7 +1185,10 @@ function damageFoe(f,dmg,carry){if(f.sh>0&&dmg>0){const a=Math.min(f.sh,dmg);f.s
   if(f.hp<=0){f.dead=true;f.fade=0;setFoe(f,'lose');retarget();const A=ABIL[f.key];if(A&&A.death)A.death(f)}else{setFoe(f,'hurt');const A=ABIL[f.key];if(A&&A.hurt)A.hurt(f)}}
 const NT={fight:{n:'Бой',c:'#b8433f'},elite:{n:'Сильный враг',c:'#7b3fa8'},shop:{n:'Магазин',c:'#c9962a'},rest:{n:'Отдых',c:'#3f9a5a'},boss:{n:'Босс',c:'#d4a017'},forge:{n:'Кузница',c:'#c4561f'},chest:{n:'Сундук',c:'#8a5a2b'},trader:{n:'Торговец',c:'#5b3fa8'},altar:{n:'Алтарь',c:'#a8324f'},well:{n:'Колодец',c:'#2f7fa8'},event:{n:'Событие',c:'#3f8f7a'},bonus:{n:'Доска удачи',c:'#3a2a10'}};
 const BOSSK=null;
-const PRICE={heavy:30,fire:40,ghost:45,drill:45,pearl:50},HEAL_PRICE=25,HEAL_AMT=20;
+/* экономика: win — монеты за победу по актам, pick — карточка +15 монет в наградах (0: вместо неё +10 здоровья), price — цены по актам, hp — цена «+5 к здоровью» в лавке (0: нет) */
+const ECO={"win": [1, 0.85, 0.75], "pick": 0, "price": [1, 1.2, 1.4], "hp": 50};
+const cP=n=>Math.max(1,Math.round(n*ECO.price[run?run.act:0]/5)*5);
+const PRICE0={heavy:30,fire:40,ghost:45,drill:45,pearl:50},PRICE=new Proxy(PRICE0,{get:(o,k)=>k in o?cP(o[k]):undefined}),HEAL_AMT=20;let HEAL_PRICE=25;const hpPrice=()=>cP(ECO.hp+25*(run.hpb||0)),buyHp=()=>{run.coins-=hpPrice();run.hpb=(run.hpb||0)+1;HERO_MAX+=5;heroHp+=5};
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const inBox=(p,b)=>p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;
 
@@ -1235,11 +1238,11 @@ function walkTick(dt){if(!walk)return;walk.t+=dt;if(Math.floor(walk.t/0.22)!==Ma
 function drawWalker(){if(!walk||!SPR.walk.complete||!SPR.walk.naturalWidth)return;const k=Math.min(1,walk.t/walk.dur),e=k*k*(3-2*k),x=walk.x0+(walk.n.x-walk.x0)*e,y=walk.y0+(walk.n.y-walk.y0)*e,z=0.3,f=Math.floor(walk.t/0.11)%6;
   ctx.save();ctx.translate(x,y+18);if(walk.n.x<walk.x0-6)ctx.scale(-1,1);ctx.drawImage(SPR.walk,f*300,0,300,260,-130*z,-237*z,300*z,260*z);ctx.restore()}
 function enterNode(n){run.cur=n;n.done=true;uiT=0;
-  if(n.type==='shop'){scene='shop';{const pool=relPool();shop={msg:'',relic:pool.length?rnd(pool):null,sold:false}}}
+  if(n.type==='shop'){scene='shop';HEAL_PRICE=cP(25);{const pool=relPool();shop={msg:'',relic:pool.length?rnd(pool):null,sold:false}}}
   else if(n.type==='rest'){scene='rest';run.madOff=run.mad||0;run.mad=0}
   else if(ROOMS[n.type])openRoom(n.type);
   else startBattle(n.enc)}
-function onWin(){sfx.win();rewardBall=null;let c=0;const k=foes.length>1?0.8:1;for(const f of foes){const d=f.def;if(d.coins)c+=Math.round((d.coins[0]+Math.floor(Math.random()*(d.coins[1]-d.coins[0]+1)))*k)}c=Math.round(c*(ST(1)?0.8:1));if(has('generous'))c+=(encInfo.elite||encInfo.boss)?12:5;if(famN('coin')>=2)c+=Math.max(1,Math.round(c*0.1));rewardCoins=c;run.coins+=c;if(has('moss'))heal(4);RS().coins+=c;run.fights++;if(encInfo.boss)run.bs=(run.bs||0)+1;else if(encInfo.elite)run.el=(run.el||0)+1}
+function onWin(){sfx.win();rewardBall=null;let c=0;const k=foes.length>1?0.8:1;for(const f of foes){const d=f.def;if(d.coins)c+=Math.round((d.coins[0]+Math.floor(Math.random()*(d.coins[1]-d.coins[0]+1)))*k)}c=Math.round(c*(ST(1)?0.8:1));if(has('generous'))c+=(encInfo.elite||encInfo.boss)?12:5;if(famN('coin')>=2)c+=Math.max(1,Math.round(c*0.1));c=Math.round(c*ECO.win[run.act]);rewardCoins=c;run.coins+=c;if(has('moss'))heal(4);RS().coins+=c;run.fights++;if(encInfo.boss)run.bs=(run.bs||0)+1;else if(encInfo.elite)run.el=(run.el||0)+1}
 function nextAct(){run.act++;run.map=makeMap(run.act);run.bgc=null;run.cur=null;mapFocus(true);const h=Math.round(HERO_MAX*0.35);heroHp=Math.min(HERO_MAX,heroHp+h);toast={s:'Акт '+(run.act+1)+'. Привал по пути: +'+h+' здоровья',t:0}}
 function battleEnd(){if(tut){page={k:'tut',i:0,t:0,sc:0,drag:null,poke:0};sfx.pick();return}if(state==='lose'){bankRun(false);if(sumR){scene='sum';uiT=0}else openPrep();return}if(encInfo.boss){if(run.act+1>=ACTS.length){scene='victory';uiT=0;bankRun(true)}else{run.pendAct=true;makeReward(true)}}else makeReward(encInfo.elite)}
 
@@ -1542,19 +1545,19 @@ const join=a=>cap1(a.filter(Boolean).join('. '));
 function openRoom(type){if(type==='bonus'){openBonus();return}uiT=0;scene='room';const R={type,title:ROOMS[type].t,text:'',res:null,msg:'',opts:[],extra:null};room=R;
   const O=(t,s,ok,f)=>R.opts.push({t,s,ok:ok!==false,f});
   if(type==='forge'){R.text='Горит горн. Кузнец-крот постукивает молоточком: «Заточу любой шар. Чем острее, тем дороже».';
-    for(const k of['plain'].concat(shuffle(spPool()).slice(0,1))){const u=run.up[k]||0,pr=k==='plain'?40+30*u:35+25*u;
+    for(const k of['plain'].concat(shuffle(spPool()).slice(0,1))){const u=run.up[k]||0,pr=cP(k==='plain'?40+30*u:35+25*u);
       O('Заточить: '+BT[k].n.toLowerCase()+' шар',u>=upCap(k)?'Предел: +'+u+' за штырь':'+1 урон за штырь за '+pr+' монет (сейчас +'+u+')',u<upCap(k)&&run.coins>=pr,()=>{pay(pr);return upBall(k)})}
-    {const n=run.relics.length,pr=30;R.opts.push({t:'Перековать реликвию',s:n?pr+' монет: отдать одну, получить новую':'Нечего перековывать',ok:n>0&&run.coins>=pr&&relPool().length>0,mg:()=>reforgeStart(pr)})}}
+    {const n=run.relics.length,pr=cP(30);R.opts.push({t:'Перековать реликвию',s:n?pr+' монет: отдать одну, получить новую':'Нечего перековывать',ok:n>0&&run.coins>=pr&&relPool().length>0,mg:()=>reforgeStart(pr)})}}
   else if(type==='chest'){R.text='В корнях лежит старый сундук. Замок поцарапан, а рядом торчит что-то острое. Похоже на ловушку.';
     O('Рвануть крышку','Внутри реликвия. Но 50%: ловушка',true,()=>{const m='Внутри '+giveRelic(true).toLowerCase();if(Math.random()<0.5){if(Math.random()<0.5)return m+'. Ловушка! −'+hurtHero(14)+' здоровья';return m+'. Ловушка! Штыри прокляты: '+curse(3)}return m+'. Ловушка не сработала!'});
-    O('Обезвредить замок','60 монет, реликвия без ловушки',run.coins>=60,()=>{pay(60);return'Щёлк! '+giveRelic(true)});
+    O('Обезвредить замок',cP(60)+' монет, реликвия без ловушки',run.coins>=cP(60),()=>{pay(cP(60));return'Щёлк! '+giveRelic(true)});
     R.opts.push({t:'Вскрыть отмычкой',s:'Мини-игра: попади в зелёное 3 раза',ok:true,mg:lockStart})}
   else if(type==='trader'){const pool=relPool(),k=pool.length?rnd(pool):null;
     R.text=k?'«Редкий товар для тех, кто не боится заплатить», — шепчет торговец.':'«Реликвий у меня сегодня нет. Но есть шары».';R.extra=k;
-    if(k){const pr=RELICS[k].curse?70:110;O('Купить реликвию',pr+' монет',run.coins>=pr,()=>{pay(pr);addRelic(k);return'Куплено: «'+RELICS[k].n+'»'});
+    if(k){const pr=cP(RELICS[k].curse?70:110);O('Купить реликвию',pr+' монет',run.coins>=pr,()=>{pay(pr);addRelic(k);return'Куплено: «'+RELICS[k].n+'»'});
       const mine=run.relics.filter(x=>x!=='glass');const give=mine.length?rnd(mine):null;
       O('Обменять реликвию',give?'Отдать «'+RELICS[give].n+'», взять эту':'Нечего менять',!!give,()=>{run.relics.splice(run.relics.indexOf(give),1);addRelic(k);return'Обмен: «'+RELICS[give].n+'» на «'+RELICS[k].n+'»'})}
-    O('Набор шаров',(k?'55':'40')+' монет: по одному каждого особого',run.coins>=(k?55:40),()=>{pay(k?55:40);SPK.forEach(x=>run.stock[x]++);sfx.pick();return'Три особых шара в сумке'})}
+    O('Набор шаров',cP(k?55:40)+' монет: по одному каждого особого',run.coins>=cP(k?55:40),()=>{pay(cP(k?55:40));SPK.forEach(x=>run.stock[x]++);sfx.pick();return'Три особых шара в сумке'})}
   else if(type==='altar'){R.text='Тёмный камень с выемкой для капли крови. «Отдай немного себя, получишь больше», — шепчет ветер.';
     O('Малая жертва','−10 здоровья, +45 монет',heroHp>10,()=>{const h=hurtHero(10);return'−'+h+' здоровья. '+gold(45)});
     O('Кровь за силу','−18 здоровья, +1 урон обычному шару',heroHp>18&&(run.up.plain||0)<PLAINCAP,()=>{const h=hurtHero(18);return'−'+h+' здоровья. '+upBall('plain')});
@@ -1835,14 +1838,14 @@ function pickRelics(n){let pool=shuffle(relPool());if(META.seeds>=400&&run.relic
 function makeReward(elite){let opts=[];
   if(elite)opts=pickRelics(3).map(k=>({t:'relic',k}));
   if(!opts.length){const sp=shuffle(spPool());
-    const cand=[{t:'ball',k:sp[0]},{t:'ball',k:sp[1]},{t:'coin'}];if((run.up.plain||0)<UPMAX)cand.push({t:'up',k:'plain'});
+    const cand=[{t:'ball',k:sp[0]},{t:'ball',k:sp[1]},ECO.pick?{t:'coin'}:{t:'heal'}];if((run.up.plain||0)<UPMAX)cand.push({t:'up',k:'plain'});
     opts=shuffle(cand).slice(0,3)}
   rw={opts,elite:elite&&opts[0].t==='relic',el:elite,rr:0};scene='reward';uiT=0}
 function pickReward(i){sfx.pick();const o=rw.opts[i];let m='';
   if(o.t==='relic'){addRelic(o.k);m='Реликвия: '+RELICS[o.k].n;if(run.famMsg){m=run.famMsg;run.famMsg=null}}
   else if(o.t==='ball'){run.stock[o.k]++;m='Шар в сумку: '+BT[o.k].n}
   else if(o.t==='up'){run.up[o.k]=(run.up[o.k]||0)+1;m='Улучшен шар: '+BT[o.k].n}
-  else{run.coins+=15;m='+15 монет'}
+  else if(o.t==='heal'){m='Ягода: '+hl(10)}else{run.coins+=15;m='+15 монет'}
   rw=null;scene='map';uiT=0;toast={s:m,t:0};if(run.pendAct){run.pendAct=false;nextAct();startAct()}}
 function drawReward(){sceneBG();fxScene('plain');hud();txt('Награда',W/2,104,44,'#ffd27a',null,true);txt(rw.elite?'Сильный враг побеждён. Выбери реликвию':'Выбери одну награду',W/2,150,20,'#c9c3e6');
   rw.opts.forEach((o,i)=>{const c=RW(i),cy=c.y+c.h/2,R=o.t==='relic'?RELICS[o.k]:null;
@@ -1852,7 +1855,7 @@ function drawReward(){sceneBG();fxScene('plain');hud();txt('Награда',W/2,
     if(o.t==='relic'){relicIcon(o.k,c.x+74,cy,44);title=R.n;desc=R.d}
     else if(o.t==='ball'){drawBall(c.x+74,cy,o.k,o.k==='fire'?1.5:1.3);title='Шар: '+BT[o.k].n;desc=BT[o.k].d+'. Одноразовый'}
     else if(o.t==='up'){drawBall(c.x+74,cy,o.k,o.k==='fire'?1.5:1.3);txt('+1',c.x+112,c.y+36,28,'#7ee08a',null,true);const u=run.up[o.k]||0;title='Улучшение обычного шара';desc='Каждый штырь даёт на 1 урона больше, насовсем'+(u?' (уже +'+u+')':'')}
-    else{coinIcon(c.x+74,cy,36);title='+15 монет';desc='Пригодятся в магазине'}
+    else if(o.t==='heal'){heartIcon(c.x+74,cy,30,'#ff6b8a');title='Лесная ягода';desc='+10 здоровья сейчас'}else{coinIcon(c.x+74,cy,36);title='+15 монет';desc='Пригодятся в магазине'}
     txt(title,c.x+152,c.y+(R&&R.curse?38:48),R?24:26,'#fff','left',true,c.w-152-16);
     if(R&&R.curse)txt('Проклятие',c.x+152,c.y+66,18,'#ff5c7a','left',true);
     wrap(desc,c.x+152,c.y+(R&&R.curse?96:92),c.w-172,20,'#c9c3e6',26,'left')});
@@ -1861,8 +1864,8 @@ function drawReward(){sceneBG();fxScene('plain');hud();txt('Награда',W/2,
 /* ---- нажатия ---- */
 const shopKs=()=>spPool();
 const shopCard=i=>({x:(shopKs().length>3?107:156)+i*98,y:436,w:92,h:166});
-const SRRB={x:426,y:632,w:134,h:58},srrPrice=()=>20+10*(shop.rr||0);const RELB={x:184,y:626,w:234,h:70},relPrice=k=>Math.round((RELICS[k].curse?50:75)*(has('scales')?0.8:1));
-const HEALB={x:60,y:804,w:480,h:70},LEAVE={x:150,y:890,w:300,h:70};
+const SRRB={x:426,y:632,w:134,h:58},srrPrice=()=>20+10*(shop.rr||0);const RELB={x:184,y:626,w:234,h:70},relPrice=k=>Math.round(cP(RELICS[k].curse?50:75)*(has('scales')?0.8:1));
+const HEALB0={x:60,y:804,w:480,h:70},HEALB2={x:40,y:804,w:256,h:70},HPB={x:304,y:804,w:256,h:70},HB=()=>ECO.hp?HEALB2:HEALB0,LEAVE={x:150,y:890,w:300,h:70};
 const RESTB=[{x:50,y:772,w:500,h:80},{x:50,y:864,w:500,h:80}];
 const VICB={x:150,y:640,w:300,h:84};
 function uiTap(p,sc){
@@ -1873,7 +1876,8 @@ function uiTap(p,sc){
   if(scene==='map'){const wy=p.y+(sc===undefined?mapScroll:sc);if(walk)return;for(const n of reachable()){const r=n.type==='boss'?46:34;if((p.x-n.x)**2+(wy-n.y)**2<=r*r){startWalk(n);return}}}
   else if(scene==='shop'){
     for(let i=0,SK=shopKs();i<SK.length;i++)if(inBox(p,shopCard(i))){const k=SK[i];if(run.coins>=PRICE[k]){run.coins-=PRICE[k];sfx.coin();run.stock[k]++;shop.msg='Куплен шар: '+BT[k].n+' (на один бросок)'}else shop.msg='Не хватает монет';return}
-    if(inBox(p,HEALB)){if(heroHp>=HERO_MAX)shop.msg='Здоровье и так полное';else if(run.coins<HEAL_PRICE)shop.msg='Не хватает монет';else{run.coins-=HEAL_PRICE;sfx.heal();heroHp=Math.min(HERO_MAX,heroHp+HEAL_AMT);shop.msg='Вылечились'}return}
+    if(ECO.hp&&inBox(p,HPB)){if(run.coins<hpPrice())shop.msg='Не хватает монет';else{buyHp();sfx.heal();shop.msg='Здоровье навсегда +5'}return}
+    if(inBox(p,HB())){if(heroHp>=HERO_MAX)shop.msg='Здоровье и так полное';else if(run.coins<HEAL_PRICE)shop.msg='Не хватает монет';else{run.coins-=HEAL_PRICE;sfx.heal();heroHp=Math.min(HERO_MAX,heroHp+HEAL_AMT);shop.msg='Вылечились'}return}
     if(shop.relic&&!shop.sold&&relPool().length>1&&inBox(p,SRRB)){const pr=srrPrice(),pl=relPool().filter(k=>k!==shop.relic);if(!pl.length)shop.msg='Других реликвий нет';else if(run.coins<pr)shop.msg='Не хватает монет';else{run.coins-=pr;sfx.coin();shop.rr=(shop.rr||0)+1;shop.relic=rnd(pl);shop.msg='На полке другая реликвия'}return}
     if(shop.relic&&!shop.sold&&inBox(p,RELB)){const k=shop.relic;if(run.coins<relPrice(k))shop.msg='Не хватает монет';else{run.coins-=relPrice(k);shop.sold=true;sfx.coin();addRelic(k);shop.msg=run.famMsg||('Куплена реликвия: '+RELICS[k].n);run.famMsg=null;if(has('scales')&&!shop.second){const pl=relPool();if(pl.length){shop.second=1;shop.relic=rnd(pl);shop.sold=false;shop.msg='Весы торговца: на полке ещё одна!'}}}return}
     if(inBox(p,LEAVE)){scene='map';shop=null}}
@@ -1962,7 +1966,7 @@ function drawShop(){sceneImg(cimg(SHOPBG,CAVE.shop));fxScene('shop');hud();shado
   else if(shop.relic){backBar(150,716,300,34);txt('Реликвия куплена',W/2,733,17,'#a9a6d6',null,null,276)}
   if(shop.relic&&!shop.sold&&relPool().length>1){const pr=srrPrice();btn(SRRB,'Сменить '+pr,run.coins>=pr,19)}
   if(shop.msg){backBar(110,764,380,32);txt(shop.msg,W/2,780,17,'#7fd3ff',null,true,356)}
-  btn(HEALB,'Лечение +'+HEAL_AMT+' здоровья за '+HEAL_PRICE,heroHp<HERO_MAX&&run.coins>=HEAL_PRICE,23);
+  if(ECO.hp){btn(HEALB2,'Лечение +'+HEAL_AMT+' за '+HEAL_PRICE,heroHp<HERO_MAX&&run.coins>=HEAL_PRICE,20);btn(HPB,'Здоровье +5 навсегда: '+hpPrice(),run.coins>=hpPrice(),20)}else btn(HEALB0,'Лечение +'+HEAL_AMT+' здоровья за '+HEAL_PRICE,heroHp<HERO_MAX&&run.coins>=HEAL_PRICE,23);
   btn(LEAVE,'Уйти',true,30)}
 function drawRest(){sceneImg(cimg(RESTBG,CAVE.rest));fxScene('rest');hud();shadowTxt('Привал',W/2,112,40,'#9ff0a8');
   backBar(80,140,440,34);txt('Колючка греется у костра. Выбери одно:',W/2,157,19,'#e6e1f5',null,null,416);if(run.madOff){backBar(150,184,300,28);txt('Безумие прошло у костра',W/2,198,16,'#9ff8e0',null,null,276)}

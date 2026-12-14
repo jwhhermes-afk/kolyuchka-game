@@ -11,6 +11,10 @@ D(`window.__rest=function(s){pegs=s.pegs;obs=s.obs;[ball,shot,crits,popped,booms
 D(`window.__fly=function(ax,ay,idx){window.__game.fire(ax,ay,idx);let n=0;while(state==='fly'&&n<3000){update(1/60);n++}return shot}`);
 D(`window.__fwd=function(){let n=0;while(scene==='battle'&&state!=='aim'&&state!=='win'&&state!=='lose'&&n<20000){update(1/60);n++}if(state==='win'||state==='lose'){let m=0;while(m<10){update(1/60);m++}}return state}`);
 const dt = 1 / 60;
+// ECO: учёт монет по актам. E.a[акт].in/out[источник] += монеты. SPEND=thrifty: в лавке не скупает шары на остаток (как игрок, которому нечего брать).
+let E = null; const C = () => D('run.coins'), A = () => D('run.act');
+function eAdd(dir, cat, n) { if (!E || !n) return; const a = A(); const o = E.a[a] || (E.a[a] = { in: {}, out: {} }); o[dir][cat] = (o[dir][cat] || 0) + n; }
+function eDelta(cat, c0) { const d = C() - c0; if (d > 0) eAdd('in', cat, d); else if (d < 0) eAdd('out', cat, -d); }
 function pickAngle(idx) {
   if (K <= 1) { const a = (Math.random() * 2 - 1) * 1.45; return [Math.sin(a), Math.cos(a)]; }
   let best = null, bv = -1;
@@ -76,7 +80,7 @@ function chooseNode(opts) {
 }
 function room() {
   const R = D('room'), opts = R.opts, hp = D('heroHp/HERO_MAX'), type = R.type;
-  let pick = -1;
+  let pick = -1; const c0 = C();
   const en = opts.map(o => o.ok && !o.mg); // мини-игры и перековку бот не трогает
   if (type === 'forge') pick = en.indexOf(true);
   else if (type === 'chest') pick = en[1] ? 1 : 0;
@@ -85,16 +89,25 @@ function room() {
   else if (type === 'well') pick = -1;
   else { const c = []; for (let i = 0; i < opts.length; i++) if (en[i]) c.push(i); pick = hp > 0.45 ? c[Math.floor(Math.random() * Math.min(2, c.length))] : c[c.length - 1]; }
   if (pick >= 0 && pick !== undefined) D(`room.opts[${pick}].f()`);
+  eDelta('room_' + type, c0);
   D("room=null;scene='map'");
 }
 function shop() {
   let guard = 0;
+  if (E) E.shops[A()] = (E.shops[A()] || 0) + 1;
+  let c0 = C();
   while (guard++ < 10 && D('heroHp<HERO_MAX-12&&run.coins>=HEAL_PRICE')) D('run.coins-=HEAL_PRICE;heroHp=Math.min(HERO_MAX,heroHp+HEAL_AMT)');
+  eDelta('shop_heal', c0); c0 = C();
   if (D('shop.relic&&!shop.sold&&!RELICS[shop.relic].curse&&run.coins>=relPrice(shop.relic)')) D('run.coins-=relPrice(shop.relic);shop.sold=true;addRelic(shop.relic)');
-  while (guard++ < 20 && D('run.coins>=70')) D("{const k=rnd(shopKs());run.coins-=PRICE[k];run.stock[k]++}");
+  eDelta('shop_relic', c0); c0 = C();
+  if (process.env.SHOPX) { c0 = C(); D(process.env.SHOPX); eDelta('shop_new', c0); c0 = C(); }
+  if (process.env.SPEND === 'thrifty') { if (D('run.coins>=110')) D("{const k=rnd(shopKs());run.coins-=PRICE[k];run.stock[k]++}"); }
+  else while (guard++ < 20 && D('run.coins>=70')) D("{const k=rnd(shopKs());run.coins-=PRICE[k];run.stock[k]++}");
+  eDelta('shop_ball', c0);
   D("scene='map';shop=null");
 }
 function reward() {
+  const r0 = C();
   if (process.env.SMART && D('typeof rerollReward==="function"') && D('rw.el') && !D('rw.rr') && D('run.coins>=rrPrice()+50')) { // сильный игрок перебрасывает реликвии сильного врага, если ни одна не в его семьи
     const held = D('run.relics.slice()'), RT = D('RTAG'), tg = {}; held.forEach(r => (RT[r] || []).forEach(x => tg[x] = 1));
     const ks = D('rw.opts.map(o=>o.k||"")'); if (held.length >= 2 && !ks.some(k => (RT[k] || []).some(x => tg[x]))) D('rerollReward()'); }
@@ -107,8 +120,12 @@ function reward() {
     if (best >= 0) i = best; }
   if (i < 0) i = o.findIndex(s => s.startsWith('up'));
   if (i < 0) i = o.findIndex(s => s.startsWith('ball'));
+  if (process.env.COINPICK && !o[i < 0 ? 0 : i]?.startsWith('relic')) { const j = o.findIndex(s => s.startsWith('coin')); if (j >= 0 && Math.random() < +process.env.COINPICK) i = j; }
   if (i < 0) i = 0;
+  if (E) { const j = o.findIndex(s => s.startsWith('coin')); if (j >= 0) E.coinOff[A()] = (E.coinOff[A()] || 0) + 1; }
+  eDelta('reroll', r0); if (E && D('run.pendAct')) E.endC[A()] = C(); const r1 = C(), isCoin = (o[i] || '').startsWith('coin');
   D(`pickReward(${i})`);
+  eDelta(isCoin ? 'pick15' : 'relic_mole', r1);
 }
 // сумка, ступень и семечки в копилке берутся из окружения: BAG=b_fire STEP=2 SEEDS=999 node bot.js ...
 const BAG = process.env.BAG || 'base', STEP = +(process.env.STEP || 0), SEEDS = +(process.env.SEEDS || 0);
@@ -122,6 +139,8 @@ for (let r = 0; r < RUNS; r++) {
   let given = 0;
   if (process.env.GIVE && !process.env.GIVEGAP) for (const k of process.env.GIVE.split(',')) D(`addRelic('${k}')`);
   const log = { fights: [], end: null };
+  if (process.env.ECO) { E = { a: {}, endC: {}, shops: {}, coinOff: {}, start: C() }; log.eco = E; }
+
   let steps = 0;
   while (steps++ < 400) {
     const sc = D('scene');
@@ -136,19 +155,22 @@ for (let r = 0; r < RUNS; r++) {
       const sc2 = D('scene');
       if (sc2 === 'battle') {
         const names = D('foes.map(f=>f.def.name)'), fhp = D('foes.reduce((a,f)=>a+f.max,0)');
+        const bc0 = C();
         const res = battle(log, type);
+        if (E) { const w = res.win ? D('rewardCoins') : 0; eAdd('in', 'win_' + type, w); eDelta('pegs', bc0 + w); }
         log.fights.push({ act, l, type, names, fhp, hp0, hp1: D('heroHp'), max: D('HERO_MAX'), up: D('run.up.plain||0'), med: res.shots.slice().sort((a,b)=>a-b)[Math.floor(res.shots.length/2)], mx: Math.max(0,...res.shots), fl: res.fl, turns: res.turns, avg: res.shots.reduce((a, b) => a + b, 0) / res.shots.length, win: res.win });
         if (!res.win) { log.end = 'dead'; log.at = { act, l, type, names }; break; }
         D('battleEnd()');
       } else if (sc2 === 'shop') shop();
       else if (sc2 === 'rest') { if (D('heroHp<HERO_MAX*0.7')) D('heroHp=Math.min(HERO_MAX,heroHp+restAmt())'); else D('HERO_MAX+=8;heroHp+=8'); D("scene='map'"); }
       else if (sc2 === 'room') room();
-      else if (sc2 === 'bonus') D('bonusSim()'); // доска удачи: 3 случайные лунки
+      else if (sc2 === 'bonus') { const c0 = C(); D('bonusSim()'); eDelta('bonus', c0); } // доска удачи: 3 случайные лунки
     } else if (sc === 'reward') reward();
     else if (sc === 'act') { D("actI=null;scene='map'"); }
     else if (sc === 'battle') { D('battleEnd()'); }
     else { log.end = 'scene:' + sc; break; }
   }
+  if (E) { E.endC[A()] = C(); E.lastAct = A(); }
   log.relics = D('run.relics.slice()'); log.hpEnd = D('heroHp'); log.maxHp = D('HERO_MAX'); log.up = D('Object.assign({},run.up)'); log.coins = D('run.coins');
   out.push(log);
   process.stderr.write('.');
