@@ -360,16 +360,22 @@ const BAGS={base:{n:'Походная',d:'Один огненный шар. Бе
  b_heavy:{n:'Тяжёлая',d:'Обычный шар бьёт на 1 сильнее, но прицел вдвое короче'}};
 const BAGK=Object.keys(BAGS);
 const STEPS=[{d:''},{d:'Монет за победу на 20% меньше'},{d:'Привал лечит меньше'},{d:'Черепов на досках больше'},{d:'В начале боя падают 2 плиты'},{d:'Нет огненного шара, враги на 10% крепче'}];
-const UNL=[{at:5,t:'relic',k:'nest'},{at:15,t:'bag',k:'b_fire'},{at:28,t:'relic',k:'wire'},{at:42,t:'relic',k:'piggy'},{at:60,t:'bag',k:'b_greed'},
- {at:80,t:'relic',k:'powder'},{at:105,t:'relic',k:'shell'},{at:130,t:'bag',k:'b_heavy'},{at:160,t:'relic',k:'storm'},{at:200,t:'relic',k:'amulet'},
- {at:25,t:'relic',k:'ember'},{at:35,t:'relic',k:'loupe'},{at:50,t:'relic',k:'furr'},{at:70,t:'relic',k:'mole'},{at:90,t:'relic',k:'smolder'},{at:120,t:'relic',k:'ground'},{at:140,t:'relic',k:'whistle'},{at:175,t:'relic',k:'tar'},{at:210,t:'relic',k:'penny'},{at:250,t:'relic',k:'rod'},{at:300,t:'relic',k:'crown'},{at:350,t:'relic',k:'candle'},{at:400,t:'nose'},{at:20,t:'relic',k:'spark'},{at:45,t:'relic',k:'flint'},{at:65,t:'relic',k:'grenade'},{at:100,t:'relic',k:'goldpow'},{at:150,t:'relic',k:'pelt'},{at:230,t:'relic',k:'ashfur'},{at:420,t:'relic',k:'detfuse'},{at:500,t:'relic',k:'pocket'},{at:600,t:'relic',k:'scales'}].sort((a,b)=>a.at-b.at);
-let META={seeds:0,runs:0,wins:0,step:0,bag:'base',sel:0},prep=null,sumR=null;
-function loadMeta(){try{const j=JSON.parse(localStorage.getItem('kol_meta')||'null');if(j)META=Object.assign(META,j)}catch(e){}}
+const UNL=[{at:10,t:'relic',k:'nest'},{at:30,t:'bag',k:'b_fire'},{at:56,t:'relic',k:'wire'},{at:84,t:'relic',k:'piggy'},{at:120,t:'bag',k:'b_greed'},{at:160,t:'relic',k:'powder'},{at:210,t:'relic',k:'shell'},{at:260,t:'bag',k:'b_heavy'},{at:320,t:'relic',k:'storm'},{at:400,t:'relic',k:'amulet'},{at:50,t:'relic',k:'ember'},{at:70,t:'relic',k:'loupe'},{at:100,t:'relic',k:'furr'},{at:140,t:'relic',k:'mole'},{at:180,t:'relic',k:'smolder'},{at:240,t:'relic',k:'ground'},{at:280,t:'relic',k:'whistle'},{at:350,t:'relic',k:'tar'},{at:420,t:'relic',k:'penny'},{at:500,t:'relic',k:'rod'},{at:600,t:'relic',k:'crown'},{at:700,t:'relic',k:'candle'},{at:800,t:'nose',k:'nose'},{at:40,t:'relic',k:'spark'},{at:90,t:'relic',k:'flint'},{at:130,t:'relic',k:'grenade'},{at:200,t:'relic',k:'goldpow'},{at:300,t:'relic',k:'pelt'},{at:460,t:'relic',k:'ashfur'},{at:840,t:'relic',k:'detfuse'},{at:1000,t:'relic',k:'pocket'},{at:1200,t:'relic',k:'scales'},{at:120,t:'relic',k:'toothpick'},{at:280,t:'relic',k:'glass'},{at:520,t:'relic',k:'compass'},{at:760,t:'relic',k:'lint'},{at:20,t:'meta',k:'m_hp1'},{at:70,t:'meta',k:'m_rel1'},{at:150,t:'meta',k:'m_hp2'},{at:220,t:'meta',k:'m_fire'},{at:340,t:'meta',k:'m_dmg'},{at:480,t:'meta',k:'m_hp3'},{at:660,t:'meta',k:'m_rel2'},{at:840,t:'meta',k:'m_coin'}].sort((a,b)=>a.at-b.at);
+/* усиления Колючки из копилки: действуют в каждом забеге */
+const MUP={m_hp1:{n:'Крепкие иголки',d:'Колючка начинает забег с 10 здоровья больше',i:'hp'},m_hp2:{n:'Крепкие иголки II',d:'Ещё +10 здоровья в начале забега',i:'hp'},m_hp3:{n:'Крепкие иголки III',d:'Ещё +10 здоровья в начале забега',i:'hp'},
+ m_rel1:{n:'Узелок в дорогу',d:'Забег начинается с одной случайной реликвией',i:'rel'},m_rel2:{n:'Второй узелок',d:'В начале забега ещё одна случайная реликвия',i:'rel'},
+ m_fire:{n:'Запасной уголёк',d:'В начале забега на 1 огненный шар больше',i:'fire'},m_dmg:{n:'Острые иголки',d:'Обычный шар бьёт на 1 сильнее',i:'dmg'},m_coin:{n:'Кошелёк ежа',d:'Забег начинается с 30 монетами',i:'coin'}};
+let META={seeds:0,runs:0,wins:0,step:0,bag:'base',sel:0,tw:{}},prep=null,sumR=null;
+function loadMeta(){try{const j=JSON.parse(localStorage.getItem('kol_meta')||'null');if(j){META=Object.assign(META,j);if(!META.v2){META.seeds*=2;META.v2=1;saveMeta()}}else META.v2=1;if(!META.tw)META.tw={}}catch(e){}}
 function ensureSeen(){if(META.seen)return;META.seen={};if(META.runs>0||META.wins>0||META.step>0){const all=META.wins>0||META.step>0;for(const[k]of BOOK)if(all||BOOK_ACT[k]===1)META.seen[k]=1}saveMeta()}
 function markSeen(keys){let ch=false;ensureSeen();for(const k of keys)if(!META.seen[k]){META.seen[k]=1;ch=true}if(ch)saveMeta()}
 function saveMeta(){try{localStorage.setItem('kol_meta',JSON.stringify(META))}catch(e){}}
 loadMeta();
 const unl=k=>{const u=UNL.find(q=>q.k===k);return!u||META.seeds>=u.at};
+const twN=()=>Object.keys(META.tw||{}).length,goldK=()=>!!(META.tw&&META.tw[5]);
+function applyMeta(){const n=k=>unl(k)?1:0,h=10*(n('m_hp1')+n('m_hp2')+n('m_hp3'))+5*twN();HERO_MAX+=h;heroHp+=h;
+  if(n('m_dmg'))run.up.plain=(run.up.plain||0)+1;if(n('m_coin'))run.coins+=30;if(n('m_fire'))run.stock.fire++;
+  for(const k of['m_rel1','m_rel2'])if(n(k)){const p=shuffle(relPool().filter(q=>!RELICS[q].curse));if(p.length)addRelic(p[0])}run.famMsg=null}
 const relPool=()=>RKEYS.filter(k=>run.relics.indexOf(k)<0&&unl(k));
 const ST=n=>!!(run&&(run.step||0)>=n);
 const stepHp=d=>ST(5)?1.1:1;
@@ -377,10 +383,10 @@ const restAmt=()=>Math.round(HERO_MAX*(ST(2)?0.25:0.375));
 const skullX=()=>run?(run.curse>0?0.06:0)+(ST(3)?0.03:0)+(run.bag==='b_greed'?0.04:0)+(has('amulet')?0.05:0)+(has('mole')?0.03:0):0;
 /* статистика забега для экрана итогов */
 const RS=()=>run?(run.st||(run.st={t:0,shots:0,best:0,bestK:'plain',bestF:'',dealt:0,taken:0,by:{},big:0,bigF:'',killer:'',crit:0,pegs:0,kills:0,coins:0,heal:0})):{by:{}};
-const unlName=u=>u.t==='nose'?'способность «Нюх»':u.t==='relic'?'реликвия «'+RELICS[u.k].n+'»':'сумка «'+BAGS[u.k].n+'»';
-function bankRun(won){if(!run||run.banked||run.tut)return;run.banked=1;const st=run.step||0,base=(run.fights||0)+2*(run.el||0)+4*(run.bs||0)+(won?8:0),g=Math.round(base*(1+0.25*st)),prev=META.seeds;
-  META.seeds+=g;META.runs++;let ns=false;if(won){META.wins++;if(st>=META.step&&st<STEPS.length-1){META.step=st+1;ns=true}}saveMeta();
-  sumR={won,g,prev,news:UNL.filter(u=>prev<u.at&&META.seeds>=u.at),ns:ns?st+1:0,fights:run.fights||0,act:run.act||0,st:JSON.parse(JSON.stringify(RS())),rel:run.relics.length,step:st,bag:run.bag};
+const unlName=u=>u.t==='meta'?'усиление «'+MUP[u.k].n+'»':u.t==='nose'?'способность «Нюх»':u.t==='relic'?'реликвия «'+RELICS[u.k].n+'»':'сумка «'+BAGS[u.k].n+'»';
+function bankRun(won){if(!run||run.banked||run.tut)return;run.banked=1;const st=run.step||0,base=(run.fights||0)+2*(run.el||0)+4*(run.bs||0)+(won?8:0),g=Math.round(base*(1+0.5*st)),prev=META.seeds;
+  META.seeds+=g;META.runs++;let ns=false,tw=0;if(won){META.wins++;if(st>=META.step&&st<STEPS.length-1){META.step=st+1;ns=true}if(st>=1&&!META.tw[st]){META.tw[st]=1;tw=st}}saveMeta();
+  sumR={won,g,prev,tw,news:UNL.filter(u=>prev<u.at&&META.seeds>=u.at),ns:ns?st+1:0,fights:run.fights||0,act:run.act||0,st:JSON.parse(JSON.stringify(RS())),rel:run.relics.length,step:st,bag:run.bag};
   {const S=sumR.st,pb=META.best||0;sumR.rec=pb>0&&S.best>pb;META.best=Math.max(pb,S.best||0);saveMeta()}}
 function openPrep(){sumR=null;if(META.runs===0){newRun();startAct();return}prep={bag:unl(META.bag)&&BAGS[META.bag]?META.bag:'base',step:Math.min(META.sel||0,META.step)};scene='prep';uiT=0}
 function startPrep(){META.bag=prep.bag;META.sel=prep.step;saveMeta();const o=prep;prep=null;newRun({bag:o.bag,step:o.step});sfx.pick();startAct()}
@@ -1009,9 +1015,9 @@ const ENEMIES={
   ktulh:{name:'Спящий Ктулх',spr:'ktulh',dash:0,nocrown:1,solo:1,hp:340,dmg:[10,13],s:0.98,f:'none',coins:[58,68],boss:1},
   som:{name:'Сом Дагон',spr:'som',dash:0.25,nocrown:1,solo:1,hp:360,dmg:[10,13],s:1.1,f:'none',coins:[58,68],boss:1}};
 const GHP=[1,0.7,0.55],GDM=[1,0.8,0.7];
-const ACTS=[{name:'Тёмный лес',rows:15,layers:[3,3,3,4,3,4,3,4,4,3,4,3,3,3,2],tint:'rgba(8,8,24,.28)',hp:[0.95,1.22],dm:[0.84,0.98],boss:['boss2','seedling'],bossName:'Хищный куст',bosses:[['boss2','seedling'],['boss0','rootG'],['boss1','slimeG']]},
- {name:'Пещера горного короля',rows:15,layers:[3,3,3,4,3,4,3,4,4,3,4,3,3,3,2],tint:'rgba(4,4,16,.16)',hp:[1.22,1.48],dm:[0.95,1.08],boss:['mking'],bossName:'Горный король',bosses:[['mking']]},
- {name:'Затонувший город',rows:15,layers:[3,3,3,4,3,4,3,4,4,3,4,3,3,3,2],tint:'rgba(2,8,16,.2)',hp:[1.72,2.08],dm:[1.22,1.4],boss:['ktulh'],bossName:'Спящий Ктулх',bosses:[['ktulh'],['som']]}];
+const ACTS=[{name:'Тёмный лес',rows:15,layers:[3,3,3,4,3,4,3,4,4,3,4,3,3,3,2],tint:'rgba(8,8,24,.28)',hp:[1.24,1.59],dm:[0.94,1.1],boss:['boss2','seedling'],bossName:'Хищный куст',bosses:[['boss2','seedling'],['boss0','rootG'],['boss1','slimeG']]},
+ {name:'Пещера горного короля',rows:15,layers:[3,3,3,4,3,4,3,4,4,3,4,3,3,3,2],tint:'rgba(4,4,16,.16)',hp:[1.59,1.92],dm:[1.06,1.21],boss:['mking'],bossName:'Горный король',bosses:[['mking']]},
+ {name:'Затонувший город',rows:15,layers:[3,3,3,4,3,4,3,4,4,3,4,3,3,3,2],tint:'rgba(2,8,16,.2)',hp:[2.24,2.7],dm:[1.37,1.57],boss:['ktulh'],bossName:'Спящий Ктулх',bosses:[['ktulh'],['som']]}];
 const SP=74,hpK=(a,p)=>ACTS[a].hp[0]+(ACTS[a].hp[1]-ACTS[a].hp[0])*p,dmK=(a,p)=>ACTS[a].dm[0]+(ACTS[a].dm[1]-ACTS[a].dm[0])*p;
 const HPK=1.25,DMK=1.2;for(const k in ENEMIES){const e=ENEMIES[k];e.hp=Math.round(e.hp*HPK);e.dmg=[Math.round(e.dmg[0]*DMK),Math.round(e.dmg[1]*DMK)]}
 /* ---------- особые умения врагов: одна таблица ABIL, ключ = враг в ENEMIES. Новый враг с умением = новая строка ----------
@@ -1231,7 +1237,7 @@ function makeMap(act){
   placeRooms(L,N);
   for(const row of L)for(const n of row)n.enc=makeEnc(act,n.l,n.type,N);
   L.worldH=250+(N-1)*SP+140;return L}
-function newRun(o){o=o||{};const bag=BAGS[o.bag]?o.bag:'base',st=o.step||0;walk=null;HERO_MAX=bag==='b_fire'?95:100;heroHp=HERO_MAX;run={seen:{},act:0,relics:[],up:{},carry:0,stock:{drill:0,pearl:0,heavy:0,fire:(st>=5?0:1)+(bag==='b_fire'?3:0),ghost:0},coins:bag==='b_greed'?50:0,fights:0,bag,step:st,map:makeMap(0),cur:null};scene='map';mapFocus(true);uiT=0;toast=null;shop=null}
+function newRun(o){o=o||{};const bag=BAGS[o.bag]?o.bag:'base',st=o.step||0;walk=null;HERO_MAX=bag==='b_fire'?95:100;heroHp=HERO_MAX;run={seen:{},act:0,relics:[],up:{},carry:0,stock:{drill:0,pearl:0,heavy:0,fire:(st>=5?0:1)+(bag==='b_fire'?3:0),ghost:0},coins:bag==='b_greed'?50:0,fights:0,bag,step:st,map:makeMap(0),cur:null};if(!o.tut)applyMeta();scene='map';mapFocus(true);uiT=0;toast=null;shop=null}
 function reachable(){if(scene==='victory'||!run)return[];return run.cur?run.cur.e.map(i=>run.map[run.cur.l+1][i]):run.map[0]}
 function startWalk(n){const c=run.cur,x0=c?c.x:n.x,y0=c?c.y:n.y+110,d=Math.hypot(n.x-x0,n.y-y0);walk={n,x0,y0,t:0,dur:Math.max(0.35,Math.min(1.0,d/380))}}
 function walkTick(dt){if(!walk)return;walk.t+=dt;if(Math.floor(walk.t/0.22)!==Math.floor((walk.t-dt)/0.22))sfx.tick();if(walk.t>=walk.dur){const n=walk.n;walk=null;enterNode(n)}}
@@ -1834,7 +1840,7 @@ const UPMAX=3,COIN_PICK=15;
 const RW=i=>({x:30,y:180+i*205,w:540,h:185});const RRB={x:110,y:795,w:380,h:62};
 const rrPrice=()=>15+10*(rw.rr||0);
 function rerollReward(){const pr=rrPrice();if(run.coins<pr){toast={s:'Не хватает монет',t:0};return}run.coins-=pr;sfx.coin();const n=(rw.rr||0)+1;makeReward(rw.el);rw.rr=n}
-function pickRelics(n){let pool=shuffle(relPool());if(META.seeds>=400&&run.relics.length){const tg={};run.relics.forEach(r=>(RTAG[r]||[]).forEach(t=>tg[t]=1));const m=pool.find(k=>(RTAG[k]||[]).some(t=>tg[t]));if(m)pool=[m].concat(pool.filter(k=>k!==m))}return shuffle(pool.slice(0,n))}
+function pickRelics(n){let pool=shuffle(relPool());if(unl('nose')&&run.relics.length){const tg={};run.relics.forEach(r=>(RTAG[r]||[]).forEach(t=>tg[t]=1));const m=pool.find(k=>(RTAG[k]||[]).some(t=>tg[t]));if(m)pool=[m].concat(pool.filter(k=>k!==m))}return shuffle(pool.slice(0,n))}
 function makeReward(elite){let opts=[];
   if(elite)opts=pickRelics(3).map(k=>({t:'relic',k}));
   if(!opts.length){const sp=shuffle(spPool());
@@ -2021,12 +2027,20 @@ function drawSum(){const R=sumR;sceneBG(R?R.act:0);fxScene('plain');if(!R)return
   if(nx){if(!ux3('fill',60,588,Math.max(24,480*(cur-lo)/(nx.at-lo)),24,22)){rr(60,588,Math.max(24,480*(cur-lo)/(nx.at-lo)),24,12);ctx.fillStyle='#e8c060';ctx.fill()}ntxt(cur+' / '+nx.at,W/2,600,16,'#fff');
     fitT('Дальше откроется '+unlName(nx),W/2,636,18,'#a9a6d6',null,false,520)}
   else{if(!ux3('hpG',60,588,480,24,14)){rr(60,588,480,24,12);ctx.fillStyle='#7ee08a';ctx.fill()}txt('Копилка полна: открыто всё',W/2,636,18,'#a9a6d6')}
-  const items=R.news.map(u=>({t:u.t,k:u.k}));if(R.ns)items.push({t:'step',k:R.ns});
+  const items=R.news.map(u=>({t:u.t,k:u.k}));if(R.ns)items.push({t:'step',k:R.ns});if(R.tw)items.unshift({t:'tw',k:R.tw});
   if(k>=1&&items.length){shadowTxt('Открыто!',W/2,680,30,'#7ee08a');items.slice(0,3).forEach((it,i)=>unlRow(it,706+i*52));if(items.length>3)txt('и ещё '+(items.length-3),W/2,866,17,'#a9a6d6')}
-  else if(k>=1){wrap('За семечки открываются новые реликвии и сумки. А победа открывает ступени сложности',W/2,700,460,19,'#a9a6d6',26)}
+  else if(k>=1){wrap('За семечки открываются реликвии, сумки и усиления Колючки. А победа открывает ступени сложности',W/2,700,460,19,'#a9a6d6',26)}
   if(uiT>1.8)btn(SUMB,'Дальше',true,30);ctx.globalAlpha=1}
+function metaIcon(k,x,y,r){const i=(MUP[k]||{}).i;ctx.save();ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle='#1c1838';ctx.fill();ctx.lineWidth=Math.max(2,r/7);ctx.strokeStyle='#e8c060';ctx.stroke();
+  const u=r/21;ctx.translate(x,y);ctx.scale(u,u);ctx.beginPath();
+  if(i==='hp'){ctx.moveTo(0,12);ctx.bezierCurveTo(-16,0,-14,-14,-6,-12);ctx.bezierCurveTo(-2,-11,0,-7,0,-5);ctx.bezierCurveTo(0,-7,2,-11,6,-12);ctx.bezierCurveTo(14,-14,16,0,0,12);ctx.fillStyle='#e8506a';ctx.fill();ctx.beginPath();ctx.arc(-6,-6,3,0,7);ctx.fillStyle='rgba(255,255,255,.55)';ctx.fill()}
+  else if(i==='rel'){ctx.arc(0,4,11,0,7);ctx.fillStyle='#a77ee0';ctx.fill();ctx.beginPath();ctx.moveTo(-7,-5);ctx.lineTo(0,-13);ctx.lineTo(7,-5);ctx.closePath();ctx.fill();ctx.fillStyle='#ffd27a';ctx.fillRect(-7,-6,14,3);ctx.beginPath();ctx.arc(-4,1,2.5,0,7);ctx.fillStyle='rgba(255,255,255,.5)';ctx.fill()}
+  else if(i==='fire'){ctx.moveTo(0,-14);ctx.bezierCurveTo(10,-4,12,4,0,13);ctx.bezierCurveTo(-12,4,-10,-4,0,-14);ctx.fillStyle='#ff7a2a';ctx.fill();ctx.beginPath();ctx.moveTo(0,-3);ctx.bezierCurveTo(5,2,6,6,0,11);ctx.bezierCurveTo(-6,6,-5,2,0,-3);ctx.fillStyle='#ffe07a';ctx.fill()}
+  else if(i==='dmg'){ctx.fillStyle='#7a5236';for(let j=-1;j<=1;j++){ctx.beginPath();ctx.moveTo(j*8-4,10);ctx.lineTo(j*8,-12+Math.abs(j)*3);ctx.lineTo(j*8+4,10);ctx.closePath();ctx.fill()}ctx.fillStyle='#dfe8ff';ctx.fillRect(-12,8,24,4)}
+  else{ctx.arc(0,0,11,0,7);ctx.fillStyle='#e0a21a';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#ffe08a';ctx.stroke();ctx.beginPath();ctx.arc(0,0,6,0,7);ctx.strokeStyle='#a8720e';ctx.stroke()}
+  ctx.restore()}
 function unlRow(it,y){if(!ux9('plate',60,y,480,44,18,14)){rr(60,y,480,44,12);ctx.fillStyle='#1f2147';ctx.fill();ctx.strokeStyle='#7ee08a';ctx.lineWidth=2;ctx.stroke()}
-  let n;if(it.t==='relic'){relicIcon(it.k,88,y+22,16);n='Реликвия «'+RELICS[it.k].n+'»'}else if(it.t==='bag'){bagIcon(it.k,88,y+24,0.55);n='Сумка «'+BAGS[it.k].n+'»'}else{uMedal(it.k,88,y+22,38);ntxt(String(it.k),88,y+22,20,uiOk(UI.med)?'#fff':'#ff9a6a');n='Ступень сложности '+it.k}
+  let n;if(it.t==='meta'){metaIcon(it.k,88,y+22,17);n='Усиление «'+MUP[it.k].n+'»'}else if(it.t==='nose'){txt('Н',88,y+24,26,'#ffd27a',null,true);n='Способность «Нюх»'}else if(it.t==='tw'){metaIcon('m_hp1',88,y+22,17);n='Закалка: +5 здоровья навсегда'}else if(it.t==='relic'){relicIcon(it.k,88,y+22,16);n='Реликвия «'+RELICS[it.k].n+'»'}else if(it.t==='bag'){bagIcon(it.k,88,y+24,0.55);n='Сумка «'+BAGS[it.k].n+'»'}else{uMedal(it.k,88,y+22,38);ntxt(String(it.k),88,y+22,20,uiOk(UI.med)?'#fff':'#ff9a6a');n='Ступень сложности '+it.k}
   fitT(n,118,y+23,20,'#fff','left',true,410)}
 function drawPrep(){sceneBG(0);fxScene('plain');const P=prep;if(!P)return;
   shadowTxt('Новый забег',W/2,70,44,'#ffd27a');seedLine(121);
@@ -2040,7 +2054,7 @@ function drawPrep(){sceneBG(0);fxScene('plain');const P=prep;if(!P)return;
   for(const[b,on,ch]of[[STL,s>0,'‹'],[STR,s<META.step,'›']]){if(!uxDraw((ch==='‹'?'sl':'sr')+(on?'':'D'),b.x,b.y,b.w,b.h)){rr(b.x,b.y,b.w,b.h,16);ctx.fillStyle=on?'#3b3f86':'#15162e';ctx.fill();txt(ch,b.x+b.w/2,b.y+b.h/2-3,56,on?'#ffd27a':'#3a3c66',null,true)}}
   if(META.step===0)wrap('Ступени сложности откроются после первой победы',W/2,712,460,19,'#8a86b8',26);
   else if(s===0)wrap('Открыто ступеней: '+META.step+'. Каждая добавляет новую трудность, а тебе семечек',W/2,712,460,19,'#a9a6d6',26);
-  else{for(let i=1;i<=s;i++)txt('• '+STEPS[i].d,120,686+(i-1)*28,19,'#e6c9c0','left');txt('Семечек за забег больше на '+s*25+'%',W/2,692+s*28,19,'#7ee08a')}
+  else{for(let i=1;i<=s;i++)txt('• '+STEPS[i].d,120,686+(i-1)*28,19,'#e6c9c0','left');txt('Семечек за забег больше на '+s*50+'%'+(META.tw[s]?'':', победа: +5 здоровья навсегда'),W/2,692+s*28,19,'#7ee08a')}
   btn(GOB,'В путь',true,32)}
 function drawScene(){if(scene==='intro')drawIntro();else if(scene==='act')drawAct();else if(scene==='reward')drawReward();else if(scene==='map')drawMap();else if(scene==='shop')drawShop();else if(scene==='rest')drawRest();else if(scene==='room')drawRoom();else if(scene==='bonus')drawBonus();else if(scene==='sum')drawSum();else if(scene==='prep')drawPrep();else drawVictory()}
 
@@ -2353,7 +2367,7 @@ function drawBookDet(){pageBG();const P=page,[k,c]=BOOK[P.i],d=ENEMIES[k],A=ABIL
     txt('Умение: '+A.n,W/2,y+26,21,'#e0ccff',null,true);pwrap(A.d,W/2,y+54,480,18,'#e6e1f5',24);y+=h+22}
   pwrap(BDESC[k]||'',W/2,y+14,510,21,'#f4ecff',29);
   txt(P.fb?'Ткни по монстру, чтобы стукнуть':'Ткни по монстру, чтобы стукнуть. Листай стрелками',W/2,964,16,'#7d7aa0')}
-function unlText(u){return u.t==='nose'?'Реликвия за сильного врага подбирается под твои связки':u.t==='relic'?RELICS[u.k].d:BAGS[u.k].d}
+function unlText(u){return u.t==='meta'?MUP[u.k].d:u.t==='nose'?'Реликвия за сильного врага подбирается под твои связки':u.t==='relic'?RELICS[u.k].d:BAGS[u.k].d}
 function unlLay(D){ctx.font='14px '+F;let y=206+(D||0);return UNL.map(u=>{const ok=META.seeds>=u.at,L=[];if(ok){let line='';for(const q of unlText(u).split(' ')){const t=line?line+' '+q:q;if(ctx.measureText(t).width>370&&line){L.push(line);line=q}else line=t}L.push(line)}const h=Math.max(62,38+L.length*18+6),r={x:30,y,w:540,h,L};y+=h+4;return r})}
 function drawUnl(tab){const D=tab?36:0,P=page,UT=198+D,UB=862,LAY=unlLay(D),uh=LAY[LAY.length-1].y+LAY[LAY.length-1].h-206-D+4;P.mx=Math.max(0,uh-(UB-UT));P.sc=Math.max(0,Math.min(P.mx,P.sc));if(!tab){pageBG();shadowTxt('Открытия',W/2,52,40,'#ffd27a')}
   seedLine(101+D);
@@ -2364,14 +2378,14 @@ function drawUnl(tab){const D=tab?36:0,P=page,UT=198+D,UB=862,LAY=unlLay(D),uh=L
   ctx.save();ctx.beginPath();ctx.rect(0,UT,W,UB-UT);ctx.clip();
   UNL.forEach((u,i)=>{const b=Object.assign({},LAY[i]);b.y-=P.sc;if(b.y>UB||b.y+b.h<UT)return;const ok=META.seeds>=u.at;if(!ux9('plate',b.x,b.y,b.w,b.h,18,14)){rr(b.x,b.y,b.w,b.h,12);ctx.fillStyle=ok?'#1f2350':'#14152e';ctx.fill();ctx.strokeStyle=ok?'#7ee08a':'#34365e';ctx.lineWidth=2;ctx.stroke()}
     if(!ok){rr(b.x+14,b.y+b.h/2-24,48,48,8);ctx.fillStyle='#0a0b1c';ctx.fill();ctx.strokeStyle='#34365e';ctx.lineWidth=2;ctx.stroke();txt('?',b.x+38,b.y+b.h/2+2,30,'#6c6a90',null,true)}
-    else{ctx.save();if(u.t==='relic')relicIcon(u.k,b.x+38,b.y+31,21);else if(u.t==='nose')txt('Н',b.x+38,b.y+33,34,'#ffd27a',null,true);else bagIcon(u.k,b.x+38,b.y+35,0.75,false);ctx.restore()}
-    if(ok){const n=u.t==='nose'?'Нюх':u.t==='relic'?RELICS[u.k].n:'Сумка «'+BAGS[u.k].n+'»';
+    else{ctx.save();if(u.t==='meta')metaIcon(u.k,b.x+38,b.y+31,21);else if(u.t==='relic')relicIcon(u.k,b.x+38,b.y+31,21);else if(u.t==='nose')txt('Н',b.x+38,b.y+33,34,'#ffd27a',null,true);else bagIcon(u.k,b.x+38,b.y+35,0.75,false);ctx.restore()}
+    if(ok){const n=u.t==='meta'?MUP[u.k].n:u.t==='nose'?'Нюх':u.t==='relic'?RELICS[u.k].n:'Сумка «'+BAGS[u.k].n+'»';
       txt(n,b.x+74,b.y+19,19,'#fff','left',true);b.L.forEach((l,j)=>txt(l,b.x+74,b.y+44+j*18,14,'#c9c3e6','left'))}
     else txt('???',b.x+74,b.y+b.h/2,19,'#8a86b8','left',true);
     if(ok){if(!uIcon(13,b.x+b.w-30,b.y+b.h/2,30))txt('✓',b.x+b.w-30,b.y+b.h/2,28,'#7ee08a',null,true)}else{seedIcon(b.x+b.w-62,b.y+b.h/2,9);txt(String(u.at),b.x+b.w-16,b.y+b.h/2+1,19,'#e8d29a','right',true)}});
   ctx.restore();if(P.mx>0){const th=Math.max(24,(UB-UT)*(UB-UT)/uh),ty=UT+(UB-UT-th)*P.sc/P.mx;uxV('sbT',582,UT,14,UB-UT,14);if(!uxV('sbH',582,ty,14,th,24)){rr(586,ty,6,th,3);ctx.fillStyle='rgba(255,255,255,.25)';ctx.fill()}}
 
-  txt('Ступени сложности: открыто '+META.step+' из '+(STEPS.length-1),W/2,880,19,META.step?'#ffb08a':'#8a86b8',null,true);
+  txt('Ступени сложности: открыто '+META.step+' из '+(STEPS.length-1)+(twN()?'  ·  закалка +'+5*twN()+' здоровья':''),W/2,880,19,META.step?'#ffb08a':'#8a86b8',null,true);
   pillBtn(PBACK,'Назад',30)}
 /* «Как играть»: длинная страница, листается пальцем */
 const HELP=[['h','Управление'],['p','Веди пальцем по полю, чтобы прицелиться, и отпусти, чтобы бросить шар. Каждый задетый штырь добавляет урон. Когда шар упадёт, Колючка бьёт врага всей суммой.'],
@@ -2424,7 +2438,7 @@ var tut=null;
 const TUTB=()=>{const S=tut&&TUT[tut.i];return S},TNX=b=>({x:b.x+b.w-178,y:b.y+b.h-58,w:164,h:46});
 function tutPeg(x,y,k){let best=null,d=1e9;for(const p of pegs){if(p.mv||p.k!=='peg')continue;const q=(p.x-x)**2+(p.y-y)**2;if(q<d){d=q;best=p}}if(best)best.k=k;return best}
 function startTut(){themeFade=1.5;ivStop();intro=null;introMode=false;fit();menu=null;page=null;
-  newRun();run.tut=1;run.stock.fire=2;run.stock.heavy=1;
+  newRun({tut:1});run.tut=1;run.stock.fire=2;run.stock.heavy=1;
   startBattle({defs:['slimeG','slimeR'],p:0});
   battleKind='grid';{const B=makeBoard();pegs=B.pegs;obs=[]}
   for(const p of pegs)if(p.k!=='peg'&&!p.mv)p.k='peg';
@@ -2742,8 +2756,8 @@ function drawHeroSprite(){const im=SPR[hero.anim];
   if(!im||!im.complete||!im.naturalWidth){drawHero(135,226);return}
   const f=heroFrame();
   ell(HX,HG+2,hero.anim==='lose'?62:44,8,'rgba(0,0,0,.3)');
-  ctx.drawImage(im,f*300,0,300,260,HX-150*HS,HG-236*HS,300*HS,260*HS);
-  txt('Колючка',HX,HG+22,16,'#f4ecff')}
+  if(goldK()){ctx.save();ctx.filter='sepia(1) saturate(3) hue-rotate(-8deg) brightness(1.15)'}ctx.drawImage(im,f*300,0,300,260,HX-150*HS,HG-236*HS,300*HS,260*HS);if(goldK())ctx.restore();
+  txt(goldK()?'Золотая Колючка':'Колючка',HX,HG+22,16,goldK()?'#ffd27a':'#f4ecff')}
 function drawBoard(){
   if(BOARD.complete&&BOARD.naturalWidth){ctx.drawImage(cimg(BOARD,CAVE.board),0,TOP,W,H-TOP);if(cave())fxCave('board');else if(deep())fxDeep('board')}
   else{const g=ctx.createLinearGradient(0,TOP,0,H);g.addColorStop(0,'#1b1e3d');g.addColorStop(1,'#101228');ctx.fillStyle=g;ctx.fillRect(0,TOP,W,H-TOP)}

@@ -128,7 +128,9 @@ function reward() {
   eDelta(isCoin ? 'pick15' : 'relic_mole', r1);
 }
 // сумка, ступень и семечки в копилке берутся из окружения: BAG=b_fire STEP=2 SEEDS=999 node bot.js ...
-const BAG = process.env.BAG || 'base', STEP = +(process.env.STEP || 0), SEEDS = +(process.env.SEEDS || 0);
+const BAG = process.env.BAG || 'base', STEP = +(process.env.STEP || 0);
+// CAREER=1: забеги подряд одного игрока, семечки копятся (как в игре: bankRun)
+let SEEDS = +(process.env.SEEDS || 0);
 const SNAPS = process.env.SNAPIN ? require('fs').readFileSync(process.env.SNAPIN, 'utf8').split('\n').filter(Boolean).map(JSON.parse).filter(o => o.act === +(process.env.SNAPACT || 1)).map(o => o.s) : [];
 const out = [];
 for (let r = 0; r < RUNS; r++) {
@@ -171,7 +173,7 @@ for (let r = 0; r < RUNS; r++) {
     else { log.end = 'scene:' + sc; break; }
   }
   if (E) { E.endC[A()] = C(); E.lastAct = A(); }
-  log.relics = D('run.relics.slice()'); log.hpEnd = D('heroHp'); log.maxHp = D('HERO_MAX'); log.up = D('Object.assign({},run.up)'); log.coins = D('run.coins');
+  log.relics = D('run.relics.slice()'); log.sb = D('(run.fights||0)+2*(run.el||0)+4*(run.bs||0)'); log.seeds0 = SEEDS; if (process.env.CAREER) { D('run.banked=0;run.tut=0'); D(`bankRun(${log.end === 'victory'})`); SEEDS = D('META.seeds'); } log.hpEnd = D('heroHp'); log.maxHp = D('HERO_MAX'); log.up = D('Object.assign({},run.up)'); log.coins = D('run.coins');
   out.push(log);
   process.stderr.write('.');
 }
