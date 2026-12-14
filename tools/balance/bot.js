@@ -100,6 +100,7 @@ function shop() {
   eDelta('shop_heal', c0); c0 = C();
   if (D('shop.relic&&!shop.sold&&!RELICS[shop.relic].curse&&run.coins>=relPrice(shop.relic)')) D('run.coins-=relPrice(shop.relic);shop.sold=true;addRelic(shop.relic)');
   eDelta('shop_relic', c0); c0 = C();
+  if (process.env.ARM) { while (guard++ < 20 && D('(run.sh||0)<ARCARRY&&run.coins>=armPrice()+20')) D('run.coins-=armPrice();run.sh=Math.min(ARCARRY,(run.sh||0)+5)'); c0 = C(); } // ARM=1: покупает броню
   if (process.env.SHOPX) { c0 = C(); D(process.env.SHOPX); eDelta('shop_new', c0); c0 = C(); }
   if (process.env.SPEND === 'thrifty') { if (D('run.coins>=110')) D("{const k=rnd(shopKs());run.coins-=PRICE[k];run.stock[k]++}"); }
   else while (guard++ < 20 && D('run.coins>=70')) D("{const k=rnd(shopKs());run.coins-=PRICE[k];run.stock[k]++}");
@@ -118,6 +119,7 @@ function reward() {
     let best = -1, bs = -1; o.forEach((s, j) => { if (!s.startsWith('relic')) return; const k = s.split(':')[1], cur = s.endsWith(':1');
       const sc = (D('RTAG')[k] || []).reduce((a, x) => a + (tg[x] || 0) * 2, 0) + (cur ? -1 : 1) + Math.random(); if (sc > bs) { bs = sc; best = j } });
     if (best >= 0) i = best; }
+  if (process.env.ARM && !(i >= 0 && o[i].startsWith('relic'))) { const j = o.findIndex(s => s.startsWith('armor')); if (j >= 0) i = j; } // ARM=1: игрок берёт броню в наградах
   if (i < 0) i = o.findIndex(s => s.startsWith('up'));
   if (i < 0) i = o.findIndex(s => s.startsWith('ball'));
   if (process.env.COINPICK && !o[i < 0 ? 0 : i]?.startsWith('relic')) { const j = o.findIndex(s => s.startsWith('coin')); if (j >= 0 && Math.random() < +process.env.COINPICK) i = j; }
