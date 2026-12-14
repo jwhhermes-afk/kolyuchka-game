@@ -1850,7 +1850,7 @@ function pickRelics(n){let pool=shuffle(relPool());if(unl('nose')&&run.relics.le
 function makeReward(elite){let opts=[];
   if(elite)opts=pickRelics(3).map(k=>({t:'relic',k}));
   if(!opts.length){const sp=shuffle(spPool());
-    const cand=[{t:'ball',k:sp[0]},{t:'ball',k:sp[1]},ECO.pick?{t:'coin'}:{t:'heal'}];if((run.up.plain||0)<UPMAX)cand.push({t:'up',k:'plain'});
+    const cand=[{t:'ball',k:sp[0]},{t:'ball',k:sp[1]},ECO.pick?{t:'coin'}:{t:'heal'}];
     opts=shuffle(cand).slice(0,3)}
   rw={opts,elite:elite&&opts[0].t==='relic',el:elite,rr:0};scene='reward';uiT=0}
 function pickReward(i){sfx.pick();const o=rw.opts[i];let m='';
