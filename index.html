@@ -266,6 +266,8 @@ function drawMute(){if(uiOk(UI.ic)){ctx.save();ctx.globalAlpha=0.95;uIcon(8,MUTE
 const MP={x:30,y:150,w:540,h:800},MTOG=i=>({x:350,y:i?524:250,w:190,h:70}),MSL={x:80,w:440,y:392},MSL2={x:80,w:440,y:476},MB1={x:80,y:628,w:440,h:74},MB2={x:80,y:712,w:440,h:74},MB3={x:80,y:796,w:440,h:74};
 function hasSave(){try{const j=JSON.parse(localStorage.getItem('kol_save')||'null');return!!(j&&j.run&&j.run.map)}catch(e){return false}}
 function clearSave(){try{localStorage.removeItem('kol_save')}catch(e){}}
+/* сброс прогресса из настроек на главном экране: копилка, открытия, закалка, энциклопедия, обучение и сохранённый забег. Настройки звука остаются */
+function resetProgress(){clearSave();try{localStorage.removeItem('kol_meta')}catch(e){}META={seeds:0,runs:0,wins:0,step:0,bag:'base',sel:0,tw:{},v2:1};saveMeta();prep=null;sumR=null}
 function saveRun(){if(!run||run.tut||scene!=='map'||walk)return;try{const r=Object.assign({},run);r.bgc=null;const rows=run.map.map(row=>row.slice());r.map={rows,worldH:run.map.worldH};r.cur=run.cur?[run.cur.l,run.cur.i]:null;localStorage.setItem('kol_save',JSON.stringify({v:1,hp:heroHp,hmax:HERO_MAX,run:r}))}catch(e){}}
 function loadRun(){try{const j=JSON.parse(localStorage.getItem('kol_save')||'null');if(!j||!j.run||!j.run.map)return false;const r=j.run,rows=r.map.rows;rows.worldH=r.map.worldH;r.map=rows;r.cur=r.cur?rows[r.cur[0]][r.cur[1]]:null;r.bgc=null;for(const k of['drill','pearl'])r.stock[k]=r.stock[k]||0;run=r;HERO_MAX=j.hmax;heroHp=j.hp;walk=null;scene='map';mapFocus(true);uiT=0;toast=null;shop=null;room=null;return true}catch(e){return false}}
 function openMenu(){menu={mode:scene==='intro'?'intro':'game',t:0,sv:hasSave(),conf:false,drag:false}}
@@ -281,6 +283,8 @@ function menuDown(p){
     if(m==='start'){if(menu.sv&&loadRun()){menu=null;sfx.pick()}}
     else{menu=null;sfx.click()}return}
   if(inBox(p,MB3)&&m==='game'){toTitle();return}
+  if(m==='intro'&&inBox(p,MB3)){if(menu.rd)return;if(!menu.rc){menu.rc=true;sfx.click();return}resetProgress();menu.rc=false;menu.rd=true;menu.sv=false;sfx.pick();return}
+  if(m==='intro')menu.rc=false;
   if(inBox(p,MB2)&&m!=='intro'){
     if(m==='start'){clearSave();openPrep();menu=null;sfx.pick();return}
     if(!menu.conf){menu.conf=true;sfx.click();return}
@@ -300,7 +304,9 @@ function drawMenu(){if(!menu)return;menu.t+=0.016;const m=menu.mode;ctx.save();c
   txt('Вибрация',MP.x+40,MTOG(1).y+35,34,'#f4ecff','left',true);togBtn(MTOG(1),SET.vib);
   if(!navigator.vibrate&&!window.KolVib)txt('(на этом устройстве не работает)',W/2,MTOG(1).y+82,20,'#9a96c8');
   if(m==='start'){btn(MB1,'Продолжить забег',menu.sv,32);btn(MB2,'Новый забег',true,32);if(!menu.sv)txt('Сохранённого забега пока нет',W/2,MB2.y+MB2.h+34,22,'#9a96c8')}
-  else if(m==='intro'){btn(MB1,'Закрыть',true,34)}
+  else if(m==='intro'){btn(MB1,'Закрыть',true,34);ctx.globalAlpha=menu.rd?0.6:1;if(!uBtn(9,MB3)){rr(MB3.x,MB3.y+5,MB3.w,MB3.h,16);ctx.fillStyle='#5a1d2a';ctx.fill();rr(MB3.x,MB3.y,MB3.w,MB3.h,16);ctx.fillStyle='#d9425e';ctx.fill();ctx.strokeStyle='#10101c';ctx.lineWidth=3;ctx.stroke()}
+    txt(menu.rd?'Прогресс сброшен':menu.rc?'Точно? Нажми ещё раз':'Сбросить прогресс',W/2,MB3.y+MB3.h/2+1,menu.rc?28:32,'#fff',null,true);ctx.globalAlpha=1;
+    if(menu.rc)txt('Пропадут семечки, открытия и сохранённый забег',W/2,MB3.y+MB3.h+28,20,'#ff9aa8');else if(menu.rd)txt('Игра начнётся как в первый раз',W/2,MB3.y+MB3.h+28,20,'#9a96c8')}
   else{btn(MB1,'Продолжить',true,32);btn(MB2,menu.conf?'Точно? Нажми ещё раз':'Начать заново',true,menu.conf?28:32);btn(MB3,'В главное меню',true,32);
     if(menu.conf)txt('Текущий забег пропадёт',W/2,MB3.y+MB3.h+26,20,'#ff9aa8');else if(run&&scene!=='sum'&&scene!=='prep'&&scene!=='victory')txt(scene==='map'?'Забег сохранится, его можно продолжить':'Забег продолжится с карты',W/2,MB3.y+MB3.h+26,19,'#9a96c8')}
   ctx.restore()}
@@ -2508,7 +2514,7 @@ function drawTutEnd(){pageBG();shadowTxt('Обучение пройдено!',W/
 let backArmed=false,exitHint=0,exitEl=null;
 function backHint(){if(!exitEl){exitEl=document.createElement('div');exitEl.textContent='Нажми «назад» ещё раз, чтобы выйти';exitEl.style.cssText='position:fixed;left:50%;bottom:9%;transform:translateX(-50%);background:rgba(20,22,52,.92);color:#fff3d6;padding:12px 20px;border-radius:14px;font:600 18px "Press Start 2P",sans-serif;z-index:9;pointer-events:none;border:2px solid #8a86d8;text-align:center';document.body.appendChild(exitEl)}exitEl.style.display='block';clearTimeout(exitHint);exitHint=setTimeout(()=>{exitEl.style.display='none';exitHint=0;armBack()},2200)}
 function goBack(){
-  if(menu){if(menu.mode==='start')return false;if(menu.conf){menu.conf=false}else{menu=null}sfx.click();return true}
+  if(menu){if(menu.mode==='start')return false;if(menu.conf||menu.rc){menu.conf=false;menu.rc=false}else{menu=null}sfx.click();return true}
   if(page){if(page.k==='tut'){tutEnd();return true}if(page.k==='det'&&!page.fb)page={k:'book',tab:'mon',i:0,t:0,sc:0,drag:null,poke:0};else page=null;sfx.click();return true}
   if(relicInfo){relicInfo=null;return true}
   if(abTip){abTip=null;return true}
