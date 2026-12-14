@@ -266,7 +266,7 @@ function drawMute(){if(uiOk(UI.ic)){ctx.save();ctx.globalAlpha=0.95;uIcon(8,MUTE
 const MP={x:30,y:150,w:540,h:800},MTOG=i=>({x:350,y:i?524:250,w:190,h:70}),MSL={x:80,w:440,y:392},MSL2={x:80,w:440,y:476},MB1={x:80,y:628,w:440,h:74},MB2={x:80,y:712,w:440,h:74},MB3={x:80,y:796,w:440,h:74};
 function hasSave(){try{const j=JSON.parse(localStorage.getItem('kol_save')||'null');return!!(j&&j.run&&j.run.map)}catch(e){return false}}
 function clearSave(){try{localStorage.removeItem('kol_save')}catch(e){}}
-function saveRun(){if(!run||scene!=='map'||walk)return;try{const r=Object.assign({},run);r.bgc=null;const rows=run.map.map(row=>row.slice());r.map={rows,worldH:run.map.worldH};r.cur=run.cur?[run.cur.l,run.cur.i]:null;localStorage.setItem('kol_save',JSON.stringify({v:1,hp:heroHp,hmax:HERO_MAX,run:r}))}catch(e){}}
+function saveRun(){if(!run||run.tut||scene!=='map'||walk)return;try{const r=Object.assign({},run);r.bgc=null;const rows=run.map.map(row=>row.slice());r.map={rows,worldH:run.map.worldH};r.cur=run.cur?[run.cur.l,run.cur.i]:null;localStorage.setItem('kol_save',JSON.stringify({v:1,hp:heroHp,hmax:HERO_MAX,run:r}))}catch(e){}}
 function loadRun(){try{const j=JSON.parse(localStorage.getItem('kol_save')||'null');if(!j||!j.run||!j.run.map)return false;const r=j.run,rows=r.map.rows;rows.worldH=r.map.worldH;r.map=rows;r.cur=r.cur?rows[r.cur[0]][r.cur[1]]:null;r.bgc=null;for(const k of['drill','pearl'])r.stock[k]=r.stock[k]||0;run=r;HERO_MAX=j.hmax;heroHp=j.hp;walk=null;scene='map';mapFocus(true);uiT=0;toast=null;shop=null;room=null;return true}catch(e){return false}}
 function openMenu(){menu={mode:scene==='intro'?'intro':'game',t:0,sv:hasSave(),conf:false,drag:false}}
 function startMenu(){menu={mode:'start',t:0,sv:hasSave(),conf:false,drag:false}}
@@ -284,6 +284,7 @@ function menuDown(p){
   if(inBox(p,MB2)&&m!=='intro'){
     if(m==='start'){clearSave();openPrep();menu=null;sfx.pick();return}
     if(!menu.conf){menu.conf=true;sfx.click();return}
+    if(tut){menu=null;startTut();sfx.pick();return}
     clearSave();relicInfo=null;menu=null;sfx.pick();if(scene==='prep'||scene==='sum'){openPrep();return}bankRun(false);if(sumR){scene='sum';uiT=0}else openPrep()}}
 function menuMove(p){if(menu&&menu.drag)setVol(p,menu.drag)}
 function menuUp(){if(menu&&menu.drag){menu.drag=false;saveSet();sfx.click()}}
@@ -377,7 +378,7 @@ const skullX=()=>run?(run.curse>0?0.06:0)+(ST(3)?0.03:0)+(run.bag==='b_greed'?0.
 /* статистика забега для экрана итогов */
 const RS=()=>run?(run.st||(run.st={t:0,shots:0,best:0,bestK:'plain',bestF:'',dealt:0,taken:0,by:{},big:0,bigF:'',killer:'',crit:0,pegs:0,kills:0,coins:0,heal:0})):{by:{}};
 const unlName=u=>u.t==='nose'?'способность «Нюх»':u.t==='relic'?'реликвия «'+RELICS[u.k].n+'»':'сумка «'+BAGS[u.k].n+'»';
-function bankRun(won){if(!run||run.banked)return;run.banked=1;const st=run.step||0,base=(run.fights||0)+2*(run.el||0)+4*(run.bs||0)+(won?8:0),g=Math.round(base*(1+0.25*st)),prev=META.seeds;
+function bankRun(won){if(!run||run.banked||run.tut)return;run.banked=1;const st=run.step||0,base=(run.fights||0)+2*(run.el||0)+4*(run.bs||0)+(won?8:0),g=Math.round(base*(1+0.25*st)),prev=META.seeds;
   META.seeds+=g;META.runs++;let ns=false;if(won){META.wins++;if(st>=META.step&&st<STEPS.length-1){META.step=st+1;ns=true}}saveMeta();
   sumR={won,g,prev,news:UNL.filter(u=>prev<u.at&&META.seeds>=u.at),ns:ns?st+1:0,fights:run.fights||0,act:run.act||0,st:JSON.parse(JSON.stringify(RS())),rel:run.relics.length,step:st,bag:run.bag};
   {const S=sumR.st,pb=META.best||0;sumR.rec=pb>0&&S.best>pb;META.best=Math.max(pb,S.best||0);saveMeta()}}
@@ -1240,7 +1241,7 @@ function enterNode(n){run.cur=n;n.done=true;uiT=0;
   else startBattle(n.enc)}
 function onWin(){sfx.win();rewardBall=null;let c=0;const k=foes.length>1?0.8:1;for(const f of foes){const d=f.def;if(d.coins)c+=Math.round((d.coins[0]+Math.floor(Math.random()*(d.coins[1]-d.coins[0]+1)))*k)}c=Math.round(c*(ST(1)?0.8:1));if(has('generous'))c+=(encInfo.elite||encInfo.boss)?12:5;if(famN('coin')>=2)c+=Math.max(1,Math.round(c*0.1));rewardCoins=c;run.coins+=c;if(has('moss'))heal(4);RS().coins+=c;run.fights++;if(encInfo.boss)run.bs=(run.bs||0)+1;else if(encInfo.elite)run.el=(run.el||0)+1}
 function nextAct(){run.act++;run.map=makeMap(run.act);run.bgc=null;run.cur=null;mapFocus(true);const h=Math.round(HERO_MAX*0.35);heroHp=Math.min(HERO_MAX,heroHp+h);toast={s:'Акт '+(run.act+1)+'. Привал по пути: +'+h+' здоровья',t:0}}
-function battleEnd(){if(state==='lose'){bankRun(false);if(sumR){scene='sum';uiT=0}else openPrep();return}if(encInfo.boss){if(run.act+1>=ACTS.length){scene='victory';uiT=0;bankRun(true)}else{run.pendAct=true;makeReward(true)}}else makeReward(encInfo.elite)}
+function battleEnd(){if(tut){page={k:'tut',i:0,t:0,sc:0,drag:null,poke:0};sfx.pick();return}if(state==='lose'){bankRun(false);if(sumR){scene='sum';uiT=0}else openPrep();return}if(encInfo.boss){if(run.act+1>=ACTS.length){scene='victory';uiT=0;bankRun(true)}else{run.pendAct=true;makeReward(true)}}else makeReward(encInfo.elite)}
 
 /* ================= ПЕЩЕРА ГОРНОГО КОРОЛЯ (второй акт): фоны и оживление ================= */
 const CAVE={room:{}};
@@ -2137,13 +2138,13 @@ function introNext(){if(!intro)return;const f=INTRO[intro.i];
   if(intro.t<f.t.length/26+0.15){intro.t=f.t.length/26+0.15;return}
   intro.i++;intro.t=0;introEnter()}
 function introEnter(){const f=INTRO[intro.i];ivSnap();ivGo(intro.i);if(f.flash===1){sfx.boom();intro.shake=0.9}if(f.flash===2){sfx.crit();intro.shake=0.5}if(intro.i===1)sfx.launch();if(intro.i>0&&!f.flash)sfx.click()}
-const TB=i=>({x:110,y:748+OY*0.6+i*58,w:380,h:54}),SB=i=>({x:i%2?310:40,y:870+OY*0.6+Math.floor(i/2)*60,w:250,h:52}),SBL=['Открытия','Энциклопедия','Как играть','Настройки'];
+const TB=i=>({x:110,y:748+OY*0.6+i*58,w:380,h:54}),SB=i=>({x:i%2?310:40,y:870+OY*0.6+Math.floor(i/2)*60,w:250,h:52}),SBL=['Обучение','Энциклопедия','Как играть','Настройки'];
 function introToTitle(){intro.i=INTRO.findIndex(f=>f.title);intro.t=0;introEnter()}
 function introDone(cont){themeFade=1.5;ivStop();intro=null;introMode=false;fit();if(cont&&hasSave()&&loadRun()){sfx.pick();return}clearSave();openPrep();sfx.pick()}
 function titleTap(p){const sv=hasSave(),cf=intro.conf;intro.conf=false;if(intro.t<2.6)return;
   if(inBox(p,TB(0))){if(sv)introDone(true);return}
   if(inBox(p,TB(1))){if(sv&&!cf){intro.conf=true;sfx.click();return}if(sv&&loadRun())bankRun(false);introDone(false);return}
-  for(let i=0;i<4;i++)if(inBox(p,SB(i))){if(i===3){sfx.click();openMenu()}else openPage(['unl','book','help'][i]);return}}
+  for(let i=0;i<4;i++)if(inBox(p,SB(i))){if(i===3){sfx.click();openMenu()}else if(i===0){sfx.pick();startTut()}else openPage(['','book','help'][i]);return}}
 function introTick(dt){if(!intro)return;if(window.__updWait)return;intro.t+=dt;ivTick();if(intro.hold){intro.hold.t+=dt;if(intro.hold.t>=2){intro.hold=null;introToTitle();sfx.click();return}}const f=INTRO[intro.i];if(intro.shake>0)intro.shake-=dt;
   if(!f.title&&intro.t>(f.v&&!IV.bad&&IV.seg===intro.i?Math.max(f.v[1]-(INTRO[intro.i+1]&&INTRO[intro.i+1].title?0.1:0.35),f.t.length/26+1.5):f.d+f.t.length/26))introNext()}
 function drawIF(i,k,a){const f=INTRO[i],im=INTRO_IMG[i];
@@ -2205,14 +2206,14 @@ function drawIntro(){
     ctx.shadowColor='#ff7a1a';ctx.shadowBlur=30;ctx.lineWidth=12;ctx.strokeStyle='#5a1a05';ctx.strokeText('КОЛЮЧКА',300,150);ctx.fillStyle='#ffd27a';ctx.fillText('КОЛЮЧКА',300,150);ctx.shadowBlur=0;
     if(T>2.6){const a2=Math.min(1,(T-2.6)/0.8),sv=hasSave();ctx.lineJoin='round';ctx.textAlign='center';ctx.textBaseline='middle';
       const cf=intro.conf;[['Продолжить',sv],[cf?'Точно? Забег пропадёт':'Новый забег',true]].forEach((b,j)=>{const r=TB(j);ctx.globalAlpha=a2*(b[1]?1:0.5);ctx.font='700 '+(cf&&j===1?30:36)+'px '+F;ctx.shadowColor='rgba(0,0,0,0.9)';ctx.shadowBlur=14;ctx.lineWidth=8;ctx.strokeStyle='rgba(0,0,0,0.75)';ctx.strokeText(b[0],300,r.y+r.h/2);ctx.shadowBlur=0;ctx.fillStyle=!b[1]?'#b9b4c4':cf&&j===1?'#ffb0a0':'#fff3d6';ctx.fillText(b[0],300,r.y+r.h/2)});
-      SBL.forEach((l,j)=>{const r=SB(j);ctx.globalAlpha=a2;rr(r.x,r.y,r.w,r.h,16);ctx.fillStyle='rgba(12,8,24,.62)';ctx.fill();ctx.strokeStyle='rgba(255,210,122,.55)';ctx.lineWidth=2;ctx.stroke();ctx.font='700 26px '+F;ctx.fillStyle='#fff3d6';ctx.fillText(l,r.x+r.w/2,r.y+r.h/2+1)})}ctx.globalAlpha=1}
+      SBL.forEach((l,j)=>{const r=SB(j);ctx.globalAlpha=a2;rr(r.x,r.y,r.w,r.h,16);ctx.fillStyle='rgba(12,8,24,.62)';ctx.fill();const gl=j===0&&!META.tut;ctx.strokeStyle=gl?'rgba(255,210,122,'+(0.55+0.45*Math.sin(performance.now()/260))+')':'rgba(255,210,122,.55)';ctx.lineWidth=gl?4:2;ctx.stroke();ctx.font='700 26px '+F;ctx.fillStyle='#fff3d6';ctx.fillText(l,r.x+r.w/2,r.y+r.h/2+1)})}ctx.globalAlpha=1}
   if(f.title&&window.__upd){ctx.globalAlpha=0.7;ctx.font='16px '+F;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.shadowColor='#000';ctx.shadowBlur=6;ctx.fillText('сборка '+window.__BUILD+' · '+window.__upd,300,1000+OY*0.6);ctx.shadowBlur=0;ctx.globalAlpha=1}
   if(!f.title){ctx.save();ctx.globalAlpha=0.55+0.45*Math.abs(Math.sin(performance.now()/450));txt('Зажмите в любом месте, чтобы пропустить',300,96-OY,16,'#fff3d6');ctx.restore()}
   if(!f.title&&intro.hold&&intro.hold.t>0.15){const h=intro.hold,k=Math.min(1,h.t/2);ctx.save();ctx.lineCap='round';ctx.fillStyle='rgba(255,210,122,'+(0.12+0.25*k)+')';ctx.beginPath();ctx.arc(h.x,h.y,115*k,0,6.283);ctx.fill();ctx.lineWidth=13;ctx.strokeStyle='#ffffff55';ctx.beginPath();ctx.arc(h.x,h.y,115,0,6.283);ctx.stroke();ctx.strokeStyle='#ffd27a';ctx.beginPath();ctx.arc(h.x,h.y,115,-Math.PI/2,-Math.PI/2+k*6.283);ctx.stroke();ctx.restore()}
   // progress dots
   if(!f.title)for(let j=0;j<INTRO.length;j++){ctx.fillStyle=j<=intro.i?'#ffd27a':'#ffffff44';ctx.fillRect(300-INTRO.length*9+j*18,990+OY*0.6,12,4)}}
 
-/* ===== главное меню: страницы «Открытия», «Как играть», «Энциклопедия» ===== */
+/* ===== главное меню: «Энциклопедия» (вкладки Монстры, Артефакты, Открытия), «Как играть»; «Обучение» в блоке TUT ===== */
 let page=null;
 const PBACK={x:170,y:910,w:260,h:72};
 const BOOK=[['slimeG','les'],['slimeB','les'],['slimeR','les'],['slimeY','les'],['seedling','les'],['leekR','les'],['leekP','les'],['sprout','les'],['mandG','les'],['mandB','les'],['root','les'],['rootG','les'],['crimson','les'],['elite','elite'],['eliteG','elite'],['eliteR','elite'],['boss2','boss'],['boss0','boss'],['boss1','boss'],
@@ -2301,8 +2302,8 @@ function bookLayout(){const items=[],heads=[];let y=0;BOOK_ACTS.forEach(a=>{head
 const BLAY=bookLayout();
 function bookCardAt(p){if(p.y<BTOP||p.y>BBOT)return -1;const sy=p.y-BTOP+(page.sc||0);for(const it of BLAY.items)if(p.x>=it.x&&p.x<=it.x+132&&sy>=it.y&&sy<=it.y+125)return it.i;return -1}
 const DBK={x:14,y:14,w:150,h:52},DL={x:20,y:226,w:58,h:96},DR={x:522,y:226,w:58,h:96},DST={x:20,y:76,w:560,h:392};
-const TABB=i=>({x:40+i*265,y:70,w:255,h:42});
-function drawTabs(){shadowTxt('Энциклопедия',W/2,38,34,'#ffd27a');['Монстры','Артефакты'].forEach((l,i)=>{const b=TABB(i),on=(page.tab||'mon')===(i?'art':'mon');if(!uBtn(on?6:7,b)){rr(b.x,b.y,b.w,b.h,14);ctx.fillStyle=on?'#3b3f86':'#15162e';ctx.fill();ctx.strokeStyle=on?'#ffd27a':'#4a4d86';ctx.lineWidth=on?3:2;ctx.stroke()}txt(l,b.x+b.w/2,b.y+b.h/2+1,22,on?'#ffd27a':'#8a86b8',null,true)})}
+const TABB=i=>({x:22+i*190,y:70,w:178,h:42}),TABK=['mon','art','unl'];
+function drawTabs(){shadowTxt('Энциклопедия',W/2,38,34,'#ffd27a');['Монстры','Артефакты','Открытия'].forEach((l,i)=>{const b=TABB(i),on=(page.tab||'mon')===TABK[i];if(!uBtn(on?6:7,b)){rr(b.x,b.y,b.w,b.h,14);ctx.fillStyle=on?'#3b3f86':'#15162e';ctx.fill();ctx.strokeStyle=on?'#ffd27a':'#4a4d86';ctx.lineWidth=on?3:2;ctx.stroke()}txt(l,b.x+b.w/2,b.y+b.h/2+1,19,on?'#ffd27a':'#8a86b8',null,true)})}
 const ARTROW=94,ATOP=124,ABOT=896;
 function scrollBar(P,hh,top,bot){const mx=Math.max(0,hh-(bot-top));P.mx=mx;P.sc=Math.max(0,Math.min(mx,P.sc));if(mx>0){const vh=bot-top,th=Math.max(24,vh*vh/hh),ty=top+(vh-th)*P.sc/mx;uxV('sbT',582,top,14,vh,14);if(!uxV('sbH',582,ty,14,th,24)){rr(586,ty,6,th,3);ctx.fillStyle='rgba(255,255,255,.25)';ctx.fill()}}}
 function artList(){const at=k=>{const u=UNL.find(q=>q.k===k);return u?u.at:0};return RKEYS.slice().sort((a,b)=>(unl(b)?1:0)-(unl(a)?1:0)||(unl(a)?0:at(a)-at(b)))}
@@ -2317,7 +2318,7 @@ function drawArt(){const P=page,L=artList(),hh=L.length*ARTROW+8,mx=Math.max(0,h
   ctx.restore();
   scrollBar(P,hh,ATOP,ABOT);
   pillBtn(PBACK,'Назад',30)}
-function drawBook(){pageBG();const now=performance.now()/1000;drawTabs();if(page.tab==='art'){drawArt();return}
+function drawBook(){pageBG();const now=performance.now()/1000;drawTabs();if(page.tab==='art'){drawArt();return}if(page.tab==='unl'){drawUnl(true);return}
   const P=page;P.sc=Math.max(0,Math.min(Math.max(0,BLAY.h-(BBOT-BTOP)),P.sc));
   ctx.save();ctx.beginPath();ctx.rect(0,BTOP,W,BBOT-BTOP);ctx.clip();
   BLAY.heads.forEach(h=>{const y=BTOP+h.y-P.sc;if(y>BBOT||y+BHH<BTOP)return;txt(h.n,W/2,y+22,19,'#ffd27a',null,true);ctx.fillStyle='rgba(255,210,122,.35)';ctx.fillRect(30,y+38,540,2)});
@@ -2349,13 +2350,13 @@ function drawBookDet(){pageBG();const P=page,[k,c]=BOOK[P.i],d=ENEMIES[k],A=ABIL
   pwrap(BDESC[k]||'',W/2,y+14,510,21,'#f4ecff',29);
   txt(P.fb?'Ткни по монстру, чтобы стукнуть':'Ткни по монстру, чтобы стукнуть. Листай стрелками',W/2,964,16,'#7d7aa0')}
 function unlText(u){return u.t==='nose'?'Реликвия за сильного врага подбирается под твои связки':u.t==='relic'?RELICS[u.k].d:BAGS[u.k].d}
-function unlLay(){ctx.font='14px '+F;let y=206;return UNL.map(u=>{const ok=META.seeds>=u.at,L=[];if(ok){let line='';for(const q of unlText(u).split(' ')){const t=line?line+' '+q:q;if(ctx.measureText(t).width>370&&line){L.push(line);line=q}else line=t}L.push(line)}const h=Math.max(62,38+L.length*18+6),r={x:30,y,w:540,h,L};y+=h+4;return r})}
-function drawUnl(){const P=page,UT=198,UB=862,LAY=unlLay(),uh=LAY[LAY.length-1].y+LAY[LAY.length-1].h-206+4;P.mx=Math.max(0,uh-(UB-UT));P.sc=Math.max(0,Math.min(P.mx,P.sc));pageBG();shadowTxt('Открытия',W/2,52,40,'#ffd27a');
-  seedLine(101);
-  txt('Забегов: '+META.runs+'   ·   Побед: '+META.wins,W/2,134,18,'#a9a6d6');
-  const nx=UNL.find(u=>u.at>META.seeds),pi=UNL.indexOf(nx),lo=pi>0?UNL[pi-1].at:0;if(!ux3('trk',52,153,496,32,22)){rr(60,158,480,22,11);ctx.fillStyle='#0a0b1c';ctx.fill()}
-  if(nx){if(!ux3('fill',60,158,Math.max(22,480*(META.seeds-lo)/(nx.at-lo)),22,22)){rr(60,158,Math.max(22,480*(META.seeds-lo)/(nx.at-lo)),22,11);ctx.fillStyle='#e8c060';ctx.fill()}txt(META.seeds+' / '+nx.at+' до следующего',W/2,169,14,'#fff',null,true)}
-  else{if(!ux3('hpG',60,158,480,22,14)){rr(60,158,480,22,11);ctx.fillStyle='#7ee08a';ctx.fill()}txt('Открыто всё',W/2,169,14,'#14301a',null,true)}
+function unlLay(D){ctx.font='14px '+F;let y=206+(D||0);return UNL.map(u=>{const ok=META.seeds>=u.at,L=[];if(ok){let line='';for(const q of unlText(u).split(' ')){const t=line?line+' '+q:q;if(ctx.measureText(t).width>370&&line){L.push(line);line=q}else line=t}L.push(line)}const h=Math.max(62,38+L.length*18+6),r={x:30,y,w:540,h,L};y+=h+4;return r})}
+function drawUnl(tab){const D=tab?36:0,P=page,UT=198+D,UB=862,LAY=unlLay(D),uh=LAY[LAY.length-1].y+LAY[LAY.length-1].h-206-D+4;P.mx=Math.max(0,uh-(UB-UT));P.sc=Math.max(0,Math.min(P.mx,P.sc));if(!tab){pageBG();shadowTxt('Открытия',W/2,52,40,'#ffd27a')}
+  seedLine(101+D);
+  txt('Забегов: '+META.runs+'   ·   Побед: '+META.wins,W/2,134+D,18,'#a9a6d6');
+  const nx=UNL.find(u=>u.at>META.seeds),pi=UNL.indexOf(nx),lo=pi>0?UNL[pi-1].at:0;if(!ux3('trk',52,153+D,496,32,22)){rr(60,158+D,480,22,11);ctx.fillStyle='#0a0b1c';ctx.fill()}
+  if(nx){if(!ux3('fill',60,158+D,Math.max(22,480*(META.seeds-lo)/(nx.at-lo)),22,22)){rr(60,158+D,Math.max(22,480*(META.seeds-lo)/(nx.at-lo)),22,11);ctx.fillStyle='#e8c060';ctx.fill()}txt(META.seeds+' / '+nx.at+' до следующего',W/2,169+D,14,'#fff',null,true)}
+  else{if(!ux3('hpG',60,158+D,480,22,14)){rr(60,158+D,480,22,11);ctx.fillStyle='#7ee08a';ctx.fill()}txt('Открыто всё',W/2,169+D,14,'#14301a',null,true)}
   ctx.save();ctx.beginPath();ctx.rect(0,UT,W,UB-UT);ctx.clip();
   UNL.forEach((u,i)=>{const b=Object.assign({},LAY[i]);b.y-=P.sc;if(b.y>UB||b.y+b.h<UT)return;const ok=META.seeds>=u.at;if(!ux9('plate',b.x,b.y,b.w,b.h,18,14)){rr(b.x,b.y,b.w,b.h,12);ctx.fillStyle=ok?'#1f2350':'#14152e';ctx.fill();ctx.strokeStyle=ok?'#7ee08a':'#34365e';ctx.lineWidth=2;ctx.stroke()}
     if(!ok){rr(b.x+14,b.y+b.h/2-24,48,48,8);ctx.fillStyle='#0a0b1c';ctx.fill();ctx.strokeStyle='#34365e';ctx.lineWidth=2;ctx.stroke();txt('?',b.x+38,b.y+b.h/2+2,30,'#6c6a90',null,true)}
@@ -2377,7 +2378,7 @@ const HELP=[['h','Управление'],['p','Веди пальцем по по
  ['h','Карта'],['m','fight','Бой: обычные враги'],['m','elite','Сильный враг: особое свойство, зато реликвия'],['m','shop','Магазин: шары, лечение, реликвии'],['m','rest','Отдых: подлечиться или закалиться'],
  ['m','forge','Кузница: заточить шар или перековать реликвию'],['m','chest','Сундук: реликвия, но бывает ловушка. Замок можно вскрыть отмычкой'],['m','bonus','Доска удачи: брось 3 шара и забери призы из лунок'],['m','trader','Торговец: редкие реликвии и шары'],['m','altar','Алтарь: здоровье в обмен на награду'],['m','well','Колодец: брось монетки, повезёт или нет'],['m','event','Событие: случай на тропе, выбор за тобой'],['m','boss','Босс: ждёт в конце акта'],
  ['h','Реликвии и копилка'],['p','Реликвии меняют правила до конца забега. Нажми на значок реликвии, чтобы прочитать, что она делает.'],
- ['p','После забега в копилку падают семечки: за бои, сильных врагов и боссов. За них открываются новые реликвии и сумки, а победа открывает ступени сложности. Всё это видно в Открытиях.'],
+ ['p','После забега в копилку падают семечки: за бои, сильных врагов и боссов. За них открываются новые реликвии и сумки, а победа открывает ступени сложности. Всё это видно в Энциклопедии, на вкладке «Открытия».'],
  ['h','Враги'],['p','У каждого врага есть своё умение, оно подписано под его здоровьем. Нажми на врага в бою, чтобы прочитать подсказку, а долгое нажатие открывает его страницу в Энциклопедии. Нажми на Колючку, чтобы увидеть всё, что на нём сейчас действует: ожог, яд, заморозку, безумие, проклятие. Про каждого монстра и артефакт можно почитать в Энциклопедии.']];
 const HTOP=82,HBOT=890;
 function helpH(){let y=0;for(const q of HELP)y+=q[0]==='h'?58:q[0]==='p'?pLines(q[1])*27+14:46;return y+20}
@@ -2397,29 +2398,100 @@ function drawHelp(){pageBG();shadowTxt('Как играть',W/2,46,38,'#ffd27a'
   if(mx>0){const th=(HBOT-HTOP)*(HBOT-HTOP)/(helpH()),ty=HTOP+(HBOT-HTOP-th)*P.sc/mx;uxV('sbT',582,HTOP,14,HBOT-HTOP,14);if(!uxV('sbH',582,ty,14,th,24)){rr(586,ty,6,th,3);ctx.fillStyle='rgba(255,255,255,.25)';ctx.fill()}
     if(P.sc<mx-4){const g=ctx.createLinearGradient(0,HBOT-50,0,HBOT);g.addColorStop(0,'rgba(11,12,28,0)');g.addColorStop(1,'rgba(11,12,28,1)');ctx.fillStyle=g;ctx.fillRect(0,HBOT-50,W,50)}}
   pillBtn(PBACK,'Назад',30)}
-function drawPage(){if(!page)return;if(page.k==='book')drawBook();else if(page.k==='det')drawBookDet();else if(page.k==='unl')drawUnl();else drawHelp()}
+function drawPage(){if(!page)return;if(page.k==='book')drawBook();else if(page.k==='det')drawBookDet();else if(page.k==='unl')drawUnl();else if(page.k==='tut')drawTutEnd();else drawHelp()}
 function bookGo(d){const P=page;let n=0;do{P.i=(P.i+d+BOOK.length)%BOOK.length;n++}while(!seenK(BOOK[P.i][0])&&n<BOOK.length);P.t0=performance.now()/1000;P.poke=0;sfx.click()}
-function pageDown(p){const P=page;P.drag={x:p.x,y:p.y,sc:P.sc,moved:0};
+function pageDown(p){const P=page;if(P.k==='tut'){P.drag=null;if(inBox(p,PBACK)){sfx.click();tutEnd()}return}P.drag={x:p.x,y:p.y,sc:P.sc,moved:0};
   if(P.k==='det'){if(inBox(p,DBK)){if(P.fb)page=null;else page={k:'book',tab:'mon',i:0,t:0,sc:P.back||0,drag:null,poke:0};sfx.click();return}
     if(!P.fb){if(inBox(p,DL)){bookGo(-1);P.drag=null;return}if(inBox(p,DR)){bookGo(1);P.drag=null;return}}return}
-  if(P.k==='book')for(let i=0;i<2;i++)if(inBox(p,TABB(i))){const tb=i?'art':'mon';if(P.tab!==tb){P.tab=tb;P.sc=0;sfx.click()}P.drag=null;return}
+  if(P.k==='book')for(let i=0;i<3;i++)if(inBox(p,TABB(i))){const tb=TABK[i];if(P.tab!==tb){P.tab=tb;P.sc=0;sfx.click()}P.drag=null;return}
   if(inBox(p,PBACK)){page=null;sfx.click();P.drag=null;return}}
 function pageMove(p){const P=page;if(!P||!P.drag)return;const dd=P.drag;dd.moved=Math.max(dd.moved,Math.abs(p.y-dd.y),Math.abs(p.x-dd.x));if((P.k==='help'||P.k==='book'||P.k==='unl')&&dd.moved>8){const n=performance.now(),ns=dd.sc-(p.y-dd.y);if(dd.lt){const dtm=Math.max(1,n-dd.lt);dd.v=0.6*(dd.v||0)+0.4*(ns-P.sc)/dtm*1000}dd.lt=n;P.sc=ns;P.vel=0}}
 function pageUp(p){const P=page;if(!P||!P.drag)return;const dd=P.drag;P.drag=null;if(dd.moved>8&&dd.v&&performance.now()-dd.lt<90)P.vel=Math.max(-3500,Math.min(3500,dd.v));
   if(P.k==='det'){const dx=p.x-dd.x;if(!P.fb&&Math.abs(dx)>70&&Math.abs(dx)>Math.abs(p.y-dd.y)){bookGo(dx<0?1:-1);return}
     if(dd.moved<12&&inBox(p,DST)){P.poke=0.5;sfx.hit(8)}return}
-  if(P.k==='book'&&P.tab!=='art'&&dd.moved<12){const i=bookCardAt(p);if(i>=0){if(!seenK(BOOK[i][0])){sfx.click();return}page={k:'det',i,t:0,t0:performance.now()/1000,sc:0,back:P.sc,drag:null,poke:0};sfx.click();return}}}
+  if(P.k==='book'&&(P.tab||'mon')==='mon'&&dd.moved<12){const i=bookCardAt(p);if(i>=0){if(!seenK(BOOK[i][0])){sfx.click();return}page={k:'det',i,t:0,t0:performance.now()/1000,sc:0,back:P.sc,drag:null,poke:0};sfx.click();return}}}
 function pageTick(dt){if(!page)return;if(page.poke>0)page.poke=Math.max(0,page.poke-dt);
   if(page.vel&&!page.drag){page.sc+=page.vel*dt;page.vel*=Math.pow(0.04,dt);if(Math.abs(page.vel)<12)page.vel=0;if(page.sc<=0||page.sc>=(page.mx||0)){page.sc=Math.max(0,Math.min(page.mx||0,page.sc));page.vel=0}}}
 /* выход в главное меню из игры: забег на карте сохраняется, «Продолжить» вернёт на карту */
-function toTitle(){if(scene==='map'&&!walk)saveRun();menu=null;relicInfo=null;toast=null;page=null;mapDrag=null;aiming=false;themeFade=0;startIntro();introToTitle();intro.t=1.6;sfx.click()}
+function toTitle(){if(scene==='map'&&!walk)saveRun();tut=null;menu=null;relicInfo=null;toast=null;page=null;mapDrag=null;aiming=false;themeFade=0;startIntro();introToTitle();intro.t=1.6;sfx.click()}
+
+/* ===== TUT: «Обучение» — учебный бой со слизняками, всплывающие подсказки только здесь ===== */
+var tut=null;
+const TUTB=()=>{const S=tut&&TUT[tut.i];return S},TNX=b=>({x:b.x+b.w-178,y:b.y+b.h-58,w:164,h:46});
+function tutPeg(x,y,k){let best=null,d=1e9;for(const p of pegs){if(p.mv||p.k!=='peg')continue;const q=(p.x-x)**2+(p.y-y)**2;if(q<d){d=q;best=p}}if(best)best.k=k;return best}
+function startTut(){themeFade=1.5;ivStop();intro=null;introMode=false;fit();menu=null;page=null;
+  newRun();run.tut=1;run.stock.fire=2;run.stock.heavy=1;
+  startBattle({defs:['slimeG','slimeR'],p:0});
+  battleKind='grid';{const B=makeBoard();pegs=B.pegs;obs=[]}
+  for(const p of pegs)if(p.k!=='peg'&&!p.mv)p.k='peg';
+  tut={i:0,t:0,book:0,crit:tutPeg(200,470,'crit'),bomb:tutPeg(405,470,'bomb'),ref:tutPeg(300,575,'refresh')};
+  dealHand();TUT[0].on&&TUT[0].on()}
+function tutNext(){if(!tut)return;tut.i=Math.min(TUT.length-1,tut.i+1);tut.t=0;const S=TUT[tut.i];if(S.on)S.on();sfx.click()}
+function tutEnd(){META.tut=1;saveMeta();tut=null;battleKind=null;toTitle()}
+const fBox=f=>({x:f.x-82,y:2,w:164,h:252}),pegC=p=>p?{c:[p.x,p.y,24]}:null;
+/* шаги: t:'next' кнопка «Дальше», 'do' ждёт действия, 'wait' без окна, 'free' бой сам */
+const TUT=[
+ {t:'next',s:'Привет! Это учебный бой: Колючка против двух слизняков. Я подскажу, что где, а ты делай, что написано.'},
+ {t:'next',s:'Наверху враги. Красная полоска показывает их здоровье. Число слева от полоски значит, сколько враг ударит в ответ. Под полоской подписано его умение.',hl:()=>foes.filter(f=>!f.dead).map(f=>({r:[Math.min(f.x-100,566-196),0,196,50]}))},
+ {t:'do',s:'Нажми на слизняка. Появится подсказка про его умение.',hl:()=>({r:Object.values(fBox(foes[0]))}),ok:()=>abTip&&ENEMIES[abTip.L[0].k]},
+ {t:'do',s:'Теперь подержи палец на слизняке полсекунды. Откроется его страница в Энциклопедии. Посмотри и вернись кнопкой «Назад».',hl:()=>({r:Object.values(fBox(foes[0]))}),on:()=>{tut.book=0},ok:()=>tut.book&&!page},
+ {t:'do',s:'Нажми на Колючку. Там видно всё, что на нём сейчас действует: ожог, яд, проклятие, броня.',hl:()=>({r:[58,66,168,186]}),ok:()=>abTip&&(abTip.L[0].k==='hero'||abTip.L[0].k==='curse')},
+ {t:'do',s:'Врагов двое. Нажми на другого слизняка, чтобы бить его. Жёлтая стрелка над врагом показывает цель.',hl:()=>{const f=foes[1-tgt]||foes[0];return{r:Object.values(fBox(f))}},on:()=>{tut.tg=tgt},ok:()=>tgt!==tut.tg},
+ {t:'next',s:'Внизу поле со штырями. Шар отскакивает от них, и каждый задетый штырь добавляет урон. Сумма видна справа вверху поля.',hl:()=>({r:[WL-8,TOP+8,WR-WL+16,40]}),on:()=>{abTip=null}},
+ {t:'next',s:'Штырь со звездой — крит. Он умножает урон всего броска. Задеть его очень выгодно.',hl:()=>pegC(tut.crit)},
+ {t:'next',s:'Бомба даёт +6 урона, а взрыв задевает штыри вокруг.',hl:()=>pegC(tut.bomb)},
+ {t:'next',s:'Зелёный штырь со стрелками обновляет поле: появятся новые штыри, а шар полетит дальше.',hl:()=>pegC(tut.ref)},
+ {t:'do',s:'Прицелься: веди пальцем по полю влево и вправо. Белые точки показывают, куда полетит шар.',hl:()=>({r:[WL-8,TOP+60,WR-WL+16,300]}),on:()=>{tut.a0=aimA},ok:()=>Math.abs(aimA-tut.a0)>0.3},
+ {t:'do',s:'Слева внизу твой шар. Нажми на него, чтобы открыть сумку с другими шарами.',hl:()=>{const c=SELB();return{r:[c.x-4,c.y-4,c.w+8,c.h+8]}},ok:()=>pick||hand[sel]!=='plain'},
+ {t:'do',s:'Выбери огненный шар. Он поджигает штыри рядом. Особые шары тратятся, обычный бесконечный.',hl:()=>{const i=hand.indexOf('fire');if(i<0||!pick)return null;const c=CARD(i);return{r:[c.x-4,c.y-4,c.w+8,c.h+8]}},ok:()=>hand[sel]!=='plain',back:()=>!pick&&hand[sel]==='plain'},
+ {t:'do',s:'Жми «Атака», и шар полетит.',hl:()=>({r:[ATK.x-4,ATK.y-4,ATK.w+8,ATK.h+8]}),fire:1,ok:()=>state!=='aim'},
+ {t:'wait',ok:()=>state==='aim'&&turn>=2},
+ {t:'next',s:'Колючка ударил врага всей суммой урона, а потом слизняки ответили. Так и идёт бой: твой бросок, их удар.'},
+ {t:'next',s:'Совет: целься туда, где штырей больше, и старайся задеть крит. Особые шары береги для сильных врагов.'},
+ {t:'next',s:'Теперь добей слизняков сам. Удачи!'},
+ {t:'free'}];
+function tutTick(dt){if(!tut||scene!=='battle')return;tut.t+=dt;if(page&&page.k==='det'&&page.fb)tut.book=1;
+  if(state==='win'||state==='lose')return;const S=TUT[tut.i];
+  if(S.back&&S.back()){tut.i--;tut.t=0;return}
+  if(S.ok&&tut.t>0.2&&S.ok())tutNext()}
+function tutDown(p){const S=TUTB();if(!S||state!=='aim')return false;
+  if(S.t==='next'){const b=tutBox();if(b&&inBox(p,TNX(b)))tutNext();return true}
+  if(S.t==='do'&&!S.fire&&p.x>ATK.x&&p.x<ATK.x+ATK.w&&p.y>ATK.y&&p.y<ATK.y+ATK.h)return true;
+  return false}
+function tLines(s,w,size){ctx.font=size+'px '+F;const q=s.split(' ');let line='',n=1;for(const x of q){const t2=line?line+' '+x:x;if(ctx.measureText(t2).width>w&&line){n++;line=x}else line=t2}return n}
+function tutBox(){const S=TUTB();if(!S||!S.s)return null;const n=tLines(S.s,430,19),h=58+n*27+(S.t==='next'?58:34),y=Math.min(bY()-70,H-8)-h;return{x:120,y,w:470,h}}
+function drawTut(){const S=TUTB();if(!S||state==='win'||state==='lose'||page)return;if(S.t!=='next'&&state!=='aim')return;
+  const now=performance.now()/1000,pu=0.5+0.5*Math.sin(now*5);
+  const H_=S.hl&&S.hl();if(H_){ctx.save();ctx.strokeStyle='rgba(255,226,120,'+(0.55+0.45*pu)+')';ctx.lineWidth=4;ctx.shadowColor='#ffd27a';ctx.shadowBlur=12;
+    for(const q of [].concat(H_)){if(q.r){const[x,y,w,h]=q.r;rr(x,y,w,h,14);ctx.stroke()}else{const[x,y,r]=q.c;ctx.beginPath();ctx.arc(x,y,r+3*pu,0,6.283);ctx.stroke()}}ctx.restore()}
+  const b=tutBox();if(!b)return;ctx.save();ctx.globalAlpha=Math.min(1,tut.t*5);
+  rr(b.x,b.y+6,b.w,b.h,18);ctx.fillStyle='rgba(5,5,16,.6)';ctx.fill();rr(b.x,b.y,b.w,b.h,18);ctx.fillStyle='rgba(28,31,70,.96)';ctx.fill();ctx.strokeStyle='#ffd27a';ctx.lineWidth=3;ctx.stroke();
+  const tot=TUT.filter(q=>q.s).length,k=TUT.slice(0,tut.i+1).filter(q=>q.s).length;
+  txt('Обучение · '+k+' из '+tot,b.x+22,b.y+24,15,'#ffd27a','left',true);
+  pwrap(S.s,b.x+22,b.y+56,430,19,'#f4ecff',27,'left');
+  if(S.t==='next')pillBtn(TNX(b),'Дальше',24);
+  else txt('Сделай это, чтобы идти дальше',b.x+22,b.y+b.h-20,14,'rgba(201,195,230,'+(0.55+0.45*pu)+')','left');
+  ctx.restore()}
+/* финал обучения: советы, как лучше играть */
+const TUTEND=[['h','Как лучше играть'],
+ ['p','Целься туда, где штырей больше: каждый отскок добавляет урон.'],
+ ['p','Сначала задень крит, потом остальные штыри: крит умножает весь бросок.'],
+ ['p','Особые шары тратятся. Береги их для сильных врагов и боссов.'],
+ ['p','Смотри на число над врагом. Бей первым того, кто ударит сильнее.'],
+ ['h','Карта'],
+ ['p','Путь по карте выбираешь сам. Мало здоровья — иди к костру. Есть монеты — загляни в магазин.'],
+ ['p','Реликвии меняют правила до конца забега. Нажми на значок реликвии, чтобы прочитать.'],
+ ['p','Проиграл — не беда. Семечки копятся и открывают новое: смотри в Энциклопедии, вкладка «Открытия».']];
+function drawTutEnd(){pageBG();shadowTxt('Обучение пройдено!',W/2,52,34,'#ffd27a');let y=96;
+  for(const q of TUTEND){if(q[0]==='h'){txt(q[1],40,y+30,24,'#ffd27a','left',true);ctx.fillStyle='rgba(255,210,122,.25)';ctx.fillRect(40,y+48,520,2);y+=60}else{y+=pwrap(q[1],50,y+16,500,19,'#e6e1f5',27,'left')*27+16}}
+  pillBtn(PBACK,'В меню',30)}
 
 /* ---- кнопка/жест «назад» на Android: ходим по экранам игры, а не закрываем приложение ---- */
 let backArmed=false,exitHint=0,exitEl=null;
 function backHint(){if(!exitEl){exitEl=document.createElement('div');exitEl.textContent='Нажми «назад» ещё раз, чтобы выйти';exitEl.style.cssText='position:fixed;left:50%;bottom:9%;transform:translateX(-50%);background:rgba(20,22,52,.92);color:#fff3d6;padding:12px 20px;border-radius:14px;font:600 18px "Press Start 2P",sans-serif;z-index:9;pointer-events:none;border:2px solid #8a86d8;text-align:center';document.body.appendChild(exitEl)}exitEl.style.display='block';clearTimeout(exitHint);exitHint=setTimeout(()=>{exitEl.style.display='none';exitHint=0;armBack()},2200)}
 function goBack(){
   if(menu){if(menu.mode==='start')return false;if(menu.conf){menu.conf=false}else{menu=null}sfx.click();return true}
-  if(page){if(page.k==='det'&&!page.fb)page={k:'book',tab:'mon',i:0,t:0,sc:0,drag:null,poke:0};else page=null;sfx.click();return true}
+  if(page){if(page.k==='tut'){tutEnd();return true}if(page.k==='det'&&!page.fb)page={k:'book',tab:'mon',i:0,t:0,sc:0,drag:null,poke:0};else page=null;sfx.click();return true}
   if(relicInfo){relicInfo=null;return true}
   if(abTip){abTip=null;return true}
   if(scene==='intro'){if(intro.conf){intro.conf=false;return true}if(INTRO[intro.i].title)return false;introToTitle();sfx.click();return true}
@@ -2446,6 +2518,7 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();sfx.unlock();const p=to
   if(scene==='map'&&!hitRelic(p)){mapDrag={y:p.y,x:p.x,s:mapScroll,moved:0};try{cv.setPointerCapture(e.pointerId)}catch(_){}return}
   if(scene!=='battle'){uiTap(p);return}
   if(state==='win'||state==='lose'){if(t>1.6&&p.x>BTN.x&&p.x<BTN.x+BTN.w&&p.y>BTN.y&&p.y<BTN.y+BTN.h)battleEnd();return}
+  if(tut&&tutDown(p))return;
   {const rk=hitRelic(p);if(rk){relicInfo={k:rk,t:0};return}}
   if(p.y<TOP-5&&p.y>40){const n=foes.length,rx=n===1?115:n===2?64:50;for(let i=0;i<n;i++){const f=foes[i];if(!f.dead&&Math.abs(p.x-f.x)<rx){if(state==='aim'&&n>1)tgt=i;sfx.click();const A=ABIL[f.key];if(A)abTip={L:[{k:f.key,who:f.def.name,n:A.n,d:A.d}].concat(f.afx?[{k:'afx',who:f.def.name,n:AFX[f.afx].n,d:AFX[f.afx].d}]:[]),t:0,d:3.5};foeHold={f,t:0,x:p.x,y:p.y};return}}if(p.x<250){sfx.click();const L=heroFx();abTip={L,t:0,d:3+L.length*1.2};return}}
   if(state!=='aim')return;
@@ -2536,7 +2609,7 @@ function endFlight(){if(extraBalls>0){extraBalls--;relaunch();return}ball=null;s
 
 function ambKind(){if(!run||introMode||!SET.snd||SET.mus<=0)return -1;return /^(map|battle|shop|rest|room|reward|bonus)$/.test(scene)?Math.min(run.act,2):-1}
 function update(dt){
-  themeTick(dt);pageTick(dt);sfx.loop(ambKind(),scene==='battle'?0.7:1);
+  themeTick(dt);pageTick(dt);tutTick(dt);sfx.loop(ambKind(),scene==='battle'?0.7:1);
   if(menu||page)return;
   if(scene==='map'&&!walk){saveT=(saveT||0)+dt;if(saveT>1){saveT=0;saveRun()}}else if(scene==='victory'&&hasSave())clearSave();
   if(relicInfo){relicInfo.t+=dt;if(relicInfo.t>3.5)relicInfo=null}
@@ -2567,6 +2640,7 @@ function update(dt){
   else if(state==='enemy'){const f=foes[ei];
     if(!hitDone&&t>0.32){hitDone=true;if(!f.dead)foeAct(f)}
     if(f.bl&&t>0.62){const b=f.bl.shift();if(!f.bl.length)f.bl=null;if(!f.dead&&heroHp>0){setFoe(f,'attack');foeBlow(f,b)}}
+    if(tut&&heroHp<1)heroHp=1;
     if(t>(heroHp<=0?0.75:1.0)){if(heroHp>0)foeEnd(f);if(heroHp<=0){state='lose';t=0;clearSave();bankRun(false);sfx.lose();setAnim('lose')}else{const n=nextAlive(ei);if(n>=0){ei=n;t=0;hitDone=false;setFoe(foes[ei],'attack')}else if(allDead()){state='win';t=0;setAnim('win');onWin()}else{state='aim';t=0;turn++;shot=0;foes.forEach(q=>{if(!q.dead)newIntent(q)});abTurn();dealHand();retarget()}}}}
   heroHurt=Math.max(0,heroHurt-dt);foeHurt=Math.max(0,foeHurt-dt);foeLunge=Math.max(0,foeLunge-dt);heroLunge=Math.max(0,heroLunge-dt);
   for(const x of texts)x.t+=dt;texts=texts.filter(x=>x.t<1);
@@ -2706,7 +2780,7 @@ function drawOverlay(){if(state!=='win'&&state!=='lose')return;const a=Math.max(
   txt(W_?'Здоровье: '+heroHp+' из '+HERO_MAX:'Побед за забег: '+run.fights,W/2,484,20,'#a9a6d6');
   if(W_&&rewardCoins>0){txt('+'+rewardCoins+' монет'+(rewardBall?'  и шар: '+BT[rewardBall].n:''),W/2,520,22,'#ffd27a',null,true)}
   rr(BTN.x,BTN.y,BTN.w,BTN.h,16);ctx.fillStyle='#ff9a4d';ctx.fill();
-  txt(W_?(encInfo.boss&&run.act+1>=ACTS.length?'Дальше':encInfo.boss?'Награда':'На карту'):'Итоги',W/2,BTN.y+BTN.h/2+1,28,'#24113a',null,true);ctx.globalAlpha=1}
+  txt(W_?(tut||encInfo.boss&&run.act+1>=ACTS.length?'Дальше':encInfo.boss?'Награда':'На карту'):'Итоги',W/2,BTN.y+BTN.h/2+1,28,'#24113a',null,true);ctx.globalAlpha=1}
 function word(n){const a=n%10,b=n%100;return a==1&&b!=11?'ход':a>=2&&a<=4&&(b<12||b>14)?'хода':'ходов'}
 
 function draw(){drawGame()}
@@ -2723,7 +2797,7 @@ function drawGame(){ctx.setTransform(scale*dpr,0,0,scale*dpr,0,Math.round(OY*sca
   for(const p of parts){ctx.globalAlpha=1-p.t/0.7;ctx.fillStyle=p.c;ctx.fillRect(p.x-3,p.y-3,6,6)}ctx.globalAlpha=1;
   for(const x of texts){ctx.globalAlpha=1-x.t;txt(x.s,x.x+2,x.y-x.t*36+3,x.size,'#10081c',null,true);txt(x.s,x.x,x.y-x.t*36,x.size,x.c,null,true)}ctx.globalAlpha=1;
   if(banner){ctx.globalAlpha=Math.min(1,(1.6-banner.t)*3);{const by=TOP+94;if(!ux9('toast',110,by,380,44,24,12)){rr(110,by,380,44,12);ctx.fillStyle='#2b2f5e';ctx.fill()}txt(banner.s,W/2,by+22,20,'#7fd3ff',null,true)};ctx.globalAlpha=1}
-  drawAbTip();drawOverlay();drawRelicInfo();drawMute();drawMenu()}
+  drawAbTip();drawTut();drawOverlay();drawRelicInfo();drawMute();drawMenu()}
 
 document.addEventListener('visibilitychange',()=>{sfx.hide(document.hidden);if(document.hidden)saveRun()});
 let last=performance.now();
