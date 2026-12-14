@@ -1531,13 +1531,13 @@ ROOMBG.event=new Image();ROOMBG.event.src='data:image/jpeg;base64,/9j/4AAQSkZJRg
 const SPK=['heavy','fire','ghost'],PLAINCAP=4,SPCAP=2;
 const ctxt=(s,x,y,sz,c,al,b)=>txt(s,x,y,sz,c,al,b);
 const ROPT=i=>({x:40,y:650+i*84,w:520,h:76}),RLEAVE={x:150,y:905,w:300,h:66};
-function placeRooms(L,N){const pool=shuffle(['forge','chest','trader','altar','well','event','event','forge','chest','event','bonus','bonus']);
-  const rows=shuffle(Array.from({length:N-4},(_,i)=>i+2));let want=6+(Math.random()<0.5?1:0),placed=[];
+function placeRooms(L,N){const pool=shuffle(['forge','chest','trader','altar','well','event','event','forge','chest','event','event','bonus','bonus']);
+  const rows=shuffle(Array.from({length:N-4},(_,i)=>i+2));let want=7+(Math.random()<0.5?1:0),placed=[];
   const par=n=>n.l>0?L[n.l-1].filter(p=>p.e.includes(n.i)):[],kid=n=>n.e.map(i=>L[n.l+1][i]);
   const isR=n=>ROOMS[n.type];
   for(const l of rows){if(placed.length>=want)break;
     const c=shuffle(L[l].filter(n=>n.type==='fight'&&!n.forced&&!par(n).some(isR)&&!kid(n).some(isR)));if(!c.length)continue;
-    const t=pool.find(t=>placed.filter(x=>x===t).length<(t==='event'?2:1));if(!t)break;
+    const t=pool.find(t=>placed.filter(x=>x===t).length<(t==='event'?3:1));if(!t)break;
     c[0].type=t;placed.push(t);pool.splice(pool.indexOf(t),1)}}
 const heal=n=>{n=Math.round(n*(famN('shield')>=3?1.5:1));const a=Math.max(0,Math.min(n,HERO_MAX-heroHp));heroHp+=a;RS().heal+=a;if(a)sfx.heal();return a};
 const hl=n=>{const a=heal(n);return a?'+'+a+' здоровья':'здоровье и так полное'};
@@ -1578,7 +1578,7 @@ function openRoom(type){if(type==='bonus'){openBonus();return}uiT=0;scene='room'
   else if(type==='well'){R.text='Старый колодец. На дне блестят монетки. Говорят, он исполняет желания. Не всегда те, что ты загадал.';
     O('Бросить 10 монет','Как повезёт: хорошее или плохое',run.coins>=10,()=>{pay(10);return wellFx(false)});
     O('Бросить 30 монет','Награды больше, и риск тоже',run.coins>=30,()=>{pay(30);return wellFx(true)})}
-  else{const ev=pickEvent();R.title=ev.n;R.text=ev.x;ev.o.forEach(o=>O(o.t,o.s,o.ok?o.ok():true,o.f))}}
+  else{const ev=pickEvent();R.title=ev.n;R.text=ev.x;ev.o.forEach(o=>R.opts.push({t:o.t,s:o.s,ok:o.ok?o.ok():true,f:o.f,mg:o.mg,sim:o.sim}))}}
 function reforgeStart(pr){const R=room,c=run.relics.filter(k=>RELICS[k].curse),o=shuffle(run.relics.filter(k=>!RELICS[k].curse)),L=c.concat(o).slice(0,3);
   R.text='Кузнец-крот протягивает лапу: «Какую перековать? Получишь другую, какая выйдет из горна».';
   R.opts=L.map(k=>({t:RELICS[k].n,s:pr+' монет: отдать'+(RELICS[k].curse?' проклятую':'')+' и взять новую',ok:run.coins>=pr,f:()=>{pay(pr);run.relics.splice(run.relics.indexOf(k),1);if(k==='glass'){HERO_MAX=Math.round(HERO_MAX/0.75);}syncFam();return'Перековано: «'+RELICS[k].n+'» → '+giveRelic(true).replace('Реликвия: ','')}}))}
@@ -1712,6 +1712,232 @@ function drawLock(){const L=room.lock,now=performance.now()/1000,f=now-L.fl<0.35
 /* ===== доска удачи: мини-игра пачинко с лунками призов ===== */
 const BZ={y0:TOP+40,ry0:TOP+92,rows:11,dy:50,n:7,slotY:906},BSW=(WR-WL)/7,BLEAVE={x:150,y:640,w:300,h:66};
 const BSHORT={c15:'монет',c20:'монет',c30:'монет',c50:'монет',heal:'+15',ball:'шар',up:'заточ',relic:'релик',skull:'череп',none:'пусто'},BPRZ={c15:'15 монет',c20:'20 монет',c30:'30 монет',c50:'50 монет',heal:'+15 жизни',ball:'шар',up:'заточка',relic:'реликвия',skull:'череп',none:'пусто'};
+/*MINIG*/
+/* ===== мини-игры в особых событиях (знак вопроса на карте) =====
+   Каждая мини-игра кладёт в room.mg объект {down,move,up,tick,draw}. Награды выдаются в конце через mgEnd.
+   sim() у пункта события нужен боту баланса: он не играет руками, а берёт средний исход. */
+const MGA=()=>Math.min(2,run.act||0);
+const MGBTN={x:150,y:806,w:300,h:64};
+function mgGo(m,text){const R=room;m.t=0;m.fx=[];m.pp=[];R.mg=m;R.msg='';if(text)R.text=text}
+function mgEnd(res,text){const R=room;if(!R)return;R.mg=null;R.res=res||'Ничего не вышло';if(text)R.text=text}
+function mgFx(m,x,y,c,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,v=60+Math.random()*170;m.fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-80,c,t:0})}}
+function mgPop(m,x,y,s,c){m.pp.push({x,y,s,c:c||'#ffe45c',t:0})}
+function mgTick(dt){const m=room&&room.mg;if(!m)return;m.t+=dt;for(const p of m.fx){p.t+=dt;p.vy+=520*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}m.fx=m.fx.filter(p=>p.t<0.7);for(const p of m.pp)p.t+=dt;m.pp=m.pp.filter(p=>p.t<1.1);if(m.tick)m.tick(dt)}
+function mgDraw(){const m=room.mg;m.draw();for(const p of m.fx){ctx.globalAlpha=Math.max(0,1-p.t/0.7);ctx.fillStyle=p.c;ctx.fillRect(p.x-3,p.y-3,6,6)}ctx.globalAlpha=1;
+  for(const p of m.pp){ctx.globalAlpha=Math.max(0,1-p.t/1.1);shadowTxt(p.s,p.x,p.y-p.t*40,24,p.c)}ctx.globalAlpha=1}
+const mgDown=p=>{const m=room&&room.mg;if(m&&m.down)m.down(p)},mgMove=p=>{const m=room&&room.mg;if(m&&m.move)m.move(p)},mgUp=p=>{const m=room&&room.mg;if(m&&m.up)m.up(p)};
+const ease=u=>u<0.5?2*u*u:1-2*(1-u)*(1-u);
+function gemIcon(x,y,r,c1,c2){ctx.save();ctx.translate(x,y);const g=ctx.createLinearGradient(0,-r,0,r);g.addColorStop(0,c1||'#bff6ff');g.addColorStop(1,c2||'#2aa6d8');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,-r);ctx.lineTo(r*0.9,-r*0.25);ctx.lineTo(0,r);ctx.lineTo(-r*0.9,-r*0.25);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(20,20,50,.7)';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.moveTo(-r*0.35,-r*0.45);ctx.lineTo(0,-r*0.8);ctx.lineTo(r*0.1,-r*0.3);ctx.closePath();ctx.fill();ctx.restore()}
+function skullIcon(x,y,r){ctx.save();ctx.translate(x,y);ctx.fillStyle='#ece6d6';ctx.beginPath();ctx.arc(0,-r*0.15,r*0.8,0,6.283);ctx.fill();ctx.fillRect(-r*0.45,r*0.3,r*0.9,r*0.45);ctx.fillStyle='#2a1a2a';ctx.beginPath();ctx.arc(-r*0.32,-r*0.15,r*0.22,0,6.283);ctx.arc(r*0.32,-r*0.15,r*0.22,0,6.283);ctx.fill();ctx.fillRect(-r*0.06,r*0.12,r*0.12,r*0.18);ctx.restore()}
+
+/* ---- 1. Напёрстки: лес — белка и скорлупки, пещера — крыса и кружки, город — рыболюд и раковины ---- */
+const SHELLK=[{n:'скорлупки',w:'скорлупку',pz:'жёлудь',pa:'жёлудь',was:'был',my:'твой',c1:'#c98a44',c2:'#5a3410'},{n:'кружки',w:'кружку',pz:'самоцвет',pa:'самоцвет',was:'был',my:'твой',c1:'#e09a5a',c2:'#6a3416'},{n:'раковины',w:'раковину',pz:'жемчужина',pa:'жемчужину',was:'была',my:'твоя',c1:'#f6c2cc',c2:'#8a4a66'}];
+function shellStart(st){pay(st);const k=MGA(),S=SHELLK[k];
+  const m={st,k,pos:[0,1,2],ball:Math.floor(Math.random()*3),ph:'show',pt:0,sw:null,left:[6,8,10][k],dur:[0.42,0.34,0.28][k],pick:-1,lift:[0,0,0]};
+  const sx=s=>150+s*150,SY=560;
+  const at=i=>{let x=sx(m.pos[i]),y=SY;if(m.sw&&(i===m.sw.a||i===m.sw.b)){const u=ease(Math.min(1,m.pt/m.dur)),o=i===m.sw.a?m.sw.b:m.sw.a,x1=sx(m.pos[o]);x=x+(x1-x)*u;y+=(i===m.sw.a?-34:26)*Math.sin(Math.PI*u)}return{x,y}};
+  const swap=()=>{let a=Math.floor(Math.random()*3),b=(a+1+Math.floor(Math.random()*2))%3;m.sw={a,b}};
+  m.tick=dt=>{m.pt+=dt;
+    if(m.ph==='show'){m.lift[m.ball]=m.pt<0.3?m.pt/0.3:m.pt<1.3?1:Math.max(0,1-(m.pt-1.3)/0.3);if(m.pt>1.7){m.ph='mix';m.pt=0;swap()}}
+    else if(m.ph==='mix'){if(m.pt>=m.dur){const s=m.sw,t=m.pos[s.a];m.pos[s.a]=m.pos[s.b];m.pos[s.b]=t;sfx.tick();m.left--;m.pt=0;if(m.left>0)swap();else{m.sw=null;m.ph='pick';room.text='Где '+S.pz+'? Нажми на '+S.w+'.'}}}
+    else if(m.ph==='open'){m.lift[m.pick]=Math.min(1,m.pt/0.25);if(m.pick!==m.ball&&m.pt>0.8)m.lift[m.ball]=Math.min(1,(m.pt-0.8)/0.25);
+      if(m.pt>1.9){const win=m.pick===m.ball;mgEnd(win?'Угадал! '+cap1(S.pz)+' '+S.my+': '+gold(st*2):'Мимо! '+cap1(S.pz)+' '+S.was+' под другой. Ставка '+st+' монет пропала',win?'Ловко! Даже хозяин игры удивился.':'«Ещё партию?» — хитро подмигивает хозяин игры.')}}};
+  m.down=p=>{if(m.ph!=='pick')return;for(let i=0;i<3;i++){const q=at(i);if(Math.abs(p.x-q.x)<64&&p.y>q.y-80&&p.y<q.y+50){m.pick=i;m.ph='open';m.pt=0;sfx.click();return}}};
+  m.draw=()=>{backBar(40,420,520,250);const ts=performance.now()/1000;
+    for(let i=0;i<3;i++){const q=at(i);ell(q.x,q.y+44,58,12,'rgba(0,0,0,.35)')}
+    {const q=at(m.ball);if(Math.max(...m.lift)>0.05){if(k===0){ell(q.x,q.y+30,13,16,'#a8662a');ctx.fillStyle='#5a3410';rr(q.x-15,q.y+6,30,12,6);ctx.fill()}else if(k===1)gemIcon(q.x,q.y+26,17,'#ffd0ff','#a030d0');else{const g=ctx.createRadialGradient(q.x-5,q.y+20,2,q.x,q.y+26,16);g.addColorStop(0,'#fff');g.addColorStop(1,'#b8c4e0');ctx.fillStyle=g;ctx.beginPath();ctx.arc(q.x,q.y+26,15,0,6.283);ctx.fill()}}}
+    for(let i=0;i<3;i++){const q=at(i),y=q.y-m.lift[i]*78;drawShell(k,q.x,y,m.ph==='pick'?1+0.03*Math.sin(ts*6+i):1)}
+    if(m.ph==='mix')txt('Следи за '+(k===0?'жёлудем':k===1?'самоцветом':'жемчужиной')+'!',W/2,700,24,'#ffe9a8',null,true);
+    if(m.ph==='pick')txt('Ставка: '+st+' монет, выигрыш: '+st*2,W/2,700,22,'#ffe9a8',null,true)}
+  mgGo(m,'Смотри, куда спрячут '+S.pa+', и не упусти, пока '+S.n+' бегают по столу.')}
+function drawShell(k,x,y,s){ctx.save();ctx.translate(x,y);ctx.scale(s,s);const S=SHELLK[k],g=ctx.createLinearGradient(0,-50,0,46);g.addColorStop(0,S.c1);g.addColorStop(1,S.c2);ctx.fillStyle=g;ctx.strokeStyle='#2a1408';ctx.lineWidth=3;
+  if(k===1){rr(-44,-46,88,90,14);ctx.fill();ctx.stroke();ctx.beginPath();ctx.ellipse(-44,0,18,26,0,Math.PI*0.5,Math.PI*1.5);ctx.lineWidth=7;ctx.strokeStyle=S.c2;ctx.stroke();ctx.fillStyle='rgba(255,240,200,.35)';ctx.fillRect(-34,-40,10,74);ctx.strokeStyle='#2a1408';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-44,-26);ctx.lineTo(44,-26);ctx.stroke()}
+  else{ctx.beginPath();ctx.moveTo(-58,44);ctx.bezierCurveTo(-58,-30,-30,-54,0,-54);ctx.bezierCurveTo(30,-54,58,-30,58,44);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.strokeStyle='rgba(40,20,10,.45)';ctx.lineWidth=2;if(k===0){for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(i*18,42);ctx.quadraticCurveTo(i*12,-10,i*4,-50);ctx.stroke()}}
+    else{for(let i=-3;i<=3;i++){ctx.beginPath();ctx.moveTo(0,-50);ctx.lineTo(i*17,42);ctx.stroke()}ctx.fillStyle='rgba(255,255,255,.3)';ell(-22,-18,8,14,'rgba(255,255,255,.3)')}
+    ctx.fillStyle='rgba(255,255,255,.25)';ctx.beginPath();ctx.ellipse(-26,-14,8,20,-0.4,0,6.283);ctx.fill()}
+  ctx.restore()}
+const shellSim=st=>()=>{pay(st);return Math.random()<0.55?'Угадал: '+gold(st*2):'Ставка '+st+' монет пропала'};
+
+/* ---- 2. Грибная память (лес): 12 карточек, найди пары за 8 ходов ---- */
+const MEMK=['coin','gem','heart','ball','fire','skull'];
+const MEMN={coin:'+12 монет',gem:'+25 монет',heart:'лечение',ball:'шар',fire:'огненный шар',skull:'проклятие'};
+function memPrize(k){return k==='coin'?gold(12):k==='gem'?gold(25):k==='heart'?hl(12):k==='ball'?giveBall(1):k==='fire'?giveBall(1,'fire'):'Черепа! '+curse(2)}
+function memStart(){const m={cards:shuffle(MEMK.concat(MEMK)).map(k=>({k,f:0,up:0,gone:0,g:0})),open:[],moves:8,got:[],wait:0,cb:null,ph:'play',endT:0};
+  const C=i=>({x:71+(i%4)*118,y:296+Math.floor(i/4)*144,w:104,h:130});
+  const finish=()=>{m.ph='end';m.endT=0.7};
+  m.tick=dt=>{for(const c of m.cards){c.f+=((c.up?1:0)-c.f)*Math.min(1,dt*12);if(c.gone)c.g=Math.min(1,c.g+dt*2.5)}
+    if(m.wait>0){m.wait-=dt;if(m.wait<=0&&m.cb){const f=m.cb;m.cb=null;f()}}
+    if(m.ph==='end'){m.endT-=dt;if(m.endT<=0)mgEnd(m.got.length?J(m.got):'Ни одной пары. Ёж-грибник утешительно хрюкнул',m.got.length?'Ёж-грибник собирает карточки: «Хорошая память, малыш».':'«В другой раз повезёт», — говорит ёж.')}};
+  m.down=p=>{if(m.ph!=='play'||m.wait>0)return;
+    if(inBox(p,MGBTN)){sfx.click();finish();return}
+    for(let i=0;i<12;i++){const c=m.cards[i],b=C(i);if(!c.gone&&!c.up&&inBox(p,b)){c.up=1;sfx.tick();m.open.push(i);
+      if(m.open.length===2){m.moves--;const[a,b2]=m.open,A=m.cards[a],B=m.cards[b2];m.open=[];
+        if(A.k===B.k){m.wait=0.45;m.cb=()=>{A.gone=B.gone=1;const s=memPrize(A.k);m.got.push(s);mgPop(m,(C(a).x+C(b2).x)/2+52,C(a).y+40,A.k==='skull'?'Проклятие!':MEMN[A.k],A.k==='skull'?'#ff8a9a':'#9ff0a8');mgFx(m,C(b2).x+52,C(b2).y+65,A.k==='skull'?'#c070ff':'#ffe45c',12);
+            if(m.moves<=0||m.cards.every(c=>c.gone||c.k==='skull'))finish()}}
+        else{m.wait=0.85;m.cb=()=>{A.up=B.up=0;sfx.click();if(m.moves<=0)finish()}}}
+      return}}};
+  m.draw=()=>{const ts=performance.now()/1000;
+    for(let i=0;i<12;i++){const c=m.cards[i],b=C(i);if(c.g>=1)continue;ctx.save();ctx.globalAlpha=1-c.g;ctx.translate(b.x+b.w/2,b.y+b.h/2);const sc=Math.abs(Math.cos(c.f*Math.PI));ctx.scale(Math.max(0.04,sc),1);
+      rr(-b.w/2,-b.h/2,b.w,b.h,14);if(c.f>0.5){ctx.fillStyle='#f6ecd0';ctx.fill();ctx.strokeStyle='#8a6a3a';ctx.lineWidth=3;ctx.stroke();
+        const k=c.k;if(k==='coin')coinIcon(0,0,24);else if(k==='gem')gemIcon(0,0,28);else if(k==='heart')heartIcon(0,0,24,'#e8475f');else if(k==='ball')drawBall(0,0,'plain',0.9);else if(k==='fire')drawBall(0,0,'fire',0.8);else skullIcon(0,0,28)}
+      else{const g=ctx.createLinearGradient(0,-65,0,65);g.addColorStop(0,'#3a6a3a');g.addColorStop(1,'#1a3a24');ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='#0e2214';ctx.lineWidth=3;ctx.stroke();
+        ell(0,-6,30,20,'#d8402e');ctx.fillStyle='#f6ecd0';rr(-10,-2,20,30,6);ctx.fill();for(const[a,b2]of[[-14,-12],[8,-16],[16,-4],[-4,-20]])ell(a,b2,4,3,'#fff4e0')}
+      ctx.restore()}
+    txt('Ходов осталось: '+m.moves,W/2,772,24,'#ffe9a8',null,true);if(m.ph==='play')btn(MGBTN,'Хватит',true,26)}
+  mgGo(m,'Открывай по две карточки и ищи пары, каждая даёт свой приз. Пара черепов проклинает штыри.')}
+function memSim(){const pool=shuffle(MEMK.slice(0,5)),n=2+Math.floor(Math.random()*3),out=pool.slice(0,n).map(memPrize);if(Math.random()<0.12)out.push(memPrize('skull'));return J(out)}
+
+/* ---- 3. Шахта гнома (пещера): сапёр с жадностью ---- */
+const MINEC={cave:3,gem:5,big:2,drill:1,mush:1};
+function mineStart(){const m={g:Array.from({length:25},()=>({k:'rock',open:0,n:0})),first:true,ph:'play',c:0,hp:0,drill:0,dug:0,shake:0,endT:0,res:null};
+  const C=i=>({x:68+(i%5)*94,y:286+Math.floor(i/5)*94,w:88,h:88});
+  const nb=i=>{const r=Math.floor(i/5),c=i%5,o=[];for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;const rr2=r+dr,cc=c+dc;if(rr2>=0&&rr2<5&&cc>=0&&cc<5)o.push(rr2*5+cc)}return o};
+  const fill=skip=>{const ks=[];for(const k in MINEC)for(let i=0;i<MINEC[k];i++)ks.push(k);const idx=shuffle(Array.from({length:25},(_,i)=>i).filter(i=>i!==skip&&nb(skip).indexOf(i)<0));ks.forEach((k,j)=>m.g[idx[j]].k=k);m.g.forEach((c,i)=>c.n=nb(i).filter(j=>m.g[j].k==='cave').length)};
+  const loot=()=>J([m.c?gold(m.c):'',m.hp?hl(m.hp):'',m.drill?giveBall(1,'drill'):''])||'Пустые карманы';
+  const leave=()=>{m.ph='end';m.endT=0.5;m.res='Ты вышел из шахты с добычей. '+loot()};
+  m.tick=dt=>{m.shake=Math.max(0,m.shake-dt);if(m.ph==='end'||m.ph==='boom'){m.endT-=dt;if(m.endT<=0)mgEnd(m.res,m.ph==='boom'?'Гном выкапывает тебя из-под камней: «Жадность до добра не доводит».':'Гном одобрительно кивает: «Вовремя уйти — тоже уметь надо».')}};
+  m.down=p=>{if(m.ph!=='play')return;
+    if(inBox(p,MGBTN)&&m.dug>0){sfx.click();leave();return}
+    for(let i=0;i<25;i++){const c=m.g[i];if(c.open||!inBox(p,C(i)))continue;
+      if(m.first){m.first=false;fill(i)}
+      c.open=1;m.dug++;const b=C(i),cx=b.x+44,cy=b.y+44;sfx.crack();
+      if(c.k==='cave'){m.g.forEach(q=>{if(q.k==='cave')q.open=1});m.shake=0.6;sfx.boom();mgFx(m,cx,cy,'#9a8a7a',26);const lost=Math.ceil(m.c/2);m.c-=lost;m.hp=0;m.drill=0;
+        m.ph='boom';m.endT=1.4;m.res=J(['Обвал! −'+hurtHero(8)+' здоровья',lost?'Под камнями осталось '+lost+' монет':'',m.c?'Унёс '+gold(m.c).slice(1):''])||'Обвал!';return}
+      if(c.k==='gem'){m.c+=10;mgPop(m,cx,cy,'+10');mgFx(m,cx,cy,'#7fe0ff',10);sfx.coin()}
+      else if(c.k==='big'){m.c+=22;mgPop(m,cx,cy,'+22');mgFx(m,cx,cy,'#ff9aff',16);sfx.crit()}
+      else if(c.k==='drill'){m.drill=1;mgPop(m,cx,cy,'Бур!','#ffd27a');sfx.pick()}
+      else if(c.k==='mush'){m.hp+=12;mgPop(m,cx,cy,'+12 здоровья','#9ff0a8');sfx.heal()}
+      else mgFx(m,cx,cy,'#8a8a96',6);
+      if(m.g.every(q=>q.open||q.k==='cave')){m.c+=20;leave();m.res='Шахта выработана до дна! '+loot()}
+      return}};
+  m.draw=()=>{const sh=m.shake>0?(Math.random()-0.5)*14*m.shake:0;ctx.save();ctx.translate(sh,0);backBar(56,276,488,488);
+    for(let i=0;i<25;i++){const c=m.g[i],b=C(i),cx=b.x+44,cy=b.y+44;
+      if(!c.open){rr(b.x,b.y,b.w,b.h,14);const g=ctx.createLinearGradient(b.x,b.y,b.x,b.y+b.h);g.addColorStop(0,'#8a8fa0');g.addColorStop(1,'#3e4252');ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='#1a1c26';ctx.lineWidth=3;ctx.stroke();
+        ctx.strokeStyle='rgba(20,20,30,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(b.x+20+(i*13)%30,b.y+18);ctx.lineTo(b.x+40,b.y+44);ctx.lineTo(b.x+30+(i*7)%30,b.y+70);ctx.stroke();ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(b.x+10,b.y+10,b.w-20,6)}
+      else{rr(b.x,b.y,b.w,b.h,14);ctx.fillStyle=c.k==='cave'?'#4a2a1a':'#1c1a24';ctx.fill();ctx.strokeStyle='#0c0a12';ctx.lineWidth=2;ctx.stroke();
+        if(c.k==='cave'){for(let j=0;j<5;j++)ell(cx-22+j*11,cy+8-(j%2)*12,12,9,'#7a6a5a');ctx.strokeStyle='#ff5c7a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(cx-20,cy-20);ctx.lineTo(cx+20,cy+20);ctx.moveTo(cx+20,cy-20);ctx.lineTo(cx-20,cy+20);ctx.stroke()}
+        else if(c.k==='gem')gemIcon(cx,cy,20);else if(c.k==='big')gemIcon(cx,cy,26,'#ffd6ff','#c030c8');else if(c.k==='drill')drawBall(cx,cy,'drill',0.9);else if(c.k==='mush'){ell(cx,cy-6,22,14,'#5ac0ff');ctx.fillStyle='#f6ecd0';rr(cx-7,cy-2,14,22,5);ctx.fill()}
+        if(c.n&&c.k!=='cave')txt(String(c.n),b.x+b.w-14,b.y+16,20,c.n>1?'#ff8a5a':'#ffd27a',null,true)}}
+    ctx.restore();
+    txt('Добыча: '+m.c+' монет'+(m.hp?', +'+m.hp+' здоровья':'')+(m.drill?', бур':''),W/2,786,22,'#ffe9a8',null,true);
+    if(m.ph==='play')btn(MGBTN,m.dug?'Уйти с добычей':'Бей любой камень',m.dug>0,26)}
+  mgGo(m,'Разбивай камни, в них самоцветы. Цифра показывает, сколько обвалов рядом. Уйти можно когда угодно.')}
+function mineSim(){let c=0,hp=0,d=0;const T=['gem','gem','gem','gem','gem','big','big','drill','mush','rock','rock','rock','rock','rock','rock','rock','rock','rock','rock','rock','rock','rock'];const n=4+Math.floor(Math.random()*5);
+  for(let i=0;i<n;i++){if(Math.random()<0.07){const lost=Math.ceil(c/2);return J(['Обвал! −'+hurtHero(8)+' здоровья',c-lost?gold(c-lost):''])}const k=rnd(T);if(k==='gem')c+=10;else if(k==='big')c+=22;else if(k==='drill')d=1;else if(k==='mush')hp+=12}
+  return J([c?gold(c):'',hp?hl(hp):'',d?giveBall(1,'drill'):''])||'Пустые карманы'}
+
+/* ---- 4. Рыбалка (затонувший город): подсечь поклёвку, потом держать рыбу в зелёной полосе ---- */
+const FISH=[{k:'fry',n:'Глубинный малёк',w:4,d:0,c:'#8fd8ff',p:()=>gold(15)},{k:'angler',n:'Рыба-удильщик',w:3,d:1,c:'#ffb36a',p:()=>gold(28)},{k:'clam',n:'Жемчужница',w:2,d:1,c:'#f0e6ff',p:()=>giveBall(1,'pearl')},
+  {k:'boot',n:'Старый сапог',w:1,d:0,c:'#8a6a4a',p:()=>'В сапоге звенят монеты: '+gold(8)},{k:'tent',n:'Щупальце',w:2,d:2,c:'#b070e0',p:()=>'Щупальце отпустило добычу: '+giveRelic(true)}];
+function fishPick(){let w=FISH.reduce((a,f)=>a+f.w,0)*Math.random();for(const f of FISH){w-=f.w;if(w<=0)return f}return FISH[0]}
+function fishStart(){const m={casts:3,early:0,ph:'wait',pt:0,bite:1.6+Math.random()*2.2,hold:false,fish:null,fy:0.5,ft:0.5,fs:0,zy:0.3,zv:0,prog:0.3,got:[],msg:''};
+  const BX=448,BY=300,BH=430,ZH=[0.32,0.25,0.2];
+  const next=()=>{m.casts--;m.early=0;if(m.casts<=0){m.ph='end';m.pt=0}else{m.ph='wait';m.pt=0;m.bite=1.4+Math.random()*2.4}};
+  m.tick=dt=>{m.pt+=dt;
+    if(m.ph==='wait'){if(m.pt>=m.bite){m.ph='bite';m.pt=0;sfx.drop();vib(40,'fish')}}
+    else if(m.ph==='bite'){if(m.pt>0.75){m.msg='Не успел подсечь, рыба ушла';next()}}
+    else if(m.ph==='reel'){const f=m.fish,d=f.d;m.fs-=dt;if(m.fs<=0){m.ft=Math.random();m.fs=[0.9,0.6,0.38][d]+Math.random()*0.5}
+      m.fy+=(m.ft-m.fy)*Math.min(1,dt*[1.6,2.4,3.6][d]);
+      m.zv+=(m.hold?1.9:-1.6)*dt;m.zv=Math.max(-1.2,Math.min(1.2,m.zv));m.zy+=m.zv*dt;const zh=ZH[d];if(m.zy<0){m.zy=0;m.zv=Math.max(0,m.zv)*-0.3}if(m.zy>1-zh){m.zy=1-zh;m.zv=0}
+      const inZ=m.fy>=m.zy&&m.fy<=m.zy+zh;m.prog+=(inZ?0.3:-[0.18,0.22,0.27][d])*dt;
+      if(m.prog>=1){const s=f.p();m.got.push(s);mgPop(m,300,520,f.n+'!','#9ff0a8');mgFx(m,300,540,f.c,18);sfx.win();m.msg='Поймал: '+f.n.toLowerCase();next()}
+      else if(m.prog<=0||m.pt>16){if(f.k==='tent'){const h=hurtHero(12);m.got.push('Щупальце хлестнуло: −'+h+' здоровья');sfx.hurt()}else sfx.miss();m.msg=f.n+' сорвалась';next()}}
+    else if(m.ph==='end'&&m.pt>0.8)mgEnd(m.got.length?J(m.got):'Сегодня не клюёт','Рыболов с пирса убирает удочку: «Море щедрое, но капризное».')};
+  m.down=p=>{if(m.ph==='bite'){m.fish=fishPick();m.ph='reel';m.pt=0;m.fy=0.5;m.ft=0.5;m.zy=0.5-ZH[m.fish.d]/2;m.zv=0;m.prog=0.3;m.hold=true;m.msg='';sfx.crit();if(m.fish.k==='tent'){mgPop(m,300,430,'Это щупальце!','#ff8a9a')}return}
+    if(m.ph==='wait'){m.early++;if(m.early>=2){m.msg='Рыба испугалась и уплыла. Жми только на поклёвку';sfx.miss();next()}else{m.msg='Рано! Жди, пока поплавок нырнёт';m.bite=Math.max(m.bite,m.pt+1)}return}
+    if(m.ph==='reel')m.hold=true};
+  m.up=()=>{m.hold=false};
+  m.draw=()=>{const ts=performance.now()/1000;backBar(40,286,520,470);const g=ctx.createLinearGradient(0,330,0,740);g.addColorStop(0,'rgba(40,110,140,.55)');g.addColorStop(1,'rgba(6,20,40,.8)');ctx.fillStyle=g;rr(52,330,m.ph==='reel'?370:496,410,12);ctx.fill();
+    ctx.strokeStyle='rgba(180,230,255,.35)';ctx.lineWidth=2;for(let i=0;i<4;i++){ctx.beginPath();for(let x=60;x<(m.ph==='reel'?414:540);x+=10){const y=345+i*90+Math.sin(x/30+ts*2+i)*4;x===60?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke()}
+    const fx=m.ph==='reel'?236:300,dip=m.ph==='bite'?18+6*Math.sin(ts*40):0,fy=420+Math.sin(ts*2.2)*4+dip;
+    ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(70,290);ctx.quadraticCurveTo(fx-40,300,fx,fy-18);ctx.stroke();
+    if(m.ph!=='reel'){ctx.save();ctx.translate(fx,fy);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,11,Math.PI,0);ctx.fill();ctx.fillStyle='#e8475f';ctx.beginPath();ctx.arc(0,0,11,0,Math.PI);ctx.fill();ctx.fillStyle='#2a1a1a';ctx.fillRect(-2,-22,4,12);ctx.restore();
+      if(m.ph==='bite'){ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=3;for(let r=1;r<3;r++){ctx.beginPath();ctx.ellipse(fx,fy+6,22*r+(ts*40)%14,6*r,0,0,6.283);ctx.stroke()}shadowTxt('Клюёт! Жми!',W/2,560,36,'#ffe45c')}}
+    else{const f=m.fish,zh=ZH[f.d],y=v=>BY+BH-v*BH;
+      rr(BX,BY,52,BH,12);ctx.fillStyle='#14122b';ctx.fill();ctx.strokeStyle='#5a5a8a';ctx.lineWidth=3;ctx.stroke();
+      const inZ=m.fy>=m.zy&&m.fy<=m.zy+zh;rr(BX+4,y(m.zy+zh),44,zh*BH,10);ctx.fillStyle=inZ?'#5fe08a':'#3f9a5a';ctx.fill();
+      const yy=y(m.fy);if(f.k==='tent'){ctx.strokeStyle=f.c;ctx.lineWidth=9;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(BX+10,yy+8);ctx.quadraticCurveTo(BX+26,yy-14+Math.sin(ts*8)*6,BX+44,yy);ctx.stroke();ctx.lineCap='butt'}
+      else{ell(BX+26,yy,16,10,f.c);ctx.fillStyle=f.c;ctx.beginPath();ctx.moveTo(BX+40,yy);ctx.lineTo(BX+50,yy-9);ctx.lineTo(BX+50,yy+9);ctx.fill();ell(BX+18,yy-2,3,3,'#1a1020')}
+      rr(BX+64,BY,22,BH,8);ctx.fillStyle='#14122b';ctx.fill();rr(BX+66,BY+BH-m.prog*BH,18,m.prog*BH,7);ctx.fillStyle='#ffd27a';ctx.fill();
+      shadowTxt(f.n,236,380,24,f.c);wrap('Держи палец, чтобы поднять зелёную полосу. Отпусти, чтобы опустить. Держи рыбу в зелёном.',236,600,330,18,'#f1ecff',22)}
+    txt('Забросов: '+m.casts,W/2,776,22,'#ffe9a8',null,true);if(m.msg&&m.ph!=='reel')txt(m.msg,W/2,808,19,'#ffb0bd',null,true)}
+  mgGo(m,'Жми, когда поплавок нырнёт. Потом держи рыбу в зелёной полосе. Иногда клюёт щупальце.')}
+function fishSim(){const out=[];for(let i=0;i<3;i++){if(Math.random()<0.2)continue;const f=fishPick();if(Math.random()<[0.8,0.62,0.45][f.d])out.push(f.p());else if(f.k==='tent')out.push('Щупальце хлестнуло: −'+hurtHero(12)+' здоровья')}return J(out)||'Сегодня не клюёт'}
+
+/* ---- 5. Каменный обвал (пещера и город): арканоид на 30 секунд ---- */
+function brickStart(){const a=MGA(),pal=a===2?['#ff8a9a','#d84a6a']:['#c8a8ff','#7040c0'];
+  const bricks=[];for(let r=0;r<5;r++)for(let c=0;c<7;c++)bricks.push({x:66+c*68,y:330+r*38,w:62,h:30,k:'c',hp:1});
+  const sp=shuffle(bricks.map((_,i)=>i));[['g',3],['h',2],['b',1]].reduce((j,[k,n])=>{for(let i=0;i<n;i++)bricks[sp[j+i]].k=k;return j+n},0);
+  const m={bricks,pal,px:300,pw:118,PY:812,b:{x:300,y:790,vx:0,vy:0,stuck:true},time:30,c:0,hp:0,balls:0,n:0,ph:'play',endT:0};
+  const SPD=520,R=11,L=52,Rr=548,T=290,launch=()=>{const a2=-Math.PI/2+(Math.random()-0.5)*0.8;m.b.vx=Math.cos(a2)*SPD;m.b.vy=Math.sin(a2)*SPD;m.b.stuck=false;sfx.launch()};
+  const fin=bonus=>{if(m.ph!=='play')return;m.ph='end';m.endT=0.9;if(bonus)m.c+=15};
+  const hit=q=>{q.hp=0;m.n++;const cx=q.x+q.w/2,cy=q.y+q.h/2;sfx.peg(m.n%19);
+    if(q.k==='g'){m.c+=8;mgPop(m,cx,cy,'+8');mgFx(m,cx,cy,'#ffe45c',12)}else if(q.k==='h'){m.hp+=5;mgPop(m,cx,cy,'+5 здоровья','#9ff0a8');mgFx(m,cx,cy,'#ff7a8a',10)}else if(q.k==='b'){m.balls++;mgPop(m,cx,cy,'Шар!','#ffd27a');mgFx(m,cx,cy,'#ffffff',12)}else{m.c+=1;mgFx(m,cx,cy,pal[0],6)}
+    if(m.bricks.every(x=>!x.hp))fin(true)};
+  m.tick=dt=>{if(m.ph==='end'){m.endT-=dt;if(m.endT<=0)mgEnd(J(['Разбито кристаллов: '+m.n,m.c?gold(m.c):'',m.hp?hl(m.hp):'',m.balls?giveBall(m.balls):'']),m.n>=35?'Стена рассыпалась целиком! Бонус за чистую работу.':'Время вышло. Стена тихо гудит, будто дразнится.');return}
+    m.time-=dt;if(m.time<=0){m.time=0;fin(false);return}
+    const b=m.b;if(b.stuck){b.x=m.px;b.y=m.PY-R-6;return}
+    for(let s=0;s<4;s++){const h=dt/4;b.x+=b.vx*h;b.y+=b.vy*h;
+      if(b.x<L+R){b.x=L+R;b.vx=Math.abs(b.vx);sfx.wall()}if(b.x>Rr-R){b.x=Rr-R;b.vx=-Math.abs(b.vx);sfx.wall()}if(b.y<T+R){b.y=T+R;b.vy=Math.abs(b.vy);sfx.wall()}
+      if(b.vy>0&&b.y+R>=m.PY&&b.y+R<=m.PY+18&&Math.abs(b.x-m.px)<=m.pw/2+R){const u=Math.max(-1,Math.min(1,(b.x-m.px)/(m.pw/2))),a2=-Math.PI/2+u*1.05;b.vx=Math.cos(a2)*SPD;b.vy=Math.sin(a2)*SPD;b.y=m.PY-R;sfx.spring()}
+      for(const q of m.bricks){if(!q.hp)continue;const nx=Math.max(q.x,Math.min(b.x,q.x+q.w)),ny=Math.max(q.y,Math.min(b.y,q.y+q.h)),dx=b.x-nx,dy=b.y-ny;if(dx*dx+dy*dy>R*R)continue;
+        const ox=Math.min(b.x+R-q.x,q.x+q.w-(b.x-R)),oy=Math.min(b.y+R-q.y,q.y+q.h-(b.y-R));if(ox<oy)b.vx=b.x<q.x+q.w/2?-Math.abs(b.vx):Math.abs(b.vx);else b.vy=b.y<q.y+q.h/2?-Math.abs(b.vy):Math.abs(b.vy);hit(q);break}
+      if(b.y>m.PY+60){b.stuck=true;m.time=Math.max(0,m.time-3);mgPop(m,m.px,m.PY-40,'−3 секунды','#ff8a9a');sfx.miss();break}}};
+  m.down=p=>{m.px=Math.max(L+m.pw/2,Math.min(Rr-m.pw/2,p.x));if(m.ph==='play'&&m.b.stuck)launch()};
+  m.move=p=>{m.px=Math.max(L+m.pw/2,Math.min(Rr-m.pw/2,p.x))};
+  m.draw=()=>{backBar(40,276,520,600);ctx.fillStyle='rgba(8,6,20,.55)';rr(L,T,Rr-L,580,10);ctx.fill();
+    for(const q of m.bricks){if(!q.hp)continue;rr(q.x,q.y,q.w,q.h,8);const c=q.k==='g'?['#fff0a8','#d89a1a']:q.k==='h'?['#ffc0c8','#d8405a']:q.k==='b'?['#ffffff','#8a9ac8']:pal;const g=ctx.createLinearGradient(0,q.y,0,q.y+q.h);g.addColorStop(0,c[0]);g.addColorStop(1,c[1]);ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='rgba(20,10,30,.7)';ctx.lineWidth=2;ctx.stroke();
+      if(q.k==='g')coinIcon(q.x+q.w/2,q.y+q.h/2,9);else if(q.k==='h')heartIcon(q.x+q.w/2,q.y+q.h/2,8,'#fff');else if(q.k==='b')drawBall(q.x+q.w/2,q.y+q.h/2,'plain',0.35);else{ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(q.x+6,q.y+5,q.w-24,4)}}
+    ctx.save();ctx.translate(m.px,m.PY);rr(-m.pw/2,0,m.pw,16,8);const g=ctx.createLinearGradient(0,0,0,16);g.addColorStop(0,'#ffcf8a');g.addColorStop(1,'#a8662a');ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='#3a1608';ctx.lineWidth=3;ctx.stroke();for(let i=-2;i<=2;i++){ctx.fillStyle='#5a3410';ctx.beginPath();ctx.moveTo(i*18-5,0);ctx.lineTo(i*18,-9);ctx.lineTo(i*18+5,0);ctx.fill()}ctx.restore();
+    drawBall(m.b.x,m.b.y,'plain',0.42);
+    const tl=Math.ceil(m.time);txt((tl<10?'0:0':'0:')+tl,W-90,308,22,tl<=5?'#ff8a9a':'#ffe9a8',null,true);txt('Монет: '+m.c,120,308,18,'#ffe9a8',null,true);
+    if(m.b.stuck&&m.ph==='play')shadowTxt('Нажми, чтобы запустить шар',W/2,720,24,'#ffe45c')}
+  mgGo(m,'Води лапкой под шаром и бей кристаллы. Золотые дают монеты, красные лечат. 30 секунд.')}
+function brickSim(){const f=0.35+Math.random()*0.45,n=Math.round(35*f);let c=Math.round(29*f),hp=0,bl=0;for(let i=0;i<3;i++)if(Math.random()<f)c+=8;for(let i=0;i<2;i++)if(Math.random()<f)hp+=5;if(Math.random()<f)bl=1;return J(['Разбито кристаллов: '+n,gold(c),hp?hl(hp):'',bl?giveBall(1):''])}
+
+/* ---- 6. Жучьи бега (лес): ставка на жука, один пинок своему ---- */
+const BUGS=[{n:'Красный',c:'#e0483a'},{n:'Синий',c:'#3a7ae0'},{n:'Зелёный',c:'#4ac05a'}];
+function bugStart(st){pay(st);const m={st,ph:'bet',pt:0,mine:-1,push:1,win:-1,bugs:BUGS.map(()=>({x:96,v:0,vt:0,boost:0}))};const LY=i=>420+i*120,FIN=500;
+  m.tick=dt=>{m.pt+=dt;
+    if(m.ph==='count'&&m.pt>1.5){m.ph='run';m.pt=0;sfx.launch()}
+    else if(m.ph==='run'){for(let i=0;i<3;i++){const g=m.bugs[i];g.vt-=dt;if(g.vt<=0){g.v=36+Math.random()*96;g.vt=0.25+Math.random()*0.45}g.boost=Math.max(0,g.boost-dt);g.x+=(g.v+(g.boost>0?150:0))*dt;
+        if(g.x>=FIN&&m.win<0){m.win=i;m.ph='fin';m.pt=0;if(i===m.mine){sfx.win();mgFx(m,FIN,LY(i),'#ffe45c',24)}else sfx.miss()}}}
+    else if(m.ph==='fin'&&m.pt>1.6){const w=m.win===m.mine,pr=Math.round(st*2.5);mgEnd(w?BUGS[m.mine].n+' жук пришёл первым! '+gold(pr):'Первым пришёл '+BUGS[m.win].n.toLowerCase()+' жук. Ставка '+st+' монет пропала',w?'Жуки-болельщики качают твоего чемпиона на лапках.':'Твой жук обиженно шевелит усами.')}};
+  m.down=p=>{if(m.ph==='bet'){for(let i=0;i<3;i++)if(Math.abs(p.y-LY(i))<52&&p.x>50&&p.x<550){m.mine=i;m.ph='count';m.pt=0;sfx.click();room.text='Ты болеешь за жука: '+BUGS[i].n.toLowerCase()+'. Один раз за забег нажми на поле, чтобы дать ему пинка!';return}return}
+    if(m.ph==='run'&&m.push>0){m.push=0;m.bugs[m.mine].boost=0.7;sfx.spring();mgPop(m,m.bugs[m.mine].x,LY(m.mine)-36,'Пинок!','#ffe45c')}};
+  m.draw=()=>{const ts=performance.now()/1000;backBar(40,330,520,400);
+    for(let i=0;i<3;i++){const y=LY(i);ctx.fillStyle=i===m.mine?'rgba(255,228,92,.16)':'rgba(255,255,255,.05)';rr(52,y-48,496,96,12);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.12)';ctx.setLineDash([8,10]);ctx.beginPath();ctx.moveTo(70,y+40);ctx.lineTo(530,y+40);ctx.stroke();ctx.setLineDash([])}
+    for(let r=0;r<12;r++)for(let c=0;c<2;c++){ctx.fillStyle=(r+c)%2?'#f6ecd0':'#2a1a1a';ctx.fillRect(FIN+16+c*12,366+r*30,12,30)}
+    for(let i=0;i<3;i++){const g=m.bugs[i],y=LY(i),mv=m.ph==='run'?1:0;drawBug(g.x,y,BUGS[i].c,ts*(mv?28:4)+i,i+1,g.boost>0)}
+    if(m.ph==='bet')shadowTxt('Нажми на своего жука',W/2,770,26,'#ffe45c');
+    else if(m.ph==='count')shadowTxt(String(3-Math.floor(m.pt/0.5)),W/2,560,60,'#ffe45c');
+    else if(m.ph==='run')txt(m.push?'Пинок готов: нажми на поле':'Пинок потрачен',W/2,770,22,'#ffe9a8',null,true);
+    txt('Ставка '+st+' монет, выигрыш '+Math.round(st*2.5),W/2,806,20,'#ffe9a8',null,true)}
+  mgGo(m,'Выбери жука и поставь на него. Жуки бегут рывками, а своему можно один раз дать пинка.')}
+function drawBug(x,y,c,ph,num,boost){ctx.save();ctx.translate(x,y);ell(0,22,30,7,'rgba(0,0,0,.35)');ctx.strokeStyle='#1a1010';ctx.lineWidth=3;
+  for(let s=-1;s<=1;s++)for(const d of[-1,1]){const a=Math.sin(ph+s*1.7+(d>0?0:3))*6;ctx.beginPath();ctx.moveTo(s*12,d*8);ctx.lineTo(s*12+a,d*20);ctx.stroke()}
+  ell(0,0,28,18,c);ctx.strokeStyle='rgba(20,10,10,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-26,0);ctx.lineTo(18,0);ctx.stroke();ell(24,0,11,10,'#2a1a1a');ell(-8,-7,8,4,'rgba(255,255,255,.35)');
+  ctx.strokeStyle='#2a1a1a';ctx.beginPath();ctx.moveTo(30,-4);ctx.lineTo(40,-12);ctx.moveTo(30,4);ctx.lineTo(40,12);ctx.stroke();txt(String(num),-4,1,16,'#fff',null,true);
+  if(boost){ctx.strokeStyle='rgba(255,228,92,.8)';ctx.lineWidth=3;for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(-36-i*8,-10+i*10);ctx.lineTo(-56-i*8,-10+i*10);ctx.stroke()}}ctx.restore()}
+const bugSim=st=>()=>{pay(st);return Math.random()<0.45?'Твой жук первый: '+gold(Math.round(st*2.5)):'Ставка '+st+' монет пропала'};
+
+/* ---- события с мини-играми ---- */
+const MGO=(t,s,mg,sim,ok)=>({t,s,mg,sim,ok});
+const STK=(t,st,mk,sm)=>MGO(t,st+' монет, угадаешь: '+st*2,()=>mk(st),sm(st),()=>run.coins>=st);
+EVENTS.push(
+ {n:'Белка-напёрсточница',x:'На пне сидит белка с тремя скорлупками. «Найди жёлудь, удвою ставку!» — тараторит она.',o:[STK('Ставка 10 монет',10,shellStart,shellSim),STK('Ставка 25 монет',25,shellStart,shellSim),{t:'Пройти мимо',s:'Ничего не случится',f:()=>'Белка фыркнула и спрятала жёлудь за щёку'}]},
+ {n:'Грибные карточки',x:'Старый ёж-грибник раскладывает на пеньке карточки. «Найдёшь пары — забирай, что на них нарисовано».',o:[MGO('Сыграть','Найди пары за 8 ходов, призы с карточек',memStart,memSim),{t:'Пройти мимо',s:'Ничего не случится',f:()=>'Ёж пожал плечами и перемешал карточки'}]},
+ {n:'Жучьи бега',x:'На поляне жуки выстроились на старте. Кузнечик принимает ставки: «Угадаешь победителя, получишь в два с половиной раза больше!»',o:[MGO('Ставка 10 монет','Угадаешь: 25 монет',()=>bugStart(10),bugSim(10),()=>run.coins>=10),MGO('Ставка 25 монет','Угадаешь: 62 монеты',()=>bugStart(25),bugSim(25),()=>run.coins>=25),{t:'Пройти мимо',s:'Ничего не случится',f:()=>'Жуки умчались без тебя'}]});
+CAVE_EV.push(
+ {n:'Заброшенная шахта',x:'Старый гном-шахтёр протягивает кирку. «Самоцветы там, в камнях. Только стучи аккуратно: своды тут хлипкие».',o:[MGO('Взять кирку','Самоцветы, бур и грибы. Но бывает обвал',mineStart,mineSim),{t:'Пройти мимо',s:'Ничего не случится',f:()=>'Гном вздохнул и сам взялся за кирку'}]},
+ {n:'Кристальная стена',x:'Стена из светящихся кристаллов гудит от каждого шага. Если разбить её шаром, посыплются монеты.',o:[MGO('Разбить кристаллы','30 секунд, монеты, лечение и шар',brickStart,brickSim),{t:'Пройти мимо',s:'Ничего не случится',f:()=>'Кристаллы гудят тебе вслед'}]},
+ {n:'Крыса-шулер',x:'За перевёрнутой вагонеткой крыса гоняет по доске три медные кружки. «Найди самоцвет, удвою ставку!»',o:[STK('Ставка 10 монет',10,shellStart,shellSim),STK('Ставка 25 монет',25,shellStart,shellSim),{t:'Пройти мимо',s:'Ничего не случится',f:()=>'Крыса недовольно пискнула'}]});
+DEEP_EV.push(
+ {n:'Пирс у затонувшей башни',x:'На обломке пирса лежит забытая удочка. Внизу в чёрной воде кто-то плавает. Иногда очень большой.',o:[MGO('Закинуть удочку','3 заброса: монеты, жемчужина, а может щупальце',fishStart,fishSim),{t:'Плыть дальше',s:'Ничего не случится',f:()=>'Удочка осталась ждать другого рыбака'}]},
+ {n:'Рыболюд-зазывала',x:'Рыболюд в дырявой шляпе двигает по камню три раковины. «Найди жемчужину, удвою ставку!» — булькает он.',o:[STK('Ставка 10 монет',10,shellStart,shellSim),STK('Ставка 25 монет',25,shellStart,shellSim),{t:'Плыть дальше',s:'Ничего не случится',f:()=>'Рыболюд обиженно булькнул'}]},
+ {n:'Коралловая стена',x:'Стена из красных кораллов светится в темноте. Говорят, внутри застряли монеты утопленников.',o:[MGO('Разбить кораллы','30 секунд, монеты, лечение и шар',brickStart,brickSim),{t:'Плыть дальше',s:'Ничего не случится',f:()=>'Кораллы тихо шевелятся тебе вслед'}]});
+/*MINIG_END*/
 let bonus=null;
 function openBonus(){uiT=0;scene='bonus';texts=[];parts=[];
   const prz=shuffle(['relic','skull','ball','heal','c15','c30',rnd(['c50','up','none'])]),pg=[];
@@ -1791,6 +2017,7 @@ function drawBonus(){const B=bonus;if(!B)return;const now=performance.now()/1000
 
 function roomTap(p){if(!room)return;
   if(room.lock){lockTap(p);return}
+  if(room.mg){mgDown(p);return}
   if(inBox(p,RLEAVE)){toast=room.res?{s:room.res.length>46?room.res.slice(0,44)+'…':room.res,t:0}:null;room=null;scene='map';uiT=0;return}
   if(room.res)return;
   for(let i=0;i<room.opts.length;i++)if(inBox(p,ROPT(i))){const o=room.opts[i];if(!o.ok){room.msg='Сейчас это недоступно';return}if(o.mg){room.opts=[];room.msg='';o.mg();return}room.res=o.f();room.opts=[];room.msg='';return}}
@@ -1805,9 +2032,10 @@ function drawRoom(){const R=room,def=ROOMS[R.type],im=roomImg(R.type),art=im&&im
   backBar(40,ty,520,ex?72:112);wrap(R.text,W/2,ty+(ex?22:26),490,ex?18:20,'#f1ecff',ex?24:26);
   if(R.res){backBar(40,650,520,130);ctx.strokeStyle=def.c;ctx.lineWidth=2;rr(40,650,520,130,12);ctx.stroke();wrap(R.res,W/2,692,490,23,'#9ff0a8',32)}
   else if(R.lock)drawLock();
+  else if(R.mg)mgDraw();
   else R.opts.forEach((o,i)=>optBtn(ROPT(i),o.t,o.s,o.ok));
   if(R.msg){backBar(150,610,300,30);txt(R.msg,W/2,625,17,'#ffb0bd',null,true,276)}
-  if(!R.lock)btn(RLEAVE,R.res?'Дальше':'Уйти',true,30)}
+  if(!R.lock&&!R.mg)btn(RLEAVE,R.res?'Дальше':'Уйти',true,30)}
 
 
 /* ================= РЕЛИКВИИ И НАГРАДЫ ================= */
@@ -1947,7 +2175,7 @@ function sceneBG0(){if(NIGHTBG.complete&&NIGHTBG.naturalWidth){ctx.save();ctx.im
   const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1a1d45');g.addColorStop(1,'#0e1022');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
 function hud(){hpBar(156,16,heroHp,HERO_MAX,'#7ee08a');ux9('coin',280,6,134,40,20,13);coinIcon(300,26,15);ntxt(String(run.coins),322,27,28,'#ffd27a','left');relicRow()}
 let legendOn=false;const LEGB={x:22,y:920,w:136,h:40};
-const LEGEND=[['fight','Бой','Обычные враги'],['elite','Сильный враг','Крепкий враг, за победу дают реликвию'],['shop','Магазин','Покупай шары, лечение и реликвии'],['rest','Отдых','Подлечись или закалиться'],['forge','Кузница','Кузнец точит шары'],['chest','Сундук','Награда, но внутри бывает ловушка'],['trader','Торговец','Меняет странные вещи на твоё добро'],['altar','Алтарь','Просит жертву, даёт силу'],['well','Колодец','Брось монетку и загадай желание'],['event','Особое','Случайное событие в лесу'],['boss','Босс','Главный враг акта']];
+const LEGEND=[['fight','Бой','Обычные враги'],['elite','Сильный враг','Крепкий враг, за победу дают реликвию'],['shop','Магазин','Покупай шары, лечение и реликвии'],['rest','Отдых','Подлечись или закалиться'],['forge','Кузница','Кузнец точит шары'],['chest','Сундук','Награда, но внутри бывает ловушка'],['trader','Торговец','Меняет странные вещи на твоё добро'],['altar','Алтарь','Просит жертву, даёт силу'],['well','Колодец','Брось монетку и загадай желание'],['event','Особое','Случайное событие или мини-игра'],['boss','Босс','Главный враг акта']];
 function legendBtn(){if(legendOn)return;const b=LEGB;rr(b.x,b.y,b.w,b.h,12);ctx.fillStyle='rgba(20,16,44,.88)';ctx.fill();ctx.strokeStyle='#ffd27a';ctx.lineWidth=2;ctx.stroke();txt('Легенда',b.x+b.w/2,b.y+b.h/2+1,17,'#ffe9b0',null,true)}
 function drawLegend(){if(!legendOn)return;ctx.fillStyle='rgba(6,6,20,.72)';ctx.fillRect(0,0,W,H);rr(30,120,540,770,20);ctx.fillStyle='#1f2147';ctx.fill();ctx.strokeStyle='#ffd27a';ctx.lineWidth=3;ctx.stroke();
   txt('Что значат значки',W/2,160,26,'#ffe9b0',null,true);
@@ -2419,7 +2647,7 @@ const HELP=[['h','Управление'],['p','Веди пальцем по по
  ['n','egg'],['n','spring'],['n','zap'],['n','coin'],['n','skull'],['n','portal'],['n','stal'],['n','whirl'],['n','guard'],['p','На поле бывают и преграды: ветки, мельницы и каменные плиты. Шар от них отскакивает.'],
  ['h','Шары'],['b','plain'],['b','heavy'],['b','fire'],['b','ghost'],['b','drill'],['b','pearl'],['p','Особые шары лежат в сумке. Выбери шар внизу экрана перед броском.'],
  ['h','Карта'],['m','fight','Бой: обычные враги'],['m','elite','Сильный враг: особое свойство, зато реликвия'],['m','shop','Магазин: шары, лечение, реликвии'],['m','rest','Отдых: подлечиться или закалиться'],
- ['m','forge','Кузница: заточить шар или перековать реликвию'],['m','chest','Сундук: реликвия, но бывает ловушка. Замок можно вскрыть отмычкой'],['m','bonus','Доска удачи: брось 3 шара и забери призы из лунок'],['m','trader','Торговец: редкие реликвии и шары'],['m','altar','Алтарь: здоровье в обмен на награду'],['m','well','Колодец: брось монетки, повезёт или нет'],['m','event','Событие: случай на тропе, выбор за тобой'],['m','boss','Босс: ждёт в конце акта'],
+ ['m','forge','Кузница: заточить шар или перековать реликвию'],['m','chest','Сундук: реликвия, но бывает ловушка. Замок можно вскрыть отмычкой'],['m','bonus','Доска удачи: брось 3 шара и забери призы из лунок'],['m','trader','Торговец: редкие реликвии и шары'],['m','altar','Алтарь: здоровье в обмен на награду'],['m','well','Колодец: брось монетки, повезёт или нет'],['m','event','Событие: случай на тропе или мини-игра'],['m','boss','Босс: ждёт в конце акта'],
  ['h','Реликвии и копилка'],['p','Реликвии меняют правила до конца забега. Нажми на значок реликвии, чтобы прочитать, что она делает.'],
  ['p','После забега в копилку падают семечки: за бои, сильных врагов и боссов. За них открываются новые реликвии и сумки, а победа открывает ступени сложности. Всё это видно в Энциклопедии, на вкладке «Открытия».'],
  ['h','Враги'],['p','У каждого врага есть своё умение, оно подписано под его здоровьем. Нажми на врага в бою, чтобы прочитать подсказку, а долгое нажатие открывает его страницу в Энциклопедии. Нажми на Колючку, чтобы увидеть всё, что на нём сейчас действует: ожог, яд, заморозку, безумие, проклятие. Про каждого монстра и артефакт можно почитать в Энциклопедии.']];
@@ -2558,6 +2786,7 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();sfx.unlock();const p=to
   if(scene!=='intro'&&(p.x-MUTE.x)**2+(p.y-MUTE.y)**2<=30*30){sfx.click();openMenu();return}
   if(scene==='act'){actTap();return}
   if(scene==='bonus'){bonusDown(p);try{cv.setPointerCapture(e.pointerId)}catch(_){}return}
+  if(scene==='room'&&room&&room.mg){mgDown(p);try{cv.setPointerCapture(e.pointerId)}catch(_){}return}
   if(scene==='intro'){themePlay();if(INTRO[intro.i].title)titleTap(p);else{intro.hold={x:p.x,y:p.y,t:0};try{cv.setPointerCapture(e.pointerId)}catch(_){}}return}
   if(scene==='map'&&legendOn){legendOn=false;sfx.click();return}
   if(scene==='map'&&!walk&&p.x>=LEGB.x&&p.x<=LEGB.x+LEGB.w&&p.y>=LEGB.y&&p.y<=LEGB.y+LEGB.h){legendOn=true;mapDrag=null;sfx.click();return}
@@ -2572,9 +2801,9 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();sfx.unlock();const p=to
   {const c=SELB();if(p.x>c.x&&p.x<c.x+c.w&&p.y>c.y&&p.y<c.y+c.h){if(hand.length>1){pick=!pick;pickAt=Date.now();sfx.click()}return}}
   if(pick){pick=false;for(const i of others()){const c=CARD(i);if(p.x>c.x&&p.x<c.x+c.w&&p.y>c.y&&p.y<c.y+c.h){sel=i;sfx.click();break}}return}
   aiming=true;aimStart={x:p.x,a:aimA};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
-cv.addEventListener('pointermove',e=>{if(foeHold){const q=toGame(e);if(Math.hypot(q.x-foeHold.x,q.y-foeHold.y)>18)foeHold=null}if(menu){menuMove(toGame(e));return}if(scene==='bonus'&&bonus&&bonus.aim){bonusMove(toGame(e));return}if(page){pageMove(toGame(e));return}if(mapDrag){const p=toGame(e);mapDrag.moved=Math.max(mapDrag.moved,Math.abs(p.y-mapDrag.y));if(mapDrag.moved>8){mapScroll=Math.max(OY,Math.min(Math.max(OY,run.map.worldH-1000-OY),mapDrag.s-(p.y-mapDrag.y)));mapTarget=mapScroll}return}if(aiming)setAim(toGame(e))});
-cv.addEventListener('pointerup',e=>{foeHold=null;if(intro&&intro.hold){const h=intro.hold;intro.hold=null;if(h.t<0.35)introNext();return}if(menu){menuUp();return}if(scene==='bonus'){bonusUp();return}if(page){pageUp(toGame(e));return}aiming=false;if(mapDrag){const d=mapDrag;mapDrag=null;if(d.moved<=8)uiTap({x:d.x,y:d.y},d.s)}});
-cv.addEventListener('pointercancel',()=>{foeHold=null;if(intro)intro.hold=null;aiming=false;mapDrag=null});
+cv.addEventListener('pointermove',e=>{if(foeHold){const q=toGame(e);if(Math.hypot(q.x-foeHold.x,q.y-foeHold.y)>18)foeHold=null}if(menu){menuMove(toGame(e));return}if(scene==='bonus'&&bonus&&bonus.aim){bonusMove(toGame(e));return}if(scene==='room'&&room&&room.mg){mgMove(toGame(e));return}if(page){pageMove(toGame(e));return}if(mapDrag){const p=toGame(e);mapDrag.moved=Math.max(mapDrag.moved,Math.abs(p.y-mapDrag.y));if(mapDrag.moved>8){mapScroll=Math.max(OY,Math.min(Math.max(OY,run.map.worldH-1000-OY),mapDrag.s-(p.y-mapDrag.y)));mapTarget=mapScroll}return}if(aiming)setAim(toGame(e))});
+cv.addEventListener('pointerup',e=>{foeHold=null;if(intro&&intro.hold){const h=intro.hold;intro.hold=null;if(h.t<0.35)introNext();return}if(menu){menuUp();return}if(scene==='bonus'){bonusUp();return}if(scene==='room'&&room&&room.mg){mgUp(toGame(e));return}if(page){pageUp(toGame(e));return}aiming=false;if(mapDrag){const d=mapDrag;mapDrag=null;if(d.moved<=8)uiTap({x:d.x,y:d.y},d.s)}});
+cv.addEventListener('pointercancel',()=>{foeHold=null;if(scene==='room'&&room&&room.mg)mgUp({x:0,y:0});if(intro)intro.hold=null;aiming=false;mapDrag=null});
 
 function aimPts(){const p=preview();return foes.some(f=>!f.dead&&f.key==='glaz')?p.slice(0,Math.ceil(p.length/2)):p}
 function preview(){const pts=[];const pt=BT[hand[sel]];let gl=pt===BT.ghost?10:0;let x=LX,y=LY,vx=aim.x*SPEED,vy=aim.y*SPEED;const dt=1/120;
@@ -2665,6 +2894,7 @@ function update(dt){
   if(scene==='intro'){introTick(dt);return}
   if(scene==='act'){actTick(dt);return}
   if(scene==='bonus')bonusTick(dt);
+  if(scene==='room'&&room&&room.mg)mgTick(dt);
   if(scene!=='battle'){uiT+=dt;walkTick(dt);if(toast){toast.t+=dt;if(toast.t>2.2)toast=null}return}
   t+=dt;btnDown=Math.max(0,btnDown-dt);hero.t+=dt;
   for(const f of foes){f.t+=dt;f.hurt=Math.max(0,f.hurt-dt);if(f.flash>0)f.flash-=dt;if(f.crk>0)f.crk-=dt;if(f.dead)f.fade+=dt;else if((f.anim==='hurt'&&f.t>=0.4)||(f.anim==='attack'&&f.t>=0.5))setFoe(f,'idle')}

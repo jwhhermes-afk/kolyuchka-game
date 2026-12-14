@@ -81,14 +81,14 @@ function chooseNode(opts) {
 function room() {
   const R = D('room'), opts = R.opts, hp = D('heroHp/HERO_MAX'), type = R.type;
   let pick = -1; const c0 = C();
-  const en = opts.map(o => o.ok && !o.mg); // мини-игры и перековку бот не трогает
+  const en = opts.map(o => o.ok && (!o.mg || o.sim)); // перековку и отмычку бот не трогает; мини-игры событий играет через sim() (средний исход)
   if (type === 'forge') pick = en.indexOf(true);
   else if (type === 'chest') pick = en[1] ? 1 : 0;
   else if (type === 'trader') pick = en[0] ? 0 : en[2] ? 2 : -1;
   else if (type === 'altar') pick = hp > 0.7 && en[0] ? 0 : -1;
   else if (type === 'well') pick = -1;
   else { const c = []; for (let i = 0; i < opts.length; i++) if (en[i]) c.push(i); pick = hp > 0.45 ? c[Math.floor(Math.random() * Math.min(2, c.length))] : c[c.length - 1]; }
-  if (pick >= 0 && pick !== undefined) D(`room.opts[${pick}].f()`);
+  if (pick >= 0 && pick !== undefined) D(opts[pick].sim ? `room.opts[${pick}].sim()` : `room.opts[${pick}].f()`);
   eDelta('room_' + type, c0);
   D("room=null;scene='map'");
 }
