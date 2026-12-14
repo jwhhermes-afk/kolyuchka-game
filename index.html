@@ -1724,8 +1724,9 @@ const mgI=k=>{const i=MGI[k];return i&&i.complete&&i.naturalWidth?i:null};
 function mgSpr(k,x,y,w,h){const i=mgI(k);if(!i)return false;if(!h)h=w*i.naturalHeight/i.naturalWidth;ctx.drawImage(i,x-w/2,y-h/2,w,h);return true}
 function mgFit(k,x,y,mw,mh){const i=mgI(k);if(!i)return false;const sc=Math.min(mw/i.naturalWidth,mh/i.naturalHeight);ctx.drawImage(i,x-i.naturalWidth*sc/2,y-i.naturalHeight*sc/2,i.naturalWidth*sc,i.naturalHeight*sc);return true}
 /* хозяин события стоит между текстом и кнопками */
-function mgHost(k){const i=mgI('h_'+k);if(!i)return;const R=room,top=R.extra&&!R.res?310:280,bot=640,mh=bot-top,sc=Math.min(400/i.naturalWidth,mh/i.naturalHeight),w=i.naturalWidth*sc,h=i.naturalHeight*sc,b=Math.sin(performance.now()/700)*3;
-  ell(W/2,bot-6,w*0.42,14,'rgba(0,0,0,.35)');ctx.drawImage(i,W/2-w/2,bot-h+b*0.3,w,h-b*0.3)}
+function mgHost(k){const i=mgI('h_'+k);if(!i)return;const R=room,top=R.extra&&!R.res?310:280,bot=640,mh=bot-top,sc=Math.min(400/i.naturalWidth,mh/i.naturalHeight),w=i.naturalWidth*sc,h=i.naturalHeight*sc,b=Math.sin(performance.now()/700)*3,cx=W/2+(HOSTDX[k]||0);
+  ell(cx,bot-6,w*0.42,14,'rgba(0,0,0,.35)');ctx.drawImage(i,cx-w/2,bot-h+b*0.3,w,h-b*0.3)}
+const HOSTDX={rat:95};
 
 const MGBTN={x:150,y:806,w:300,h:64};
 function mgGo(m,text){const R=room;m.t=0;m.fx=[];m.pp=[];R.mg=m;R.msg='';if(text)R.text=text}
