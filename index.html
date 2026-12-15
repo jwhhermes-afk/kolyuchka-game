@@ -393,7 +393,7 @@ const unlName=u=>u.t==='meta'?'усиление «'+MUP[u.k].n+'»':u.t==='nose'
 function bankRun(won){if(!run||run.tut)return;if(run.banked){if(run.inf)bankInf();return}run.banked=1;foldStats(won);const st=run.step||0,base=(run.fights||0)+2*(run.el||0)+4*(run.bs||0)+(won?8:0),g=Math.round(base*(1+0.5*st)),prev=META.seeds;
   META.seeds+=g;META.runs++;let ns=false,tw=0;if(won){META.wins++;if(st>=META.step&&st<STEPS.length-1){META.step=st+1;ns=true}if(st>=1&&!META.tw[st]){META.tw[st]=1;tw=st}}saveMeta();
   sumR={won,g,prev,tw,news:UNL.filter(u=>prev<u.at&&META.seeds>=u.at),ns:ns?st+1:0,fights:run.fights||0,act:run.act||0,st:JSON.parse(JSON.stringify(RS())),rel:run.relics.length,step:st,bag:run.bag};
-  {const S=sumR.st,pb=META.best||0;sumR.rec=pb>0&&S.best>pb;META.best=Math.max(pb,S.best||0);saveMeta()}}
+  {const S=sumR.st,pb=META.best||0;sumR.rec=pb>0&&S.best>pb;META.best=Math.max(pb,S.best||0);saveMeta()}achBank(won)}
 function openPrep(){sumR=null;if(META.runs===0){newRun();startAct();return}prep={bag:unl(META.bag)&&BAGS[META.bag]?META.bag:'base',step:Math.min(META.sel||0,META.step)};scene='prep';uiT=0}
 function startPrep(){META.bag=prep.bag;META.sel=prep.step;saveMeta();const o=prep;prep=null;newRun({bag:o.bag,step:o.step});sfx.pick();startAct()}
 const has=k=>!!(run&&run.relics.indexOf(k)>=0);
@@ -446,11 +446,11 @@ addEventListener('resize',fit);fit();
 let pegs,ball,state,t,shot,heroHp,foeHp,intent,turn,aim,aiming,stuck,fly,texts=[],parts=[],proj=null,heroHurt=0,foeHurt=0,foeLunge=0,heroLunge=0,banner=null,firstShot=true;
 const BTN={x:170,y:560,w:260,h:76};
 const ATK={x:128,get y(){return bY()-28},w:464,h:56};let btnDown=0;
-function startBall(){cur=BT[hand[sel]];curK=hand[sel];ghostLeft=cur===BT.ghost?10:0;pearlN=0}
+function startBall(){cur=BT[hand[sel]];curK=hand[sel];if(run&&curK!=='plain')run.npB=1;ghostLeft=cur===BT.ghost?10:0;pearlN=0}
 function fireNow(){if(state!=='aim')return;pick=false;if(iceOn){iceOn=false;iceOffT=Date.now()}startBall();aiming=false;btnDown=0.15;ball={k:hand[sel],x:LX,y:LY,vx:aim.x*SPEED,vy:aim.y*SPEED};state='fly';stuck=0;fly=0;shot=0;crits=0;firstShot=false;launchInit()}
 function launchInit(){abTip=null;hst.blind=0;if(hero.anim==='scratch'||hero.anim==='yawn')setAnim('idle');sfx.launch();if(hand[sel]!=='plain'&&run.stock[hand[sel]]>0){if(freeLeft>0){freeLeft--;banner={s:'Шар не потрачен: он остался в запасе',t:0}}else run.stock[hand[sel]]--}popped=0;bombCnt=0;tarDone=false;amuN=0;cndDone=false;burnC=0;fuses=[];extraBalls=0;if(has('breakfast')&&!usedBreakfast){usedBreakfast=true;extraBalls=1}lastShot={x:aim.x,y:aim.y,k:hand[sel]}}
 function relaunch(){for(const p of pegs)if(p.hit){burst(p.x,p.y,'#ff9a4d',4);pops.push({x:p.x,y:p.y,t:0})}
-  clearHit();clearObs();cur=BT[lastShot.k];curK=lastShot.k;ghostLeft=cur===BT.ghost?10:0;pearlN=0;
+  clearHit();clearObs();cur=BT[lastShot.k];curK=lastShot.k;if(run&&curK!=='plain')run.npB=1;ghostLeft=cur===BT.ghost?10:0;pearlN=0;
   ball={k:lastShot.k,x:LX,y:LY,vx:lastShot.x*SPEED,vy:lastShot.y*SPEED};stuck=0;fly=0;banner={s:'Второй завтрак!',t:0}}
 function drawCard(c,k,S){if(!ux9(S?'cardS':'card',c.x-(S?3:0),c.y-(S?3:0),c.w+(S?6:0),c.h+(S?6:0),S?30:26,22)){rr(c.x,c.y,c.w,c.h,12);ctx.fillStyle=S?'#3b3f86':'#1a1c3d';ctx.fill();ctx.strokeStyle=S?'#ffd27a':'#4a4d86';ctx.lineWidth=S?3:2;ctx.stroke()}
     drawBall(c.x+c.w/2,c.y+40,k,k==='fire'?0.62:0.52);fitTxt(BT[k].n,c.x+c.w/2,c.y+66,11,c.w-4,S?'#fff':'#c9c3e6',true);if(k!=='plain')txt('×'+run.stock[k],c.x+c.w/2,c.y+13,20,'#ffd27a',null,true)}
@@ -692,7 +692,7 @@ function drawNewPeg(p){if(p.k==='stal'||p.k==='whirl'){drawActPeg(p);return}cons
   ctx.restore()}
 function reflect(f,d){if(has('quills')&&quillLeft>0&&!f.dead){quillLeft--;const r=Math.round((d===undefined?f.intent:d)*0.5);damageFoe(f,r,false);pop(f.x,150,'отражено','#ffd27a',22)}}
 
-function startBattle(enc){foeHold=null;markSeen(enc.defs);hst={burn:0,poison:0,weak:0,frz:0};iceOn=false;iceOffT=0;tideY=1e9;abTip=null;const defs=enc.defs.map(k=>ENEMIES[k]);encInfo={bossName:(defs.find(d=>d.boss)||{}).name,boss:defs.some(d=>d.boss),elite:defs.some(d=>d.elite),name:defs.length===1?defs[0].name:'Враги'};
+function startBattle(enc){foeHold=null;if(run&&!run.tut){run.bt0=RS().taken;run.npB=0}markSeen(enc.defs);hst={burn:0,poison:0,weak:0,frz:0};iceOn=false;iceOffT=0;tideY=1e9;abTip=null;const defs=enc.defs.map(k=>ENEMIES[k]);encInfo={bossName:(defs.find(d=>d.boss)||{}).name,boss:defs.some(d=>d.boss),elite:defs.some(d=>d.elite),name:defs.length===1?defs[0].name:'Враги'};
   const xs=foeXs(defs.length);foes=defs.map((d,i)=>{const hp=Math.round(d.hp*hpK(run.act,enc.p||0)*GHP[defs.length-1]*stepHp(d)*(has('crown')?1.12:1));return{key:enc.defs[i],m:hp/d.hp,tn:0,def:d,hp,max:hp,sz:d.vary?0.88+Math.random()*0.26:1,dk:dmK(run.act,enc.p||0),intent:0,anim:'idle',t:i*0.4,hurt:0,x:xs[i],dead:false,fade:0}});
   run.carry=0;carryMsg=0;
   tgt=0;ei=0;hitDone=false;battleKind=bossKind(defs);{const B=makeBoard();pegs=B.pegs;obs=B.obs;bolts=[];falls=[]}if(ST(4))for(let i=0;i<2;i++)abObs('wall');run.cursedNow=0;if(run.curse>0){run.curse--;run.cursedNow=1;pop(135,100,'проклятие','#ff7ab0',24);burst(135,150,'#c24dff',10)}shot=0;crits=0;booms=[];fuses=[];quillLeft=3;heroSh=Math.min(ARMAX,run.sh||0);if(heroSh>0)setTimeout(()=>{try{pop(135,95,'броня с собой '+heroSh,'#9fd8ff',20)}catch(e){}},400);usedBreakfast=false;if(has('ember'))run.stock.fire++;freeLeft=(has('pocket')?1:0)+(famN('ball')>=3?1:0);angryOn=false;hatchHeal=0;extraBalls=0;popped=0;dealHand();turn=1;state='aim';t=0;ball=null;aiming=false;hero={anim:'idle',t:0};fired=false;aim={x:0,y:1};aimA=0;texts=[];parts=[];pops=[];proj=null;
@@ -1025,7 +1025,7 @@ const GHP=[1,0.7,0.55],GDM=[1,0.8,0.7];
 const ACTS=[{name:'Тёмный лес',rows:15,layers:[3,3,3,4,3,4,3,4,4,3,4,3,3,3,2],tint:'rgba(8,8,24,.28)',hp:[1.24,1.59],dm:[0.94,1.1],boss:['boss2','seedling'],bossName:'Хищный куст',bosses:[['boss2','seedling'],['boss0','rootG'],['boss1','slimeG']]},
  {name:'Пещера горного короля',rows:15,layers:[3,3,3,4,3,4,3,4,4,3,4,3,3,3,2],tint:'rgba(4,4,16,.16)',hp:[1.59,1.92],dm:[1.06,1.21],boss:['mking'],bossName:'Горный король',bosses:[['mking']]},
  {name:'Затонувший город',rows:15,layers:[3,3,3,4,3,4,3,4,4,3,4,3,3,3,2],tint:'rgba(2,8,16,.2)',hp:[2.24,2.7],dm:[1.37,1.57],boss:['ktulh'],bossName:'Спящий Ктулх',bosses:[['ktulh'],['som']]}];
-const LAPHP=0.4,LAPDM=0.22,lapHp=()=>run&&run.lap?1+LAPHP*run.lap:1,lapDm=()=>run&&run.lap?1+LAPDM*run.lap:1;
+const LAPHP=1.4,LAPDM=1.2,lapHp=()=>run&&run.lap?Math.pow(LAPHP,run.lap):1,lapDm=()=>run&&run.lap?Math.pow(LAPDM,run.lap):1;
 const SP=74,hpK=(a,p)=>(ACTS[a].hp[0]+(ACTS[a].hp[1]-ACTS[a].hp[0])*p)*lapHp(),dmK=(a,p)=>(ACTS[a].dm[0]+(ACTS[a].dm[1]-ACTS[a].dm[0])*p)*lapDm();
 const HPK=1.25,DMK=1.2;for(const k in ENEMIES){const e=ENEMIES[k];e.hp=Math.round(e.hp*HPK);e.dmg=[Math.round(e.dmg[0]*DMK),Math.round(e.dmg[1]*DMK)]}
 /* ---------- особые умения врагов: одна таблица ABIL, ключ = враг в ENEMIES. Новый враг с умением = новая строка ----------
@@ -1256,9 +1256,9 @@ function enterNode(n){run.cur=n;n.done=true;uiT=0;
   else if(n.type==='rest'){scene='rest';run.madOff=run.mad||0;run.mad=0}
   else if(ROOMS[n.type])openRoom(n.type);
   else startBattle(n.enc)}
-function onWin(){sfx.win();rewardBall=null;let c=0;const k=foes.length>1?0.8:1;for(const f of foes){const d=f.def;if(d.coins)c+=Math.round((d.coins[0]+Math.floor(Math.random()*(d.coins[1]-d.coins[0]+1)))*k)}c=Math.round(c*(ST(1)?0.8:1));if(has('generous'))c+=(encInfo.elite||encInfo.boss)?12:5;if(famN('coin')>=2)c+=Math.max(1,Math.round(c*0.1));c=Math.round(c*ECO.win[run.act]);rewardCoins=c;run.coins+=c;if(has('moss'))heal(4);RS().coins+=c;run.sh=Math.max(0,Math.min(ARCARRY,heroSh));run.fights++;if(encInfo.boss)run.bs=(run.bs||0)+1;else if(encInfo.elite)run.el=(run.el||0)+1}
-function nextAct(){run.act++;if(run.act>=ACTS.length)run.act=0;foldStats();run.map=makeMap(run.act);run.bgc=null;run.cur=null;mapFocus(true);const h=Math.round(HERO_MAX*0.35);heroHp=Math.min(HERO_MAX,heroHp+h);toast={s:(run.lap?'Круг '+(run.lap+1)+', акт ':'Акт ')+(run.act+1)+'. Привал по пути: +'+h+' здоровья',t:0}}
-function battleEnd(){if(tut){page={k:'tut',i:0,t:0,sc:0,drag:null,poke:0};sfx.pick();return}if(state==='lose'){bankRun(false);if(sumR){scene='sum';uiT=0}else openPrep();return}if(encInfo.boss){if(run.act+1>=ACTS.length){scene='victory';uiT=0;if(!run.banked)bankRun(true)}else{run.pendAct=true;makeReward(true)}}else makeReward(encInfo.elite)}
+function onWin(){sfx.win();rewardBall=null;let c=0;const k=foes.length>1?0.8:1;for(const f of foes){const d=f.def;if(d.coins)c+=Math.round((d.coins[0]+Math.floor(Math.random()*(d.coins[1]-d.coins[0]+1)))*k)}c=Math.round(c*(ST(1)?0.8:1));if(has('generous'))c+=(encInfo.elite||encInfo.boss)?12:5;if(famN('coin')>=2)c+=Math.max(1,Math.round(c*0.1));c=Math.round(c*ECO.win[run.act]);rewardCoins=c;run.coins+=c;if(has('moss'))heal(4);RS().coins+=c;run.sh=Math.max(0,Math.min(ARCARRY,heroSh));achWin();run.fights++;if(encInfo.boss)run.bs=(run.bs||0)+1;else if(encInfo.elite)run.el=(run.el||0)+1}
+function nextAct(){run.act++;if(run.act>=ACTS.length)run.act=0;foldStats();run.at0=RS().taken;if(!run.lap){if(run.act===1)ach('act2');if(run.act===2)ach('act3')}run.map=makeMap(run.act);run.bgc=null;run.cur=null;mapFocus(true);const h=Math.round(HERO_MAX*0.35);heroHp=Math.min(HERO_MAX,heroHp+h);toast={s:(run.lap?'Круг '+(run.lap+1)+', акт ':'Акт ')+(run.act+1)+'. Привал по пути: +'+h+' здоровья',t:0}}
+function battleEnd(){if(tut){page={k:'tut',i:0,t:0,sc:0,drag:null,poke:0};sfx.pick();return}if(state==='lose'){bankRun(false);if(sumR){scene='sum';uiT=0}else openPrep();return}if(encInfo.boss){if(run.act+1>=ACTS.length){scene='victory';uiT=0;if(run.inf){if(run.lap>=1)ach('inf1');if(run.lap>=3)ach('inf3')}if(!run.banked)bankRun(true)}else{run.pendAct=true;makeReward(true)}}else makeReward(encInfo.elite)}
 
 /* ================= ПЕЩЕРА ГОРНОГО КОРОЛЯ (второй акт): фоны и оживление ================= */
 const CAVE={room:{}};
@@ -1544,7 +1544,7 @@ const heal=n=>{n=Math.round(n*(famN('shield')>=3?1.5:1));const a=Math.max(0,Math
 const hl=n=>{const a=heal(n);return a?'+'+a+' здоровья':'здоровье и так полное'};
 const hurtHero=n=>{const a=Math.max(0,Math.min(n,heroHp-1));heroHp-=a;RS().taken+=a;sfx.hurt();return a};
 function syncFam(){const want=famN('shield')>=2?8:0,d=want-(run.famHp||0);if(d){HERO_MAX+=d;heroHp=Math.max(1,Math.min(HERO_MAX,heroHp+(d>0?d:0)));run.famHp=want}}
-function addRelic(k){run.famMsg=null;const before={};for(const f in FAM)before[f]=famN(f);run.relics.push(k);if(k==='glass'){HERO_MAX=Math.ceil(HERO_MAX*0.75);heroHp=Math.min(heroHp,HERO_MAX)}if(k==='mole'){run.coins+=100;RS().coins+=100}syncFam();sfx.pick();
+function addRelic(k){run.famMsg=null;const before={};for(const f in FAM)before[f]=famN(f);run.relics.push(k);achRel();if(k==='glass'){HERO_MAX=Math.ceil(HERO_MAX*0.75);heroHp=Math.min(heroHp,HERO_MAX)}if(k==='mole'){run.coins+=100;RS().coins+=100}syncFam();sfx.pick();
   for(const t of RTAG[k]||[]){const n=famN(t);if(n>=2&&n<=3&&n>before[t]){run.famMsg='Связка «'+FAM[t].n+'» ×'+n+': '+FAMB[t][n-2];break}}}
 function giveRelic(safe){let pool=relPool();if(safe){const p2=pool.filter(k=>!RELICS[k].curse);if(p2.length&&Math.random()<0.85)pool=p2}
   if(!pool.length){run.coins+=40;return'Реликвии кончились: +40 монет'}const k=rnd(pool);addRelic(k);return'Реликвия: «'+RELICS[k].n+'»'+(run.famMsg?'. '+run.famMsg:'')}
@@ -2731,8 +2731,48 @@ function drawRec(){pageBG();drawRecTabs();const P=page,UT=126,UB=896;let y=UT-P.
   ctx.restore();P.mx=Math.max(0,tot-(UB-UT)+8);P.sc=Math.max(0,Math.min(P.mx,P.sc));
   if(P.mx>0){const th=Math.max(24,(UB-UT)*(UB-UT)/tot),ty=UT+(UB-UT-th)*P.sc/P.mx;rr(586,ty,6,th,3);ctx.fillStyle='rgba(255,255,255,.25)';ctx.fill()}
   pillBtn(PBACK,'Назад',30)}
-function achRows(){return[['h','Скоро появятся']]}
-function drawAchRow(){}
+/* ================= ДОСТИЖЕНИЯ: список ACH, награда семечками, уведомление ================= */
+const ACH=[
+ {id:'win1',n:'Колючка победила',d:'Пройти все три акта',r:20,ic:'crown'},
+ {id:'act2',n:'Вглубь горы',d:'Дойти до пещеры горного короля',r:5,ic:'mole'},
+ {id:'act3',n:'На самое дно',d:'Дойти до затонувшего города',r:10,ic:'shell'},
+ {id:'noDmgAct',n:'Ни одной царапины',d:'Победить босса, не получив урона за весь акт',r:40,ic:'amulet'},
+ {id:'bossClean',n:'Босс не успел',d:'Победить босса, не потеряв здоровья в этом бою',r:15,ic:'pelt'},
+ {id:'bossPlain',n:'Простой шар',d:'Победить босса, бросая только обычный шар',r:20,ic:'penny'},
+ {id:'pegs30',n:'Штыри как горох',d:'Сбить 30 штырей одним броском',r:15,ic:'storm'},
+ {id:'hit100',n:'Тяжёлая лапа',d:'Нанести 100 урона за один бросок',r:15,ic:'powder'},
+ {id:'hit200',n:'Удар как гром',d:'Нанести 200 урона за один бросок',r:30,ic:'grenade'},
+ {id:'closeCall',n:'На волоске',d:'Выиграть бой, оставшись с 8 здоровья или меньше',r:10,ic:'candle'},
+ {id:'rel10',n:'Коллекционер',d:'Собрать 10 реликвий за один забег',r:10,ic:'pocket'},
+ {id:'fam3',n:'Крепкая связка',d:'Собрать 3 реликвии одного семейства',r:10,ic:'wire'},
+ {id:'rich',n:'Кубышка',d:'Накопить 250 монет в кошельке',r:10,ic:'piggy'},
+ {id:'kills500',n:'Грозная колючка',d:'Победить 500 врагов за все забеги',r:30,ic:'angry'},
+ {id:'bosses10',n:'Охотник на боссов',d:'Победить 10 боссов за все забеги',r:20,ic:'flint'},
+ {id:'runs10',n:'Бывалый',d:'Сыграть 10 забегов',r:10,ic:'compass'},
+ {id:'winS1',n:'Трудный путь',d:'Победить на ступени сложности 1 или выше',r:20,ic:'glass'},
+ {id:'winBag',n:'Другая сумка',d:'Победить с особой сумкой',r:15,ic:'scales'},
+ {id:'inf1',n:'Ещё кружок',d:'Пройти один круг бесконечного режима',r:25,ic:'ember'},
+ {id:'inf3',n:'Вечный ёж',d:'Пройти три круга бесконечного режима',r:40,ic:'ashfur'}];
+const ACHM={};for(const a of ACH)ACHM[a.id]=a;
+let achQ=[],achT=null;
+function ach(id){if(tut||(run&&run.tut)||!META)return;const a=ACHM[id];if(!a)return;MS();if(META.ach[id])return;META.ach[id]=1;META.seeds+=a.r;saveMeta();achQ.push(a)}
+function achTick(dt){if(achT){achT.t+=dt;if(achT.t>3.6)achT=null}if(!achT&&achQ.length){achT={a:achQ.shift(),t:0};sfx.pick()}}
+function drawAchToast(){if(!achT)return;const t=achT.t,k=t<0.35?t/0.35:t>3.25?(3.6-t)/0.35:1,e=k*k*(3-2*k),y=14-(1-e)*100,a=achT.a;
+  ctx.save();ctx.globalAlpha=1;rr(30,y,540,72,16);ctx.fillStyle='rgba(18,16,40,.96)';ctx.fill();ctx.strokeStyle='#ffd27a';ctx.lineWidth=3;ctx.stroke();
+  relicIcon(a.ic,72,y+36,22);txt('Достижение!',112,y+21,15,'#ffd27a','left',true);fitT(a.n,112,y+49,22,'#fff','left',true,330);
+  seedIcon(498,y+37,11);txt('+'+a.r,556,y+38,22,'#e8d29a','right',true);ctx.restore()}
+function achCount(){let n=0;for(const a of ACH)if((META.ach||{})[a.id])n++;return n}
+function achRows(){MS();const L=[['h','Получено '+achCount()+' из '+ACH.length]];for(const a of ACH)L.push({ach:a});return L}
+function drawAchRow(a,y){const got=!!META.ach[a.id];rr(30,y+3,540,76,14);ctx.fillStyle=got?'#1f2350':'#14152e';ctx.fill();ctx.strokeStyle=got?'#7ee08a':'#34365e';ctx.lineWidth=2;ctx.stroke();
+  ctx.save();if(!got)ctx.globalAlpha=0.35;relicIcon(a.ic,76,y+41,24);ctx.restore();
+  fitT(a.n,116,y+26,19,got?'#fff':'#c9c3e6','left',true,330);pwrap(a.d,116,y+50,330,14,got?'#c9c3e6':'#8a86b8',18,'left');
+  if(got){if(!uIcon(13,532,y+41,30))txt('✓',532,y+41,28,'#7ee08a',null,true)}else{seedIcon(496,y+42,9);txt(String(a.r),556,y+43,19,'#e8d29a','right',true)}}
+function achBank(won){const st=(run&&run.step)||0;if(won){ach('win1');if(st>=1)ach('winS1');if(run.bag&&run.bag!=='base')ach('winBag')}if(META.runs>=10)ach('runs10');const s=MS();if(s.bosses>=10)ach('bosses10');if(s.kills>=500)ach('kills500')}
+function achRel(){if(!run||run.tut)return;if(run.relics.length>=10)ach('rel10');for(const f in FAM)if(famN(f)>=3){ach('fam3');break}}
+function achWin(){if(!run||run.tut||tut)return;const S=RS(),s=MS(),f=run.fold||{};
+  if(heroHp>0&&heroHp<=8)ach('closeCall');if(run.coins>=250)ach('rich');
+  if(s.kills+(S.kills-(f.kills||0))>=500)ach('kills500');
+  if(encInfo&&encInfo.boss){if((S.taken||0)===(run.bt0||0))ach('bossClean');if(!run.npB)ach('bossPlain');if((S.taken||0)===(run.at0||0))ach('noDmgAct');if(s.bosses+((run.bs||0)+1-(f.bs||0))>=10)ach('bosses10')}}
 
 function drawPage(){if(!page)return;if(page.k==='book')drawBook();else if(page.k==='det')drawBookDet();else if(page.k==='unl')drawUnl();else if(page.k==='rec')drawRec();else if(page.k==='tut')drawTutEnd();else drawHelp()}
 function bookGo(d){const P=page;let n=0;do{P.i=(P.i+d+BOOK.length)%BOOK.length;n++}while(!seenK(BOOK[P.i][0])&&n<BOOK.length);P.t0=performance.now()/1000;P.poke=0;sfx.click()}
@@ -2940,7 +2980,7 @@ function stepBall(dt){const b=ball;if(b.wh){whirlStep(b,dt);return}if(b.pcool>0)
   const sp=Math.hypot(b.vx,b.vy);if(sp>1400){b.vx*=1400/sp;b.vy*=1400/sp}}
 
 function clearHit(){const nb=pegs.filter(p=>p.hit&&p.reb).map(p=>({x:p.x,y:p.y,hit:false,glow:1,k:'egg',cd:0}));pegs=pegs.filter(p=>!p.hit).concat(nb)}
-function endFlight(){if(extraBalls>0){extraBalls--;relaunch();return}ball=null;sfx.drop();shot=dmgTotal();angryOn=false;{const S=RS(),T=foes[tgt];S.shots++;S.pegs+=popped;S.pk=Math.max(S.pk||0,popped);S.crit=Math.max(S.crit,crits);if(shot>S.best){S.best=shot;S.bestK=curK;S.bestF=T&&T.def?T.def.name:''}}
+function endFlight(){if(extraBalls>0){extraBalls--;relaunch();return}ball=null;sfx.drop();shot=dmgTotal();angryOn=false;if(shot>=100)ach('hit100');if(shot>=200)ach('hit200');{const S=RS(),T=foes[tgt];S.shots++;S.pegs+=popped;S.pk=Math.max(S.pk||0,popped);if(popped>=30)ach('pegs30');S.crit=Math.max(S.crit,crits);if(shot>S.best){S.best=shot;S.bestK=curK;S.bestF=T&&T.def?T.def.name:''}}
   for(const p of pegs)if(p.hit){burst(p.x,p.y,'#ff9a4d',4);pops.push({x:p.x,y:p.y,t:0})}
   clearHit();clearObs();
   if(has('candle')){const h=hurtHero(1);if(h)pop(135,115,'−'+h+' свеча','#ff5c7a',22)}
@@ -2950,7 +2990,7 @@ function endFlight(){if(extraBalls>0){extraBalls--;relaunch();return}ball=null;s
 
 function ambKind(){if(!run||introMode||!SET.snd||SET.mus<=0)return -1;return /^(map|battle|shop|rest|room|reward|bonus)$/.test(scene)?Math.min(run.act,2):-1}
 function update(dt){
-  themeTick(dt);pageTick(dt);tutTick(dt);sfx.loop(ambKind(),scene==='battle'?0.7:1);
+  achTick(dt);themeTick(dt);pageTick(dt);tutTick(dt);sfx.loop(ambKind(),scene==='battle'?0.7:1);
   if(menu||page)return;
   if(scene==='map'&&!walk){saveT=(saveT||0)+dt;if(saveT>1){saveT=0;saveRun()}}else if(scene==='victory'&&hasSave())clearSave();
   if(relicInfo){relicInfo.t+=dt;if(relicInfo.t>3.5)relicInfo=null}
@@ -3125,7 +3165,7 @@ function drawOverlay(){if(state!=='win'&&state!=='lose')return;const a=Math.max(
   txt(W_?(tut||encInfo.boss&&run.act+1>=ACTS.length?'Дальше':encInfo.boss?'Награда':'На карту'):'Итоги',W/2,BTN.y+BTN.h/2+1,28,'#24113a',null,true);ctx.globalAlpha=1}
 function word(n){const a=n%10,b=n%100;return a==1&&b!=11?'ход':a>=2&&a<=4&&(b<12||b>14)?'хода':'ходов'}
 
-function draw(){drawGame()}
+function draw(){drawGame();drawAchToast()}
 function mir(top,fn){ctx.save();ctx.beginPath();if(top)ctx.rect(0,-OY,W,OY);else ctx.rect(0,H,W,OY);ctx.clip();if(top)ctx.scale(1,-1);else{ctx.translate(0,2*H);ctx.scale(1,-1)}fn();ctx.restore()}
 function dimEdge(top,a0,a1){const g=top?ctx.createLinearGradient(0,0,0,-OY):ctx.createLinearGradient(0,H,0,H+OY);g.addColorStop(0,'rgba(6,6,18,'+a0+')');g.addColorStop(1,'rgba(6,6,18,'+a1+')');ctx.fillStyle=g;ctx.fillRect(0,top?-OY:H,W,OY)}
 function drawMarginsPre(){if(OY<1||scene==='intro')return;ctx.fillStyle='#000';ctx.fillRect(0,-OY,W,OY);ctx.fillRect(0,H,W,OY)}
