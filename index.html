@@ -2597,7 +2597,8 @@ const BLAY=bookLayout();
 function bookCardAt(p){if(p.y<BTOP||p.y>BBOT)return -1;const sy=p.y-BTOP+(page.sc||0);for(const it of BLAY.items)if(p.x>=it.x&&p.x<=it.x+132&&sy>=it.y&&sy<=it.y+125)return it.i;return -1}
 const DBK={x:14,y:14,w:150,h:52},DL={x:20,y:226,w:58,h:96},DR={x:522,y:226,w:58,h:96},DST={x:20,y:76,w:560,h:392};
 const TABB=i=>({x:6+i*118,y:70,w:114,h:42}),TABK=['mon','art','unl','rec','ach'];
-function drawTabs(){shadowTxt('Энциклопедия',W/2,38,34,'#ffd27a');['Монстры','Артефакты','Открытия','Рекорды','Достижения'].forEach((l,i)=>{const b=TABB(i),on=(page.tab||'mon')===TABK[i];if(!uBtn(on?6:7,b)){rr(b.x,b.y,b.w,b.h,14);ctx.fillStyle=on?'#3b3f86':'#15162e';ctx.fill();ctx.strokeStyle=on?'#ffd27a':'#4a4d86';ctx.lineWidth=on?3:2;ctx.stroke()}fitT(l,b.x+b.w/2,b.y+b.h/2+1,16,on?'#ffd27a':'#8a86b8',null,true,104)})}
+function drawTabs(){drawTabs0();const A=page&&page.anim;if(A){const k=(performance.now()-A.t0)/200;if(k>=1){page.anim=null;return}const e=1-(1-k)*(1-k);ctx.save();ctx.translate(A.d*90*(1-e),0);ctx.globalAlpha=.35+.65*e}}
+function drawTabs0(){shadowTxt('Энциклопедия',W/2,38,34,'#ffd27a');['Монстры','Артефакты','Открытия','Рекорды','Достижения'].forEach((l,i)=>{const b=TABB(i),on=(page.tab||'mon')===TABK[i];if(!uBtn(on?6:7,b)){rr(b.x,b.y,b.w,b.h,14);ctx.fillStyle=on?'#3b3f86':'#15162e';ctx.fill();ctx.strokeStyle=on?'#ffd27a':'#4a4d86';ctx.lineWidth=on?3:2;ctx.stroke()}fitT(l,b.x+b.w/2,b.y+b.h/2+1,16,on?'#ffd27a':'#8a86b8',null,true,104)})}
 const ARTROW=94,ATOP=124,ABOT=896;
 function scrollBar(P,hh,top,bot){const mx=Math.max(0,hh-(bot-top));P.mx=mx;P.sc=Math.max(0,Math.min(mx,P.sc));if(mx>0){const vh=bot-top,th=Math.max(24,vh*vh/hh),ty=top+(vh-th)*P.sc/mx;uxV('sbT',582,top,14,vh,14);if(!uxV('sbH',582,ty,14,th,24)){rr(586,ty,6,th,3);ctx.fillStyle='rgba(255,255,255,.25)';ctx.fill()}}}
 function artList(){const at=k=>{const u=UNL.find(q=>q.k===k);return u?u.at:0};return RKEYS.slice().sort((a,b)=>(unl(b)?1:0)-(unl(a)?1:0)||(unl(a)?0:at(a)-at(b)))}
@@ -2612,7 +2613,8 @@ function drawArt(){const P=page,L=artList(),hh=L.length*ARTROW+8,mx=Math.max(0,h
   ctx.restore();
   scrollBar(P,hh,ATOP,ABOT);
   pillBtn(PBACK,'Назад',30)}
-function drawBook(){bookBG();const now=performance.now()/1000;drawTabs();if(page.tab==='art'){drawArt();return}if(page.tab==='unl'){drawUnl(true);return}if(page.tab==='rec'||page.tab==='ach'){if(page.tab==='rec'){ctx.fillStyle='rgba(8,8,22,.55)';ctx.fillRect(14,122,W-28,780)}drawRec();return}
+function drawBook(){drawBook0();if(page&&page.anim)ctx.restore()}
+function drawBook0(){bookBG();const now=performance.now()/1000;drawTabs();if(page.tab==='art'){drawArt();return}if(page.tab==='unl'){drawUnl(true);return}if(page.tab==='rec'||page.tab==='ach'){if(page.tab==='rec'){ctx.fillStyle='rgba(8,8,22,.55)';ctx.fillRect(14,122,W-28,780)}drawRec();return}
   const P=page;P.sc=Math.max(0,Math.min(Math.max(0,BLAY.h-(BBOT-BTOP)),P.sc));
   ctx.save();ctx.beginPath();ctx.rect(0,BTOP,W,BBOT-BTOP);ctx.clip();
   BLAY.heads.forEach(h=>{const y=BTOP+h.y-P.sc;if(y>BBOT||y+BHH<BTOP)return;txt(h.n,W/2,y+22,19,'#ffd27a',null,true);ctx.fillStyle='rgba(255,210,122,.35)';ctx.fillRect(30,y+38,540,2)});
@@ -2784,8 +2786,10 @@ function pageDown(p){const P=page;if(P.k==='tut'){P.drag=null;if(inBox(p,PBACK))
   if(P.k==='rec')for(let i=0;i<2;i++)if(inBox(p,TABR(i))){const tb=['rec','ach'][i];if(P.tab!==tb){P.tab=tb;P.sc=0;P.vel=0;sfx.click()}P.drag=null;return}
   if(P.k==='book')for(let i=0;i<5;i++)if(inBox(p,TABB(i))){const tb=TABK[i];if(P.tab!==tb){P.tab=tb;P.sc=0;sfx.click()}P.drag=null;return}
   if(inBox(p,PBACK)){page=null;sfx.click();P.drag=null;return}}
-function pageMove(p){const P=page;if(!P||!P.drag)return;const dd=P.drag;dd.moved=Math.max(dd.moved,Math.abs(p.y-dd.y),Math.abs(p.x-dd.x));if((P.k==='help'||P.k==='book'||P.k==='unl'||P.k==='rec')&&dd.moved>8){const n=performance.now(),ns=dd.sc-(p.y-dd.y);if(dd.lt){const dtm=Math.max(1,n-dd.lt);dd.v=0.6*(dd.v||0)+0.4*(ns-P.sc)/dtm*1000}dd.lt=n;P.sc=ns;P.vel=0}}
-function pageUp(p){const P=page;if(!P||!P.drag)return;const dd=P.drag;P.drag=null;if(dd.moved>8&&dd.v&&performance.now()-dd.lt<90)P.vel=Math.max(-3500,Math.min(3500,dd.v));
+function pageMove(p){const P=page;if(!P||!P.drag)return;const dd=P.drag;dd.moved=Math.max(dd.moved,Math.abs(p.y-dd.y),Math.abs(p.x-dd.x));if(P.k==='book'&&!dd.dir&&dd.moved>10){const ax=Math.abs(p.x-dd.x),ay=Math.abs(p.y-dd.y);dd.dir=ax>ay*1.6?'h':'v'}if(dd.dir==='h')return;if((P.k==='help'||P.k==='book'||P.k==='unl'||P.k==='rec')&&dd.moved>8){const n=performance.now(),ns=dd.sc-(p.y-dd.y);if(dd.lt){const dtm=Math.max(1,n-dd.lt);dd.v=0.6*(dd.v||0)+0.4*(ns-P.sc)/dtm*1000}dd.lt=n;P.sc=ns;P.vel=0}}
+function pageUp(p){const P=page;if(!P||!P.drag)return;const dd=P.drag;P.drag=null;
+  if(P.k==='book'&&dd.dir==='h'){const dx=p.x-dd.x,i=TABK.indexOf(P.tab||'mon'),j=i+(dx<0?1:-1);if(Math.abs(dx)>60&&j>=0&&j<TABK.length){P.tab=TABK[j];P.sc=0;P.vel=0;P.anim={d:dx<0?1:-1,t0:performance.now()};sfx.click()}return}
+if(dd.moved>8&&dd.v&&performance.now()-dd.lt<90)P.vel=Math.max(-3500,Math.min(3500,dd.v));
   if(P.k==='det'){const dx=p.x-dd.x;if(!P.fb&&Math.abs(dx)>70&&Math.abs(dx)>Math.abs(p.y-dd.y)){bookGo(dx<0?1:-1);return}
     if(dd.moved<12&&inBox(p,DST)){P.poke=0.5;sfx.hit(8)}return}
   if(P.k==='book'&&(P.tab||'mon')==='mon'&&dd.moved<12){const i=bookCardAt(p);if(i>=0){if(!seenK(BOOK[i][0])){sfx.click();return}page={k:'det',i,t:0,t0:performance.now()/1000,sc:0,back:P.sc,drag:null,poke:0};sfx.click();return}}}
