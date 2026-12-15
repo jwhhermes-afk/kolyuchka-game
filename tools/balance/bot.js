@@ -133,6 +133,7 @@ function reward() {
 const BAG = process.env.BAG || 'base', STEP = +(process.env.STEP || 0);
 // CAREER=1: забеги подряд одного игрока, семечки копятся (как в игре: bankRun)
 let SEEDS = +(process.env.SEEDS || 0);
+const INF = +(process.env.INF || 0);
 const SNAPS = process.env.SNAPIN ? require('fs').readFileSync(process.env.SNAPIN, 'utf8').split('\n').filter(Boolean).map(JSON.parse).filter(o => o.act === +(process.env.SNAPACT || 1)).map(o => o.s) : [];
 const out = [];
 for (let r = 0; r < RUNS; r++) {
@@ -146,9 +147,10 @@ for (let r = 0; r < RUNS; r++) {
   if (process.env.ECO) { E = { a: {}, endC: {}, shops: {}, coinOff: {}, start: C() }; log.eco = E; }
 
   let steps = 0;
-  while (steps++ < 400) {
+  // INF=N: после победы над боссом акта 3 бот выбирает «бесконечный режим» и идёт ещё до N кругов (log.lap, log.infFights)
+  while (steps++ < 400 * (1 + INF)) {
     const sc = D('scene');
-    if (sc === 'victory') { log.end = 'victory'; break; }
+    if (sc === 'victory') { if (INF && D('run.lap||0') < INF) { D('goInf()'); continue; } log.end = 'victory'; break; }
     if (sc === 'map') {
       if (process.env.SNAPOUT && D('run.cur===null&&run.act>=1') && !saved[D('run.act')]) { const a = D('run.act'); saved[a] = 1; D('saveRun()'); require('fs').appendFileSync(process.env.SNAPOUT, JSON.stringify({ act: a, s: D("localStorage.getItem('kol_save')") }) + '\n'); }
       if (process.env.GIVEGAP && process.env.GIVE) { const L = process.env.GIVE.split(','); const g = +process.env.GIVEGAP, f = D('run.fights'); while (given < L.length && f >= g * (given + 1)) { D(`addRelic('${L[given]}')`); given++; } }
@@ -174,6 +176,7 @@ for (let r = 0; r < RUNS; r++) {
     else if (sc === 'battle') { D('battleEnd()'); }
     else { log.end = 'scene:' + sc; break; }
   }
+  log.lap = D('run.lap||0'); log.infFights = D('run.inf?run.fights-run.infF:0');
   if (E) { E.endC[A()] = C(); E.lastAct = A(); }
   log.relics = D('run.relics.slice()'); log.sb = D('(run.fights||0)+2*(run.el||0)+4*(run.bs||0)'); log.seeds0 = SEEDS; if (process.env.CAREER) { D('run.banked=0;run.tut=0'); D(`bankRun(${log.end === 'victory'})`); SEEDS = D('META.seeds'); } log.hpEnd = D('heroHp'); log.maxHp = D('HERO_MAX'); log.up = D('Object.assign({},run.up)'); log.coins = D('run.coins');
   out.push(log);

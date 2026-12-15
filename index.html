@@ -1025,7 +1025,8 @@ const GHP=[1,0.7,0.55],GDM=[1,0.8,0.7];
 const ACTS=[{name:'Тёмный лес',rows:15,layers:[3,3,3,4,3,4,3,4,4,3,4,3,3,3,2],tint:'rgba(8,8,24,.28)',hp:[1.24,1.59],dm:[0.94,1.1],boss:['boss2','seedling'],bossName:'Хищный куст',bosses:[['boss2','seedling'],['boss0','rootG'],['boss1','slimeG']]},
  {name:'Пещера горного короля',rows:15,layers:[3,3,3,4,3,4,3,4,4,3,4,3,3,3,2],tint:'rgba(4,4,16,.16)',hp:[1.59,1.92],dm:[1.06,1.21],boss:['mking'],bossName:'Горный король',bosses:[['mking']]},
  {name:'Затонувший город',rows:15,layers:[3,3,3,4,3,4,3,4,4,3,4,3,3,3,2],tint:'rgba(2,8,16,.2)',hp:[2.24,2.7],dm:[1.37,1.57],boss:['ktulh'],bossName:'Спящий Ктулх',bosses:[['ktulh'],['som']]}];
-const SP=74,hpK=(a,p)=>ACTS[a].hp[0]+(ACTS[a].hp[1]-ACTS[a].hp[0])*p,dmK=(a,p)=>ACTS[a].dm[0]+(ACTS[a].dm[1]-ACTS[a].dm[0])*p;
+const LAPHP=0.4,LAPDM=0.22,lapHp=()=>run&&run.lap?1+LAPHP*run.lap:1,lapDm=()=>run&&run.lap?1+LAPDM*run.lap:1;
+const SP=74,hpK=(a,p)=>(ACTS[a].hp[0]+(ACTS[a].hp[1]-ACTS[a].hp[0])*p)*lapHp(),dmK=(a,p)=>(ACTS[a].dm[0]+(ACTS[a].dm[1]-ACTS[a].dm[0])*p)*lapDm();
 const HPK=1.25,DMK=1.2;for(const k in ENEMIES){const e=ENEMIES[k];e.hp=Math.round(e.hp*HPK);e.dmg=[Math.round(e.dmg[0]*DMK),Math.round(e.dmg[1]*DMK)]}
 /* ---------- особые умения врагов: одна таблица ABIL, ключ = враг в ENEMIES. Новый враг с умением = новая строка ----------
  крючки: start(f) начало боя; skip(f,n) этот ход вместо удара alt(f); act(f) вместе с ударом; mul(f,n) множитель удара;
@@ -1256,8 +1257,8 @@ function enterNode(n){run.cur=n;n.done=true;uiT=0;
   else if(ROOMS[n.type])openRoom(n.type);
   else startBattle(n.enc)}
 function onWin(){sfx.win();rewardBall=null;let c=0;const k=foes.length>1?0.8:1;for(const f of foes){const d=f.def;if(d.coins)c+=Math.round((d.coins[0]+Math.floor(Math.random()*(d.coins[1]-d.coins[0]+1)))*k)}c=Math.round(c*(ST(1)?0.8:1));if(has('generous'))c+=(encInfo.elite||encInfo.boss)?12:5;if(famN('coin')>=2)c+=Math.max(1,Math.round(c*0.1));c=Math.round(c*ECO.win[run.act]);rewardCoins=c;run.coins+=c;if(has('moss'))heal(4);RS().coins+=c;run.sh=Math.max(0,Math.min(ARCARRY,heroSh));run.fights++;if(encInfo.boss)run.bs=(run.bs||0)+1;else if(encInfo.elite)run.el=(run.el||0)+1}
-function nextAct(){run.act++;run.map=makeMap(run.act);run.bgc=null;run.cur=null;mapFocus(true);const h=Math.round(HERO_MAX*0.35);heroHp=Math.min(HERO_MAX,heroHp+h);toast={s:'Акт '+(run.act+1)+'. Привал по пути: +'+h+' здоровья',t:0}}
-function battleEnd(){if(tut){page={k:'tut',i:0,t:0,sc:0,drag:null,poke:0};sfx.pick();return}if(state==='lose'){bankRun(false);if(sumR){scene='sum';uiT=0}else openPrep();return}if(encInfo.boss){if(run.act+1>=ACTS.length){scene='victory';uiT=0;bankRun(true)}else{run.pendAct=true;makeReward(true)}}else makeReward(encInfo.elite)}
+function nextAct(){run.act++;if(run.act>=ACTS.length)run.act=0;foldStats();run.map=makeMap(run.act);run.bgc=null;run.cur=null;mapFocus(true);const h=Math.round(HERO_MAX*0.35);heroHp=Math.min(HERO_MAX,heroHp+h);toast={s:(run.lap?'Круг '+(run.lap+1)+', акт ':'Акт ')+(run.act+1)+'. Привал по пути: +'+h+' здоровья',t:0}}
+function battleEnd(){if(tut){page={k:'tut',i:0,t:0,sc:0,drag:null,poke:0};sfx.pick();return}if(state==='lose'){bankRun(false);if(sumR){scene='sum';uiT=0}else openPrep();return}if(encInfo.boss){if(run.act+1>=ACTS.length){scene='victory';uiT=0;if(!run.banked)bankRun(true)}else{run.pendAct=true;makeReward(true)}}else makeReward(encInfo.elite)}
 
 /* ================= ПЕЩЕРА ГОРНОГО КОРОЛЯ (второй акт): фоны и оживление ================= */
 const CAVE={room:{}};
@@ -2135,7 +2136,7 @@ const shopCard=i=>({x:(shopKs().length>3?107:156)+i*98,y:436,w:92,h:166});
 const SRRB={x:426,y:632,w:134,h:58},srrPrice=()=>20+10*(shop.rr||0);const RELB={x:184,y:626,w:234,h:70},relPrice=k=>Math.round(cP(RELICS[k].curse?50:75)*(has('scales')?0.8:1));
 const HEALB0={x:60,y:798,w:480,h:60},HEALB2={x:40,y:798,w:256,h:60},HPB={x:304,y:798,w:256,h:60},HB=()=>ECO.hp?HEALB2:HEALB0,ARMB={x:60,y:866,w:480,h:58},armPrice=()=>cP(30),LEAVE={x:150,y:932,w:300,h:60};
 const RESTB=[{x:50,y:772,w:500,h:80},{x:50,y:864,w:500,h:80}];
-const VICB={x:150,y:640,w:300,h:84};
+const VICB={x:150,y:786,w:300,h:76},VICC={x:50,y:640,w:500,h:92};
 function uiTap(p,sc){
   sfx.click();
   {const rk=hitRelic(p);if(rk){relicInfo={k:rk,t:0};return}}
@@ -2153,7 +2154,7 @@ function uiTap(p,sc){
   else if(scene==='rest'){
     if(inBox(p,RESTB[0])){const h=restAmt();heroHp=Math.min(HERO_MAX,heroHp+h);toast={s:'Отдохнули: +'+h+' здоровья',t:0};scene='map'}
     else if(inBox(p,RESTB[1])){HERO_MAX+=8;heroHp+=8;toast={s:'Закалились: макс. здоровье '+HERO_MAX,t:0};scene='map'}}
-  else if(scene==='victory'){if(uiT>0.8&&inBox(p,VICB)){bankRun(true);if(sumR){scene='sum';uiT=0}else openPrep()}}
+  else if(scene==='victory'){if(uiT>0.8&&inBox(p,VICC))goInf();else if(uiT>0.8&&inBox(p,VICB)){bankRun(true);if(sumR){scene='sum';uiT=0}else openPrep()}}
   else if(scene==='sum'){if(uiT>1.8&&inBox(p,SUMB))openPrep()}
   else if(scene==='prep'){for(let i=0;i<BAGK.length;i++)if(inBox(p,BAGC(i))){if(unl(BAGK[i]))prep.bag=BAGK[i];return}
     if(inBox(p,STL)&&prep.step>0){prep.step--;return}if(inBox(p,STR)&&prep.step<META.step){prep.step++;return}
@@ -2254,9 +2255,9 @@ function drawRest(){sceneImg(cimg(RESTBG,CAVE.rest));fxScene('rest');hud();shado
   btn(RESTB[1],'Закалиться: +8 макс. здоровья',true,26);
   backBar(150,950,300,28);txt('Закалка ещё и лечит на +8',W/2,964,16,'#cfe9d2',null,null,276)}
 function drawVictory(){sceneBG();fxScene('plain');const a=Math.min(1,uiT*2);ctx.globalAlpha=a;crown(300,330,90);
-  txt('Забег пройден!',W/2,420,48,'#ffd27a',null,true);txt(((encInfo&&encInfo.bossName)||ACTS[run.act].bossName)+' повержен',W/2,478,24,'#e6e1f5');
+  txt(run.inf?'Круг '+(run.lap+1)+' пройден!':'Забег пройден!',W/2,420,run.inf?44:48,'#ffd27a',null,true);txt(((encInfo&&encInfo.bossName)||ACTS[run.act].bossName)+' повержен',W/2,478,24,'#e6e1f5');
   txt('Побед в боях: '+run.fights,W/2,524,22,'#a9a6d6');txt('Монет в кошельке: '+run.coins,W/2,558,22,'#a9a6d6');txt('Здоровье: '+heroHp+' из '+HERO_MAX,W/2,592,22,'#a9a6d6');
-  if(uiT>0.8)btn(VICB,'Дальше',true,30);ctx.globalAlpha=1}
+  if(uiT>0.8){btn(VICC,'Бесконечный режим',true,30);txt(run.inf?'Ещё круг: враги крепче':'Акты пойдут по кругу, враги крепче',W/2,VICC.y+VICC.h+22,17,'#a9a6d6');btn(VICB,run.inf?'Закончить':'Закончить забег',true,26)}ctx.globalAlpha=1}
 const SUMB={x:150,y:890,w:300,h:80},BAGC=i=>({x:i%2?310:30,y:190+Math.floor(i/2)*175,w:260,h:160}),STL={x:60,y:585,w:90,h:80},STR={x:450,y:585,w:90,h:80},GOB={x:150,y:870,w:300,h:84};
 function seedIcon(x,y,r){if(uIcon(2,x,y,r*2.4))return;ctx.save();ctx.translate(x,y);ctx.rotate(-0.5);ctx.beginPath();ctx.ellipse(0,0,r*0.62,r,0,0,6.283);ctx.fillStyle='#2a2418';ctx.fill();ctx.beginPath();ctx.ellipse(0,0,r*0.46,r*0.84,0,0,6.283);ctx.fillStyle='#e8d29a';ctx.fill();ctx.fillStyle='#2a2418';ctx.fillRect(-r*0.08,-r*0.7,r*0.16,r*1.4);ctx.restore()}
 function bagIcon(k,x,y,s,lock){if(uiOk(UI.bag)){const i=Math.max(0,BAGK.indexOf(k)),z=68*s;ctx.save();if(lock)ctx.globalAlpha*=0.3;ctx.drawImage(UI.bag,i*128,0,128,128,x-z/2,y-z/2+2*s,z,z);ctx.restore();if(lock)uIcon(12,x,y+4*s,30*s);return}
@@ -2286,8 +2287,8 @@ function sumStats(R){const S=R.st||{by:{}},top=Object.keys(S.by||{}).sort((a,b)=
     ['Врагов побеждено',String(S.kills||0)],['Больше всего критов',S.crit?S.crit+' за бросок':'—'],
     ['Монет собрано',String(S.coins||0)],['Здоровья вылечено',String(S.heal||0)]]}
 function drawSum(){const R=sumR;sceneBG(R?R.act:0);fxScene('plain');if(!R)return;ctx.globalAlpha=Math.min(1,uiT*2);
-  shadowTxt(R.won?'Забег пройден!':'Забег окончен',W/2,62,42,R.won?'#ffd27a':'#ff9aa8');
-  const S=R.st||{};let sub='Побед в боях: '+R.fights+(R.won?'':'  ·  акт '+(R.act+1));if(!R.won&&S.killer)sub+='  ·  добил '+foeN(S.killer);
+  shadowTxt(R.inf?'Бесконечный режим':R.won?'Забег пройден!':'Забег окончен',W/2,62,R.inf?36:42,R.won?'#ffd27a':'#ff9aa8');
+  const S=R.st||{};let sub=R.inf?'Кругов: '+R.inf.lap+'  ·  боёв: '+R.inf.rooms+(R.inf.rec?'  ·  рекорд!':''):'Побед в боях: '+R.fights+(R.won?'':'  ·  акт '+(R.act+1));if((!R.won||R.inf)&&S.killer)sub+='  ·  добил '+foeN(S.killer);
   fitT(sub,W/2,104,20,'#c9c3e6',null,false,540);
   rr(30,128,540,392,18);ctx.fillStyle='rgba(16,17,44,.82)';ctx.fill();ctx.strokeStyle='#4a4d86';ctx.lineWidth=2;ctx.stroke();
   sumStats(R).forEach((c,i)=>{const x=i%2?310:50,y=146+Math.floor(i/2)*62;
@@ -2701,7 +2702,12 @@ function foldStats(won){if(!run||run.tut)return;const s=MS(),S=RS(),f=run.fold||
   {const far=(run.lap||0)*3+(run.act||0);if(far>=(s.farL*3+s.farA)){s.farL=run.lap||0;s.farA=run.act||0}}
   if(won&&S.t>0&&(!s.fast||S.t<s.fast))s.fast=Math.round(S.t);
   if(won===false&&S.killer&&!run.dthd){run.dthd=1;s.dth[S.killer]=(s.dth[S.killer]||0)+1}}
-function bankInf(){}
+function goInf(){if(!run||!run.banked||scene!=='victory')return;sfx.pick();run.inf=1;run.lap=(run.lap||0)+1;if(run.infF===undefined)run.infF=run.fights||0;sumR=null;run.pendAct=true;makeReward(true)}
+function bankInf(){if(!run||!run.inf||run.infB)return;run.infB=1;const lost=state==='lose'&&scene!=='victory';foldStats(lost?false:undefined);
+  const st=run.step||0,rooms=Math.max(0,(run.fights||0)-(run.infF||0)),lap=(run.lap||0)+(scene==='victory'?1:0),g=Math.round(rooms*1.5*(1+0.5*st)),prev=META.seeds,s=MS(),I=s.inf;
+  META.seeds+=g;const rec=lap>I.lap||rooms>I.rooms;I.lap=Math.max(I.lap,lap);I.rooms=Math.max(I.rooms,rooms);
+  sumR={won:true,inf:{lap,rooms,rec},g,prev,tw:0,news:UNL.filter(u=>prev<u.at&&META.seeds>=u.at),ns:0,fights:run.fights||0,act:run.act||0,st:JSON.parse(JSON.stringify(RS())),rel:run.relics.length,step:st,bag:run.bag};
+  {const S=sumR.st,pb=META.best||0;sumR.rec=pb>0&&S.best>pb;META.best=Math.max(pb,S.best||0)}saveMeta();clearSave()}
 const TABR=i=>({x:30+i*280,y:70,w:260,h:42});
 function recRows(){const s=MS(),top=Object.keys(s.dth).sort((a,b)=>s.dth[b]-s.dth[a]).slice(0,3),inf=s.inf||{};
   const far=s.farL?'круг '+(s.farL+1)+', акт '+(s.farA+1):(META.runs||s.shots?'акт '+(s.farA+1)+': '+ACTS[s.farA].name:'—');
@@ -2948,7 +2954,7 @@ function update(dt){
   if(menu||page)return;
   if(scene==='map'&&!walk){saveT=(saveT||0)+dt;if(saveT>1){saveT=0;saveRun()}}else if(scene==='victory'&&hasSave())clearSave();
   if(relicInfo){relicInfo.t+=dt;if(relicInfo.t>3.5)relicInfo=null}
-  if(run&&!run.banked&&scene!=='intro'&&scene!=='sum'&&scene!=='prep'&&scene!=='victory')RS().t+=dt;
+  if(run&&(!run.banked||(run.inf&&!run.infB))&&scene!=='intro'&&scene!=='sum'&&scene!=='prep'&&scene!=='victory')RS().t+=dt;
   if(scene==='map'&&lastScene!=='map'&&run)mapFocus(false);lastScene=scene;
   if(scene==='map'&&!mapDrag)mapScroll+=(mapTarget-mapScroll)*Math.min(1,dt*6);
   if(scene==='intro'){introTick(dt);return}
