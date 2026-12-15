@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [ main ]
-    paths: [ 'index.html', 'assets/**', '.github/workflows/pages.yml' ]
+    paths: [ 'index.html', 'sw.js', 'assets/**', '.github/workflows/pages.yml' ]
 
 permissions:
   contents: read
@@ -28,6 +28,7 @@ jobs:
           B=$(git log -1 --format=%ct)
           mkdir -p _site
           cp index.html _site/index.html
+          cp sw.js _site/sw.js
           sed -i "s|/\*BUILD\*/0|$B|" _site/index.html
           echo "{\"build\":$B}" > _site/version.json
       - uses: actions/configure-pages@v5
