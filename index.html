@@ -2635,7 +2635,7 @@ function cardInfo(c){if(c.kind==='relic'){const R=RELICS[c.k];return{n:R.n,d:R.d
   return{n:'Сумка «'+BAGS[c.k].n+'»',d:BAGS[c.k].d,tag:'сумка',col:'#7ee08a'}}
 function openCard(kind,k){page.card={kind,k,z:1,px:0,py:0};sfx.click()}
 function cardClamp(c){const m=CIMG.w/2*0.6*(c.z-1)+(c.z>1?60:0),mv=CIMG.h/2*0.6*(c.z-1)+(c.z>1?40:0);c.px=Math.max(-m*1.4,Math.min(m*1.4,c.px));c.py=Math.max(-mv*1.4,Math.min(mv*1.4,c.py))}
-function drawCard(){const P=page,c=P&&P.card;if(!c)return;const I=cardInfo(c);
+function drawBookCard(){const P=page,c=P&&P.card;if(!c)return;const I=cardInfo(c);
   ctx.fillStyle='rgba(4,4,14,.82)';ctx.fillRect(0,-OY-5,W,VH+10);
   rr(CARDB.x,CARDB.y,CARDB.w,CARDB.h,22);ctx.fillStyle='#181a3c';ctx.fill();ctx.strokeStyle=I.col;ctx.lineWidth=4;ctx.stroke();
   /* картинка */
@@ -2664,7 +2664,7 @@ function cardUp(p,P){const dd=P.drag,c=P.card;P.drag=null;if(dd.moved>=12)return
 /* что нажато в списке артефактов / открытий */
 function artHit(p){if(p.y<ATOP||p.y>ABOT||p.x<24||p.x>576)return null;const L=artList(),i=Math.floor((p.y-ATOP-4+page.sc)/ARTROW),k=L[i];if(k===undefined||!unl(k))return null;if(((p.y-ATOP-4+page.sc)%ARTROW)>ARTROW-6)return null;return{kind:'relic',k}}
 function unlHit(p,tab){const D=tab?36:0,UT=198+D,UB=862;if(p.y<UT||p.y>UB)return null;const LAY=unlLay(D);for(let i=0;i<UNL.length;i++){const b=LAY[i],u=UNL[i];if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y-page.sc&&p.y<=b.y-page.sc+b.h){return META.seeds>=u.at?{kind:u.t,k:u.k}:null}}return null}
-function drawBook(){drawBook0();if(page&&page.anim)ctx.restore();drawCard()}
+function drawBook(){drawBook0();if(page&&page.anim)ctx.restore();drawBookCard()}
 function drawBook0(){bookBG();const now=performance.now()/1000;drawTabs();if(page.tab==='art'){drawArt();return}if(page.tab==='unl'){drawUnl(true);return}if(page.tab==='rec'||page.tab==='ach'){if(page.tab==='rec'){ctx.fillStyle='rgba(8,8,22,.55)';ctx.fillRect(14,122,W-28,780)}drawRec();return}
   const P=page;P.sc=Math.max(0,Math.min(Math.max(0,BLAY.h-(BBOT-BTOP)),P.sc));
   ctx.save();ctx.beginPath();ctx.rect(0,BTOP,W,BBOT-BTOP);ctx.clip();
