@@ -2214,7 +2214,6 @@ function drawMap(){const A=ACTS[run.act],sc=mapScroll,h=run.map.worldH;
     if(nodesOk()&&NI[n.type]!==undefined)nodeImg(n.type,n.x,n.y,r*2.5/128);else{ctx.fillStyle=NT[n.type].c;ctx.beginPath();ctx.arc(n.x,n.y,r,0,6.283);ctx.fill();ctx.strokeStyle=can?'#fff3c4':'#0c0a1e';ctx.lineWidth=can?4:2;ctx.stroke();icon(n.type,n.x,n.y,r)}
     if(can&&nodesOk()){ctx.strokeStyle='#fff3c4';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(n.x,n.y,r*1.22,0,6.283);ctx.stroke()}
     ctx.globalAlpha=1;
-    if(n.type==='elite'&&!n.done)otxt('реликвия',n.x,n.y+r+16,15,'#ffd27a');
     if(ROOMS[n.type]&&!n.done&&can)otxt(NT[n.type].n,n.x,n.y+r+16,16,'#fff3c4');
     if(run.cur===n&&!walk){if(nodesOk())nodeImg('hero',n.x+r*0.9,n.y-r*0.9,0.32);else{ctx.strokeStyle='#ffd27a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(n.x,n.y,r+5,0,6.283);ctx.stroke()}}}
   drawWalker();ctx.restore();
