@@ -3068,6 +3068,10 @@ function update(dt){
   for(const q of booms)q.t+=dt;booms=booms.filter(q=>q.t<0.45);for(const q of pops)q.t+=dt;pops=pops.filter(q=>q.t<0.35);
   if(state==='fly'){fly+=dt;runFuses(dt);runFalls(dt);const n=6;if(ball&&!ball.parked)for(let i=0;i<n;i++){stepBall(dt/n);if(!ball)break}
     if(ball&&!ball.parked){const sp=Math.hypot(ball.vx,ball.vy);stuck=sp<70?stuck+dt:0;
+      {const b=ball;if(!b.ax||Math.hypot(b.x-b.ax,b.y-b.ay)>34){b.ax=b.x;b.ay=b.y;b.at=0}else{b.at+=dt;if(b.at>1.3){b.at=0;b.nu=(b.nu||0)+1;
+        let bo=null,bd=1e9;for(const o of obs){if(o.drilled)continue;const c=segClosest(o,b.x,b.y),d=Math.hypot(b.x-c.x,b.y-c.y);if(d<bd){bd=d;bo=o}}
+        if(bo&&bd<70&&b.nu>=2){bo.drilled=true;burst(bo.x,bo.y,'#9aa0c8',14);pop(bo.x,bo.y-20,'плита рассыпалась','#c9cdf0',18)}
+        const cx=(WL+WR)/2,dd=Math.hypot(cx-b.x,300-b.y)||1;b.vx=(cx-b.x)/dd*260;b.vy=-200;b.ax=0}}}
       if(stuck>1.1){const b=ball;pegs=pegs.filter(p=>{const near=p.hit&&(p.x-b.x)**2+(p.y-b.y)**2<45*45;if(near){burst(p.x,p.y,'#ff9a4d',4);pops.push({x:p.x,y:p.y,t:0})}return!near});stuck=0;b.vy+=-120}
       if(ball.y>H-34||fly>15){if(fuses.length||falls.length)ball.parked=true;else endFlight()}}
     else if(ball&&ball.parked&&!fuses.length&&!falls.length)endFlight()}
