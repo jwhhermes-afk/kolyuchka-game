@@ -53,7 +53,7 @@ const cv=document.getElementById('g'),ctx=cv.getContext('2d');
 const W=600,H=1000,TOP=272,LX=300,LY=TOP+40,WL=98,WR=502;
 const itemsOk=()=>ITEMS.complete&&ITEMS.naturalWidth>0;
 function item(i,x,y,k){const z=64*k;ctx.drawImage(ITEMS,i*64,0,64,64,x-z/2,y-z/2,z,z)}
-const PR=9,BR=10,G=1100,SPEED=720,E=0.72,DMG=2;
+const PR=9,BR=10,G=1100,SPEED=720,E=0.72,DMG=2,WALLK=0.95,PHS=1/360;
 /* радиус столкновения штыря подогнан под нарисованный размер: что нарисовано, то и твёрдое */
 const PRK={peg:10.5,crit:12,bomb:14,refresh:12.5,spring:12.5,zap:12.5,coin:12.5,skull:12.5,egg:13.5,stal:14.5},pr=p=>PRK[p.k]||PR;
 const BT={plain:{n:'Обычный',d:'Урон 2 за штырь',dmg:2,e:0.72,g:1},
@@ -477,7 +477,7 @@ const BTN={x:170,y:560,w:260,h:76};
 const ATK={x:128,get y(){return bY()-28},w:464,h:56};let btnDown=0;
 function startBall(){cur=BT[hand[sel]];curK=hand[sel];if(run&&curK!=='plain')run.npB=1;ghostLeft=cur===BT.ghost?10:0;pearlN=0}
 function fireNow(){if(state!=='aim')return;pick=false;if(iceOn){iceOn=false;iceOffT=Date.now()}startBall();aiming=false;btnDown=0.15;ball={k:hand[sel],x:LX,y:LY,vx:aim.x*SPEED,vy:aim.y*SPEED};state='fly';stuck=0;fly=0;shot=0;crits=0;firstShot=false;launchInit()}
-let chargeUse=0;const isStorm=()=>!!(run&&run.hero==='storm'&&!run.tut);
+let physAcc=0;let chargeUse=0;const isStorm=()=>!!(run&&run.hero==='storm'&&!run.tut);
 function launchInit(){chargeUse=(run&&run.charge)||0;boltCnt=0;if(run)run.charge=0;abTip=null;hst.blind=0;if(hero.anim==='scratch'||hero.anim==='yawn')setAnim('idle');sfx.launch();if(hand[sel]!=='plain'&&run.stock[hand[sel]]>0){if(freeLeft>0){freeLeft--;banner={s:'Шар не потрачен: он остался в запасе',t:0}}else run.stock[hand[sel]]--}popped=0;bombCnt=0;tarDone=false;amuN=0;cndDone=false;burnC=0;fuses=[];extraBalls=0;if(has('breakfast')&&!usedBreakfast){usedBreakfast=true;extraBalls=1}lastShot={x:aim.x,y:aim.y,k:hand[sel]}}
 function relaunch(){for(const p of pegs)if(p.hit){burst(p.x,p.y,'#ff9a4d',4);pops.push({x:p.x,y:p.y,t:0})}
   clearHit();clearObs();cur=BT[lastShot.k];curK=lastShot.k;if(run&&curK!=='plain')run.npB=1;ghostLeft=cur===BT.ghost?10:0;pearlN=0;
@@ -3069,10 +3069,12 @@ cv.addEventListener('pointerup',e=>{foeHold=null;if(intro&&intro.hold){const h=i
 cv.addEventListener('pointercancel',()=>{foeHold=null;if(scene==='room'&&room&&room.mg)mgUp({x:0,y:0});if(intro)intro.hold=null;aiming=false;mapDrag=null});
 
 function aimPts(){const p=preview();return foes.some(f=>!f.dead&&f.key==='glaz')?p.slice(0,Math.ceil(p.length/2)):p}
-function preview(){const pts=[];const pt=BT[hand[sel]];let gl=pt===BT.ghost?10:0;let x=LX,y=LY,vx=aim.x*SPEED,vy=aim.y*SPEED;const dt=1/120;
-  for(let i=0,nP=run&&run.bag==='b_heavy'?55:110;i<nP;i++){vy+=G*pt.g*dt;x+=vx*dt;y+=vy*dt;if(x<WL+BR){x=WL+BR;vx=-vx}if(x>WR-BR){x=WR-BR;vx=-vx}
+function preview(){const pts=[];const pt=BT[hand[sel]];let gl=pt===BT.ghost?10:0;let x=LX,y=LY,vx=aim.x*SPEED,vy=aim.y*SPEED;const dt=PHS;
+  for(let i=0,nP=(run&&run.bag==='b_heavy'?55:110)*3;i<nP;i++){vy+=G*pt.g*dt;x+=vx*dt;y+=vy*dt;if(x<WL+BR){x=WL+BR;vx=Math.abs(vx)*WALLK;vy*=WALLK}if(x>WR-BR){x=WR-BR;vx=-Math.abs(vx)*WALLK;vy*=WALLK}if(y<TOP+BR){y=TOP+BR;vy=Math.abs(vy)*WALLK;vx*=WALLK}
+    const hit=pegs.some(p=>{if(p.fall)return false;if(p.y>tideY&&pt!==BT.pearl)return false;if((p.x-x)**2+(p.y-y)**2>=(pr(p)+BR)**2)return false;if(gl>0){if(!p.pv){p.pv=1;gl--}return false}return true});
     for(const o of obs){if(o.k==='bub'&&o.hit)continue;if(o.drilled||(pt===BT.drill&&(o.k==='wall'||o.k==='bar')))continue;const c=segClosest(o,x,y),dx=x-c.x,dy=y-c.y,m2=BR+o.th/2;if(dx*dx+dy*dy<m2*m2){const d=Math.hypot(dx,dy)||0.01,nx=dx/d,ny=dy/d;x=c.x+nx*m2;y=c.y+ny*m2;const vn=vx*nx+vy*ny;if(vn<0){vx-=1.8*vn*nx;vy-=1.8*vn*ny}}}
-    if(i%5==0)pts.push([x,y]);if(pegs.some(p=>{if(p.y>tideY&&pt!==BT.pearl)return false;if((p.x-x)**2+(p.y-y)**2>=(pr(p)+BR)**2)return false;if(gl>0){if(!p.pv){p.pv=1;gl--}return false}return true})){pts.push([x,y]);break}}return pts}
+    const sp=Math.hypot(vx,vy);if(sp>1400){vx*=1400/sp;vy*=1400/sp}
+    if(i%15==0)pts.push([x,y]);if(hit){pts.push([x,y]);break}}return pts}
 
 function hitPeg(p,depth,dm){dm=dm||curDmg();if(p.hit||p.k==='portal')return;
   if(p.k==='egg'&&!p.cracked&&famN('egg')<3){if(p.cd>0)return;p.cd=0.25;p.cracked=true;p.glow=1;const e=has('nest')?10:1;shot+=e;sfx.crack();pop(p.x,p.y-16,'+'+e,'#f4ecd0',e>1?24:18);hint('egg');return}
@@ -3125,16 +3127,16 @@ function flatDmg(){return chargeUse*4+(has('sfur')?boltCnt*3:0)+(has('furr')?Mat
 let testMul=1;
 function dmgTotal(){if(state!=='fly')return shot;let v=shot*(1+crits*CM()+(famN('crit')>=3&&crits>0?CM():0))+flatDmg();if(pearlN)v*=1+0.2*pearlN;if(has('compass'))v*=1.35;if(has('crown'))v*=1.25;if(angryOn)v*=1.5;return Math.round(v*testMul)}
 function stepBall(dt){const b=ball;if(b.wh){whirlStep(b,dt);return}if(b.pcool>0)b.pcool-=dt;b.vy+=G*cur.g*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;
-  if(b.x<WL+BR){b.x=WL+BR;b.vx=Math.abs(b.vx)*0.9;sfx.wall();if(curK==='pearl')pearlBounce(b)}
-  if(b.x>WR-BR){b.x=WR-BR;b.vx=-Math.abs(b.vx)*0.9;sfx.wall();if(curK==='pearl')pearlBounce(b)}
-  if(b.y<TOP+BR){b.y=TOP+BR;b.vy=Math.abs(b.vy)*0.9;sfx.wall()}
+  if(b.x<WL+BR){b.x=WL+BR;b.vx=Math.abs(b.vx)*WALLK;b.vy*=WALLK;sfx.wall();if(curK==='pearl')pearlBounce(b)}
+  if(b.x>WR-BR){b.x=WR-BR;b.vx=-Math.abs(b.vx)*WALLK;b.vy*=WALLK;sfx.wall();if(curK==='pearl')pearlBounce(b)}
+  if(b.y<TOP+BR){b.y=TOP+BR;b.vy=Math.abs(b.vy)*WALLK;b.vx*=WALLK;sfx.wall()}
   const arr=pegs;for(const p of arr){if(arr!==pegs)break;if(p.fall)continue;if(p.y>tideY&&curK!=='pearl')continue;const m=pr(p)+BR,dx=b.x-p.x,dy=b.y-p.y,d2=dx*dx+dy*dy;if(d2>=m*m){p.gh=false;continue}
     if(p.k==='portal'){if(!(b.pcool>0)&&p.pair)portalGo(b,p);continue}
     if(p.gh)continue;if(ghostLeft>0&&!p.hit){ghostLeft--;p.gh=true;p.glow=1;hitPeg(p,0);continue}
     if(p.k==='whirl'&&!p.hit){hitPeg(p,0);b.wh={p,a:Math.atan2(dy,dx),t:0,dir:b.vx>=0?1:-1};return}
     const d=Math.sqrt(d2)||0.01,nx=dx/d,ny=dy/d;b.x=p.x+nx*m;b.y=p.y+ny*m;
     const vn=b.vx*nx+b.vy*ny;if(vn<0){b.vx-=(1+cur.e)*vn*nx;b.vy-=(1+cur.e)*vn*ny}
-    b.vx+=(Math.random()-.5)*10;p.glow=1;
+    if(ny<-0.9&&Math.abs(b.vx)<40)b.vx+=(Math.random()-.5)*10;p.glow=1;
     springKick=0;if(!p.hit)hitPeg(p,0);else sfx.tick();if(springKick){springKick=0;b.vx*=1.5;b.vy*=1.5}}
   obsHit(b);
   const sp=Math.hypot(b.vx,b.vy);if(sp>1400){b.vx*=1400/sp;b.vy*=1400/sp}}
@@ -3169,7 +3171,7 @@ function update(dt){
   if(state==='aim'&&hero.anim==='idle'){idleT-=dt;if(idleT<=0){setAnim(Math.random()<0.55?'scratch':'yawn');idleT=4+Math.random()*5}}else if(state!=='aim')idleT=3+Math.random()*3;
   for(const p of pegs){p.glow=Math.max(0,p.glow-dt*3);if(p.cd>0)p.cd-=dt;if(p.mv){const m=p.mv;p.ma+=m.w*dt;if(m.r!==undefined){p.x=m.cx+Math.cos(p.ma)*m.r;p.y=m.cy+Math.sin(p.ma)*m.r}else p.x=m.x0+Math.sin(p.ma)*m.amp}}for(const o of obs){if(o.k==='spin')o.a+=o.w*dt;else if(o.k==='tent'){o.ph+=o.w*dt;tentPos(o)}o.glow=Math.max(0,(o.glow||0)-dt*3);if(o.cd>0)o.cd-=dt}for(const q of bolts)q.t+=dt;bolts=bolts.filter(q=>q.t<0.3);
   for(const q of booms)q.t+=dt;booms=booms.filter(q=>q.t<0.45);for(const q of pops)q.t+=dt;pops=pops.filter(q=>q.t<0.35);
-  if(state==='fly'){fly+=dt;runFuses(dt);runFalls(dt);const n=6;if(ball&&!ball.parked)for(let i=0;i<n;i++){stepBall(dt/n);if(!ball)break}
+  if(state==='fly'){fly+=dt;runFuses(dt);runFalls(dt);physAcc=Math.min(physAcc+dt,0.05);if(ball&&!ball.parked)while(physAcc>=PHS){physAcc-=PHS;stepBall(PHS);if(!ball)break}
     if(ball&&!ball.parked){const sp=Math.hypot(ball.vx,ball.vy);stuck=sp<70?stuck+dt:0;
       {const b=ball;if(!b.ax||Math.hypot(b.x-b.ax,b.y-b.ay)>34){b.ax=b.x;b.ay=b.y;b.at=0}else{b.at+=dt;if(b.at>1.1){b.at=0;
         {const R=62;let rm=0;pegs=pegs.filter(p=>{const near=p.hit&&(p.x-b.x)**2+(p.y-b.y)**2<R*R;if(near){rm++;burst(p.x,p.y,'#ff9a4d',4);pops.push({x:p.x,y:p.y,t:0})}return!near});if(rm){b.ax=0;b.vy+=-120;b.at=0;b.skip=1}}
