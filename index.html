@@ -3316,8 +3316,9 @@ function drawBall(x,y,kk,z,dx,dy){const k=kk||hand[sel]||'plain';if(k==='zap'){d
 
 function drawProj(){if(!proj)return;
   const at=k=>[proj.x0+(proj.x1-proj.x0)*k,proj.y0+(proj.y1-proj.y0)*k-Math.sin(k*3.14)*70],k=Math.min(1,proj.t),[x,y]=at(k),[x2,y2]=at(Math.min(1,k+0.02));
-  for(let i=5;i>=1;i--){const [tx,ty]=at(Math.max(0,k-i*0.035));ctx.globalAlpha=0.5-i*0.07;ell(tx,ty,10-i,10-i,'#ff8a3d')}
+  const ST_=run&&run.hero==='storm';for(let i=5;i>=1;i--){const [tx,ty]=at(Math.max(0,k-i*0.035));ctx.globalAlpha=0.5-i*0.07;ell(tx,ty,10-i,10-i,ST_?'#7fdcff':'#ff8a3d')}
   ctx.globalAlpha=1;
+  if(ST_){drawZap(x,y,0.7);if(Math.random()<0.5){const a=Math.random()*6.283,r=14+Math.random()*10;ctx.fillStyle='#ffe45c';ctx.fillRect(Math.round(x+Math.cos(a)*r),Math.round(y+Math.sin(a)*r),3,3)}return}
   if(itemsOk()){ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(y2-y,(x2-x)||0.001)-Math.PI/4);ctx.scale(-1,1);ctx.drawImage(ITEMS,6*64,0,64,64,-26,-26,52,52);ctx.restore()}
   else{const g=ctx.createRadialGradient(x,y,1,x,y,14);g.addColorStop(0,'#fff6c8');g.addColorStop(0.45,'#ffb347');g.addColorStop(1,'rgba(255,120,40,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,14,0,6.283);ctx.fill()}}
 
