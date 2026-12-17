@@ -474,7 +474,7 @@ addEventListener('resize',fit);fit();
 
 let pegs,ball,state,t,shot,heroHp,foeHp,intent,turn,aim,aiming,stuck,fly,texts=[],parts=[],proj=null,heroHurt=0,foeHurt=0,foeLunge=0,heroLunge=0,banner=null,firstShot=true;
 const BTN={x:170,y:560,w:260,h:76};
-const ATK={x:128,get y(){return bY()-28},w:464,h:56};let btnDown=0;
+const ATK={x:128,get y(){return bY()-84},w:464,h:112};let btnDown=0;
 function startBall(){cur=BT[hand[sel]];curK=hand[sel];if(run&&curK!=='plain')run.npB=1;ghostLeft=cur===BT.ghost?10:0;pearlN=0}
 function fireNow(){if(state!=='aim')return;pick=false;if(iceOn){iceOn=false;iceOffT=Date.now()}startBall();aiming=false;btnDown=0.15;ball={k:hand[sel],x:LX,y:LY,vx:aim.x*SPEED,vy:aim.y*SPEED};state='fly';stuck=0;fly=0;shot=0;crits=0;firstShot=false;launchInit()}
 let physAcc=0;let chargeUse=0;const isStorm=()=>!!(run&&run.hero==='storm'&&!run.tut);
@@ -529,7 +529,7 @@ function atkBake(A,st,W,h){const key=A.s.length+'_'+st+'_'+W,c=ATK_CACHE[key];if
     g.drawImage(t,side?W-cw:0,0)}
   return ATK_CACHE[key]=cv}
 function drawAtk(){const on=state==='aim',dy=btnDown>0?2:0,A=ATK_ART[run&&run.act]||ATK_ART[0],im=A.i,ok=im.complete&&im.naturalWidth>0;ctx.globalAlpha=on?1:0.75;
-  if(ok){const TH=128,h=66,y=Math.round(ATK.y+ATK.h/2-h/2)+dy,st=on?(dy?1:0):2;
+  if(ok){const TH=128,h=ATK.h+10,y=Math.round(ATK.y+ATK.h/2-h/2)+dy,st=on?(dy?1:0):2;
     ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(atkBake(A,st,Math.round(ATK.w),h),Math.round(ATK.x),y);ctx.restore()}
   else if(!uBtn(dy?1:0,{x:ATK.x,y:ATK.y+dy,w:ATK.w,h:ATK.h})){rr(ATK.x,ATK.y+6,ATK.w,ATK.h,16);ctx.fillStyle='#7a2f12';ctx.fill();
   rr(ATK.x,ATK.y+dy,ATK.w,ATK.h,16);const g=ctx.createLinearGradient(0,ATK.y,0,ATK.y+ATK.h);g.addColorStop(0,'#ffcf5a');g.addColorStop(1,'#ff8a2a');ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='#3a1608';ctx.lineWidth=3;ctx.stroke()}
@@ -3290,7 +3290,7 @@ function drawFoeUI(){if(state==='win'||state==='lose')return;const n=foes.length
     drawAbTag(f,hx,y+21,w);ctx.restore();
     if(state==='aim'&&n>1&&tgt===i){const ty=y+(ABIL[f.key]?((abOf(f).tag&&abOf(f).tag(f))||f.afx?64:46):30)+Math.sin(uiT*0+performance.now()/180)*3;ctx.fillStyle='#ffe278';ctx.beginPath();ctx.moveTo(x-9,ty-9);ctx.lineTo(x+9,ty-9);ctx.lineTo(x,ty+4);ctx.fill()}})}
 const HS=0.7,HX=140,HG=224;
-function drawHeroSprite(){const im=HSP(hero.anim);if(isStorm()&&run.charge>0&&scene==='battle'){const mx=has('leyden')?5:3;if(lftOk('chg')){const z=30,g=2,x0=HX-(mx*(z+g)-g)/2;for(let i=0;i<mx;i++)ctx.drawImage(LFT.chg,(i<run.charge?1:0)*96,0,96,96,x0+i*(z+g),HG+16,z,z)}else txt('Заряд: '+run.charge+' из '+mx,HX,HG+30,18,'#9fe8ff',null,true)}
+function drawHeroSprite(){const im=HSP(hero.anim);if(isStorm()&&scene==='battle'){const mx=has('leyden')?5:3;if(lftOk('chg')){const z=16,g=3,x0=HX-(mx*(z+g)-g)/2;for(let i=0;i<mx;i++)ctx.drawImage(LFT.chg,(i<run.charge?1:0)*96,0,96,96,x0+i*(z+g),HG+32,z,z)}else txt('Заряд: '+run.charge+' из '+mx,HX,HG+42,12,'#9fe8ff',null,true)}
   if(!im||!im.complete||!im.naturalWidth){drawHero(135,226);return}
   const f=heroFrame();
   ell(HX,HG+2,hero.anim==='lose'?62:44,8,'rgba(0,0,0,.3)');
