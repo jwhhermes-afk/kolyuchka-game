@@ -1259,7 +1259,7 @@ function enterNode(n){run.cur=n;n.done=true;uiT=0;
   else startBattle(n.enc)}
 function onWin(){sfx.win();rewardBall=null;let c=0;const k=foes.length>1?0.8:1;for(const f of foes){const d=f.def;if(d.coins)c+=Math.round((d.coins[0]+Math.floor(Math.random()*(d.coins[1]-d.coins[0]+1)))*k)}c=Math.round(c*(ST(1)?0.8:1));if(has('generous'))c+=(encInfo.elite||encInfo.boss)?12:5;if(famN('coin')>=2)c+=Math.max(1,Math.round(c*0.1));c=Math.round(c*ECO.win[run.act]);rewardCoins=c;run.coins+=c;if(has('moss'))heal(4);RS().coins+=c;run.sh=Math.max(0,Math.min(ARCARRY,heroSh));achWin();run.fights++;if(encInfo.boss)run.bs=(run.bs||0)+1;else if(encInfo.elite)run.el=(run.el||0)+1}
 function nextAct(){run.act++;if(run.act>=ACTS.length)run.act=0;foldStats();run.at0=RS().taken;if(!run.lap){if(run.act===1)ach('act2');if(run.act===2)ach('act3')}run.map=makeMap(run.act);run.bgc=null;run.cur=null;mapFocus(true);const h=Math.round(HERO_MAX*0.35);heroHp=Math.min(HERO_MAX,heroHp+h);toast={s:(run.lap?'Круг '+(run.lap+1)+', акт ':'Акт ')+(run.act+1)+'. Привал по пути: +'+h+' здоровья',t:0}}
-function battleEnd(){if(tut){page={k:'tut',i:0,t:0,sc:0,drag:null,poke:0};sfx.pick();return}if(state==='lose'){bankRun(false);if(sumR){scene='sum';uiT=0}else openPrep();return}if(encInfo.boss){if(run.act+1>=ACTS.length){scene='victory';uiT=0;if(run.inf){if(run.lap>=1)ach('inf1');if(run.lap>=3)ach('inf3')}if(!run.banked)bankRun(true)}else{run.pendAct=true;makeReward(true)}}else makeReward(encInfo.elite)}
+function battleEnd(){if(tut){page={k:'tut',i:0,t:0,sc:0,drag:null,poke:0};sfx.pick();return}if(state==='lose'){bankRun(false);if(sumR){scene='sum';uiT=0}else openPrep();return}if(encInfo.boss){if(run.act+1>=ACTS.length){scene='victory';uiT=0;if(run.inf){if(run.lap>=1)ach('inf1');if(run.lap>=5)ach('inf5');if(run.lap>=3)ach('inf3')}if(!run.banked)bankRun(true)}else{run.pendAct=true;makeReward(true)}}else makeReward(encInfo.elite)}
 
 /* ================= ПЕЩЕРА ГОРНОГО КОРОЛЯ (второй акт): фоны и оживление ================= */
 const CAVE={room:{}};
@@ -2806,7 +2806,23 @@ const ACH=[
  {id:'winS1',n:'Трудный путь',d:'Победить на ступени сложности 1 или выше',r:20,ic:'glass'},
  {id:'winBag',n:'Другая сумка',d:'Победить с особой сумкой',r:15,ic:'scales'},
  {id:'inf1',n:'Ещё кружок',d:'Пройти один круг бесконечного режима',r:25,ic:'ember'},
- {id:'inf3',n:'Вечный ёж',d:'Пройти три круга бесконечного режима',r:40,ic:'ashfur'}];
+ {id:'inf3',n:'Вечный ёж',d:'Пройти три круга бесконечного режима',r:40,ic:'ashfur'},
+ {id:'inf5',n:'Колесо без конца',d:'Пройти пять кругов бесконечного режима',r:60,ic:'compass'},
+ {id:'crit4',n:'Золотой дождь',d:'Задеть 4 золотых штыря одним броском',r:10,ic:'spark'},
+ {id:'crit8',n:'Казна лопнула',d:'Задеть 8 золотых штырей одним броском',r:30,ic:'goldpow'},
+ {id:'pegs50',n:'Лавина',d:'Сбить 50 штырей одним броском',r:30,ic:'rod'},
+ {id:'hit300',n:'Конец света',d:'Нанести 300 урона за один бросок',r:50,ic:'detfuse'},
+ {id:'oneShot',n:'Не успели моргнуть',d:'Выиграть бой одним броском',r:10,ic:'fuse'},
+ {id:'lastHp',n:'Один шанс',d:'Выиграть бой, оставшись с 1 здоровьем',r:25,ic:'candle'},
+ {id:'rel20',n:'Барахольщик',d:'Собрать 20 реликвий за один забег',r:25,ic:'pocket'},
+ {id:'fam5',n:'Идеальная связка',d:'Собрать 5 реликвий одного семейства',r:30,ic:'scales'},
+ {id:'rich500',n:'Драконье золото',d:'Накопить 500 монет в кошельке',r:30,ic:'generous'},
+ {id:'wins5',n:'Привычка побеждать',d:'Выиграть 5 забегов',r:30,ic:'crown'},
+ {id:'wins25',n:'Легенда леса',d:'Выиграть 25 забегов',r:80,ic:'amulet'},
+ {id:'runs50',n:'Ветеран',d:'Сыграть 50 забегов',r:30,ic:'whistle'},
+ {id:'kills2000',n:'Гроза подземелий',d:'Победить 2000 врагов за все забеги',r:60,ic:'angry'},
+ {id:'winS3',n:'Колючка-упрямка',d:'Победить на ступени сложности 3 или выше',r:50,ic:'glass'},
+ {id:'speedrun',n:'Быстрые лапки',d:'Победить в забеге быстрее чем за 20 минут',r:30,ic:'toothpick'}];
 const ACHM={};for(const a of ACH)ACHM[a.id]=a;
 let achQ=[],achT=null;
 function ach(id){if(tut||(run&&run.tut)||!META)return;const a=ACHM[id];if(!a)return;MS();if(META.ach[id])return;META.ach[id]=1;META.seeds+=a.r;saveMeta();achQ.push(a)}
@@ -2821,10 +2837,10 @@ function drawAchRow(a,y){const got=!!META.ach[a.id];rr(30,y+3,540,76,14);ctx.fil
   ctx.save();if(!got)ctx.globalAlpha=0.35;relicIcon(a.ic,76,y+41,24);ctx.restore();
   fitT(a.n,116,y+26,19,got?'#fff':'#c9c3e6','left',true,330);pwrap(a.d,116,y+50,330,14,got?'#c9c3e6':'#8a86b8',18,'left');
   if(got){if(!uIcon(13,532,y+41,30))txt('✓',532,y+41,28,'#7ee08a',null,true)}else{seedIcon(496,y+42,9);txt(String(a.r),556,y+43,19,'#e8d29a','right',true)}}
-function achBank(won){const st=(run&&run.step)||0;if(won){ach('win1');if(st>=1)ach('winS1');if(run.bag&&run.bag!=='base')ach('winBag')}if(META.runs>=10)ach('runs10');const s=MS();if(s.bosses>=10)ach('bosses10');if(s.kills>=500)ach('kills500')}
-function achRel(){if(!run||run.tut)return;if(run.relics.length>=10)ach('rel10');for(const f in FAM)if(famN(f)>=3){ach('fam3');break}}
+function achBank(won){const st=(run&&run.step)||0;if(won){ach('win1');if(st>=1)ach('winS1');if(st>=3)ach('winS3');if(RS().t>0&&RS().t<=1200)ach('speedrun');if(META.wins>=5)ach('wins5');if(META.wins>=25)ach('wins25');if(run.bag&&run.bag!=='base')ach('winBag')}if(META.runs>=10)ach('runs10');if(META.runs>=50)ach('runs50');const s=MS();if(s.bosses>=10)ach('bosses10');if(s.kills>=500)ach('kills500')}
+function achRel(){if(!run||run.tut)return;if(run.relics.length>=10)ach('rel10');if(run.relics.length>=20)ach('rel20');for(const f in FAM){if(famN(f)>=5)ach('fam5');if(famN(f)>=3)ach('fam3')}}
 function achWin(){if(!run||run.tut||tut)return;const S=RS(),s=MS(),f=run.fold||{};
-  if(heroHp>0&&heroHp<=8)ach('closeCall');if(run.coins>=250)ach('rich');
+  if(heroHp>0&&heroHp<=8)ach('closeCall');if(heroHp>0&&heroHp<=1)ach('lastHp');if(turn===1)ach('oneShot');if(run.coins>=250)ach('rich');if(run.coins>=500)ach('rich500');if(s.kills+(S.kills-(f.kills||0))>=2000)ach('kills2000');
   if(s.kills+(S.kills-(f.kills||0))>=500)ach('kills500');
   if(encInfo&&encInfo.boss){if((S.taken||0)===(run.bt0||0))ach('bossClean');if(!run.npB)ach('bossPlain');if((S.taken||0)===(run.at0||0))ach('noDmgAct');if(s.bosses+((run.bs||0)+1-(f.bs||0))>=10)ach('bosses10')}}
 
@@ -3037,7 +3053,7 @@ function stepBall(dt){const b=ball;if(b.wh){whirlStep(b,dt);return}if(b.pcool>0)
   const sp=Math.hypot(b.vx,b.vy);if(sp>1400){b.vx*=1400/sp;b.vy*=1400/sp}}
 
 function clearHit(){const nb=pegs.filter(p=>p.hit&&p.reb).map(p=>({x:p.x,y:p.y,hit:false,glow:1,k:'egg',cd:0}));pegs=pegs.filter(p=>!p.hit).concat(nb)}
-function endFlight(){if(extraBalls>0){extraBalls--;relaunch();return}ball=null;sfx.drop();shot=dmgTotal();angryOn=false;if(shot>=100)ach('hit100');if(shot>=200)ach('hit200');{const S=RS(),T=foes[tgt];S.shots++;S.pegs+=popped;S.pk=Math.max(S.pk||0,popped);if(popped>=30)ach('pegs30');S.crit=Math.max(S.crit,crits);if(shot>S.best){S.best=shot;S.bestK=curK;S.bestF=T&&T.def?T.def.name:''}}
+function endFlight(){if(extraBalls>0){extraBalls--;relaunch();return}ball=null;sfx.drop();shot=dmgTotal();angryOn=false;if(shot>=100)ach('hit100');if(shot>=200)ach('hit200');if(shot>=300)ach('hit300');if(crits>=4)ach('crit4');if(crits>=8)ach('crit8');if(popped>=50)ach('pegs50');{const S=RS(),T=foes[tgt];S.shots++;S.pegs+=popped;S.pk=Math.max(S.pk||0,popped);if(popped>=30)ach('pegs30');S.crit=Math.max(S.crit,crits);if(shot>S.best){S.best=shot;S.bestK=curK;S.bestF=T&&T.def?T.def.name:''}}
   for(const p of pegs)if(p.hit){burst(p.x,p.y,'#ff9a4d',4);pops.push({x:p.x,y:p.y,t:0})}
   clearHit();clearObs();
   if(has('candle')){const h=hurtHero(1);if(h)pop(135,115,'−'+h+' свеча','#ff5c7a',22)}
