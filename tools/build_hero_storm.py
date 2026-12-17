@@ -6,6 +6,8 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from cut import keyed,runs
 W,H,GY,CX,TH=300,260,237,130,199
 SH=[('idle',8),('hurt',4),('attack',5),('win',4),('lose',5),('scratch',6),('yawn',6),('walk',6)]
+ONLY=sys.argv[2].split(',') if len(sys.argv)>2 else None
+SH=[q for q in SH if not ONLY or q[0] in ONLY]
 D=sys.argv[1];OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','hero_storm');os.makedirs(OUT,exist_ok=True)
 for name,N in SH:
     c,a=keyed(os.path.join(D,name+'.jpg'),True);rgba=np.dstack([c,(a*255).astype(np.uint8)]);Hs,Ws=a.shape;cw=Ws/N
