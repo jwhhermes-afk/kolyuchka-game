@@ -37,6 +37,7 @@ function load(file) {
   sandbox.CanvasRenderingContext2D=function(){};sandbox.CanvasRenderingContext2D.prototype={font:""};sandbox.window = sandbox; sandbox.globalThis = sandbox; sandbox.self = sandbox;
   vm.createContext(sandbox);
   vm.runInContext(code, sandbox, { filename: 'game.js' });
-  return { D: s => sandbox.__dbg(s), sb: sandbox };
+  const vmD = s => { try { return vm.runInContext("__dbg(" + JSON.stringify(s) + ")", sandbox, { timeout: +(process.env.DTIMEOUT||0) || undefined }); } catch (e) { if (/timed out/.test(e.message)) { console.error("HANG in: " + s); process.exit(3); } throw e; } };
+  return { D: process.env.DTIMEOUT ? vmD : (s => sandbox.__dbg(s)), sb: sandbox };
 }
 module.exports = { load };

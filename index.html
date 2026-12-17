@@ -1076,7 +1076,7 @@ function abObs(k){if(obs.length>=6)return false;let best=null,bn=1e9;
   pegs=pegs.filter(q=>{if(q.k!=='peg'||q.hit)return true;const c=segClosest(o,q.x,q.y);return(q.x-c.x)**2+(q.y-c.y)**2>=(o.th/2+PR+4)**2});
   obs.push(o);burst(o.x,o.y,k==='bar'?'#d99a3c':'#9aa0c8',16);pop(o.x,o.y-20,k==='bar'?'ветка':'плита',k==='bar'?'#ffcf8a':'#c9cdf0',20);return true}
 function abSkulls(n){const c=shuffle(pegs.filter(p=>p.k==='peg'&&!p.hit)).slice(0,n);for(const p of c){p.k='skull';p.glow=1;burst(p.x,p.y,'#eae4d2',6)}return c.length}
-function abEat(f){const ks=SPALL.filter(k=>run.stock[k]>0);if(!ks.length)return;const k=rnd(ks);run.stock[k]--;sfx.hurt();pop(135,100,'съеден '+({fire:'огненный шар',ghost:'призрачный шар',heavy:'тяжёлый шар',drill:'бур',pearl:'жемчуг'}[k]),'#ffb36b',22);burst(135,170,'#7ee08a',10)}
+function abEat(f){const ks=SPALL.filter(k=>run.stock[k]>0);if(!ks.length)return;const k=rnd(ks);run.stock[k]--;sfx.hurt();pop(135,100,'съеден '+({fire:'огненный шар',zap:'шар «Молния»',ghost:'призрачный шар',heavy:'тяжёлый шар',drill:'бур',pearl:'жемчуг'}[k]),'#ffb36b',22);burst(135,170,'#7ee08a',10)}
 /* ---- акт 3: безумие, пузыри, щупальца, прилив ---- */
 let tideY=1e9;
 function abMad(n){if(!run)return;run.mad=Math.min(3,(run.mad||0)+n);pop(135,100,'безумие +'+n,'#5cffc8',22);burst(135,150,'#5cffc8',8)}
@@ -1233,7 +1233,7 @@ const BOSSK=null;
 /* экономика: win — монеты за победу по актам, pick — карточка +15 монет в наградах (0: вместо неё +10 здоровья), price — цены по актам, hp — цена «+5 к здоровью» в лавке (0: нет) */
 const ECO={"win": [1, 0.85, 0.75], "pick": 0, "price": [1, 1.2, 1.4], "hp": 50};
 const cP=n=>Math.max(1,Math.round(n*ECO.price[run?run.act:0]/5)*5);
-const PRICE0={heavy:30,fire:40,ghost:45,drill:45,pearl:50},PRICE=new Proxy(PRICE0,{get:(o,k)=>k in o?cP(o[k]):undefined}),HEAL_AMT=20;let HEAL_PRICE=25;const hpPrice=()=>cP(ECO.hp+25*(run.hpb||0)),buyHp=()=>{run.coins-=hpPrice();run.hpb=(run.hpb||0)+1;HERO_MAX+=5;heroHp+=5};
+const PRICE0={heavy:30,fire:40,zap:40,ghost:45,drill:45,pearl:50},PRICE=new Proxy(PRICE0,{get:(o,k)=>k in o?cP(o[k]):undefined}),HEAL_AMT=20;let HEAL_PRICE=25;const hpPrice=()=>cP(ECO.hp+25*(run.hpb||0)),buyHp=()=>{run.coins-=hpPrice();run.hpb=(run.hpb||0)+1;HERO_MAX+=5;heroHp+=5};
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const inBox=(p,b)=>p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;
 

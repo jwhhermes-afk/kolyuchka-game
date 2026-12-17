@@ -2,6 +2,7 @@
 // Запуск: node builds.js builds.txt 30 4 > out.json
 //   builds.txt: по строке на сборку «имя | реликвии через запятую | шар | сумка | монеты», пустые поля можно пропускать.
 //   30 — сколько досок на сборку и акт (по 3 броска на доску), 4 — прицел (лучший из 4 случайных бросков).
+//   HERO=storm — грозовой ёж (по умолчанию огненный).
 //   ACTS=0,1,2 — какие акты (по умолчанию все), TYPE=fight|elite|boss — какой бой (доска босса другая).
 // Печатает JSON: для каждой сборки и акта средний, медианный, 90-й и наибольший урон за бросок, лечение и потерю здоровья за бросок,
 // самый долгий полёт (если шар летит дольше 15 с, это похоже на бесконечную петлю) и ошибки игры.
@@ -26,7 +27,7 @@ for (const b of builds) for (const act of ACTL) {
   const dm = [], heal = [], flyT = [], pop = [], err = [];
   for (let r = 0; r < N; r++) {
     try {
-      D(`META.seeds=999;newRun({bag:'${b.bag}'});run.act=${act};run.map=makeMap(${act});run.coins=${b.coins};`);
+      D(`META.hero='${process.env.HERO||'fire'}';META.seeds=999;META.sseeds=999;newRun({bag:'${b.bag}'});run.act=${act};run.map=makeMap(${act});run.coins=${b.coins};`);
       for (const k of b.rel) D(`addRelic('${k}')`);
       D(`run.stock.${b.ball === 'plain' ? 'fire' : b.ball}+=20;startBattle(makeEnc(${act},8,'${TYPE}',15));heroHp=HERO_MAX`);
       for (let s = 0; s < SHOTS; s++) {

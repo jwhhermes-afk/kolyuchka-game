@@ -56,7 +56,7 @@ function battle(stats, kind) {
     D('{let b=-1,bh=1e9;foes.forEach((f,i)=>{if(!f.dead&&f.hp<bh){bh=f.hp;b=i}});if(b>=0)tgt=b}');
     const hand = D('hand.slice()'); let idx = 0;
     const big = kind === 'boss' || kind === 'elite', low = D('heroHp/HERO_MAX') < 0.35;
-    if ((big || low) && hand.length > 1) { const pr = ['ghost', 'pearl', 'fire', 'drill', 'heavy']; for (const k of pr) { const j = hand.indexOf(k); if (j >= 0) { idx = j; break } } }
+    if ((big || low) && hand.length > 1) { const pr = ['ghost', 'pearl', 'fire', 'zap', 'drill', 'heavy']; for (const k of pr) { const j = hand.indexOf(k); if (j >= 0) { idx = j; break } } }
     let ax, ay;
     if (process.env.AIM === '2') { [idx, ax, ay] = smartShot(hand, big || low); }
     else [ax, ay] = pickAngle(idx);
@@ -130,14 +130,15 @@ function reward() {
   eDelta(isCoin ? 'pick15' : 'relic_mole', r1);
 }
 // сумка, ступень и семечки в копилке берутся из окружения: BAG=b_fire STEP=2 SEEDS=999 node bot.js ...
-const BAG = process.env.BAG || 'base', STEP = +(process.env.STEP || 0);
+// HERO=storm: грозовой ёж (85 здоровья, заряд, шар «Молния», свои семечки META.sseeds и свои открытия)
+const BAG = process.env.BAG || 'base', STEP = +(process.env.STEP || 0), HERO = process.env.HERO || 'fire';
 // CAREER=1: забеги подряд одного игрока, семечки копятся (как в игре: bankRun)
 let SEEDS = +(process.env.SEEDS || 0);
 const INF = +(process.env.INF || 0);
 const SNAPS = process.env.SNAPIN ? require('fs').readFileSync(process.env.SNAPIN, 'utf8').split('\n').filter(Boolean).map(JSON.parse).filter(o => o.act === +(process.env.SNAPACT || 1)).map(o => o.s) : [];
 const out = [];
 for (let r = 0; r < RUNS; r++) {
-  D(`META.seeds=${SEEDS};newRun({bag:'${BAG}',step:${STEP}})`);
+  D(`META.hero='${HERO}';META.seeds=${SEEDS};META.sseeds=${SEEDS};newRun({bag:'${BAG}',step:${STEP}})`);
   // SNAPIN=файл SNAPACT=1: забег начинается не с леса, а с сохранения на входе в акт (снимки пишет SNAPOUT=файл)
   if (SNAPS.length) { const sv = SNAPS[Math.floor(Math.random() * SNAPS.length)]; D(`localStorage.setItem('kol_save',${JSON.stringify(sv)});loadRun()`); }
   const saved = {};
@@ -178,7 +179,7 @@ for (let r = 0; r < RUNS; r++) {
   }
   log.lap = D('run.lap||0'); log.infFights = D('run.inf?run.fights-run.infF:0');
   if (E) { E.endC[A()] = C(); E.lastAct = A(); }
-  log.relics = D('run.relics.slice()'); log.sb = D('(run.fights||0)+2*(run.el||0)+4*(run.bs||0)'); log.seeds0 = SEEDS; if (process.env.CAREER) { D('run.banked=0;run.tut=0'); D(`bankRun(${log.end === 'victory'})`); SEEDS = D('META.seeds'); } log.hpEnd = D('heroHp'); log.maxHp = D('HERO_MAX'); log.up = D('Object.assign({},run.up)'); log.coins = D('run.coins');
+  log.hero = D('run.hero'); log.relics = D('run.relics.slice()'); log.sb = D('(run.fights||0)+2*(run.el||0)+4*(run.bs||0)'); log.seeds0 = SEEDS; if (process.env.CAREER) { D('run.banked=0;run.tut=0'); D(`bankRun(${log.end === 'victory'})`); SEEDS = D('SD()'); } log.hpEnd = D('heroHp'); log.maxHp = D('HERO_MAX'); log.up = D('Object.assign({},run.up)'); log.coins = D('run.coins');
   out.push(log);
   process.stderr.write('.');
 }
