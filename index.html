@@ -2511,6 +2511,7 @@ function titleFx(i,k,al){const f=INTRO[i],im=INTRO_IMG[i];if(!im.complete||!im.n
   for(let j=0;j<16;j++){const sd=j*12.9898,fx=300+Math.sin(sd)*270+Math.sin(t*0.4+j)*26,fy=330+((Math.sin(sd*1.7)+1)/2)*520+Math.cos(t*0.35+j*1.3)*18,a=0.15+0.4*Math.max(0,Math.sin(t*1.7+j*2.1));ctx.fillStyle='rgba(255,236,120,'+a+')';ctx.fillRect(fx,fy,3,3);ctx.fillStyle='rgba(255,236,120,'+a*0.25+')';ctx.fillRect(fx-2,fy-2,7,7)}
   ctx.restore()}
 
+const fireFr=(t,M)=>{const g=16/M.fps,h=2,T=g*2+h,u=t%T;if(u<g)return Math.min(15,Math.floor(u*M.fps));if(u<g+h){const k=Math.floor((u-g)*10)%6;return 12+[0,1,2,3,2,1][k]}return 16+Math.min(15,Math.floor((u-g-h)*M.fps))};
 const FXM={ff:{n:32,cols:8,cell:384,cx:0.5,bot:0.96,dy:6,mul:1.45,fps:16},fs:{n:36,cols:6,cell:341,cx:0.5,bot:0.921,dy:4,mul:1.5,fps:16}};
 function titleScene(f,k,al){
   const bg=TI.bg;if(!bg||!bg.complete||!bg.naturalWidth)return;
@@ -2542,7 +2543,7 @@ function titleScene(f,k,al){
   // герой и эффект (без качания фона)
   const hi=storm?TI.hs:TI.hf,fx=storm?TI.fs:TI.ff,HH=370,FY=748;
   const sw=Math.min(1,(now-TT.sw)/0.4),sa=al*sw*sw*(3-2*sw);
-  const drawFx=(front)=>{if(!(fx&&fx.complete&&fx.naturalWidth))return;const M=storm?FXM.fs:FXM.ff,fr=Math.floor(t*M.fps)%M.n,cs=HH*M.mul,dx=300-M.cx*cs,dy=FY+M.dy-M.bot*cs;
+  const drawFx=(front)=>{if(!(fx&&fx.complete&&fx.naturalWidth))return;const M=storm?FXM.fs:FXM.ff,fr=storm?Math.floor(t*M.fps)%M.n:fireFr(t,M),cs=HH*M.mul,dx=300-M.cx*cs,dy=FY+M.dy-M.bot*cs;
     ctx.save();ctx.globalAlpha=sa;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
     if(front){const cut=0.8;ctx.beginPath();ctx.rect(0,dy+cs*cut,600,cs);ctx.clip()}
     ctx.drawImage(fx,(fr%M.cols)*M.cell,Math.floor(fr/M.cols)*M.cell,M.cell,M.cell,dx,dy,cs,cs);ctx.restore()};
