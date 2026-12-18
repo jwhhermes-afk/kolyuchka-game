@@ -3277,7 +3277,9 @@ function drawFoeSprite(f){const FS=foeScale(f),sp=SPRE[(f.def.spr||'root')+(f.br
   if(f.def.spr==='golem'&&!f.dead)golemFx(f,im,x,FS);
   if(f.def.boss&&!f.def.nocrown&&f.anim!=='lose')crown(x-8*FS/0.72,HG-236*FS+34*FS/0.85,26*FS/0.85);
   ctx.restore();
-  if(!f.dead){let fs=foes.length===1?16:foes.length===2?13:12;const mw=foes.length===3?84:foes.length===2?112:240;ctx.font=fs+'px '+F;const w=ctx.measureText(f.def.name).width;if(w>mw)fs=Math.max(6,fs*mw/w);txt(f.def.name,f.x,HG+22,fs,'#f4ecff')}}
+  if(!f.dead){let fs=foes.length===1?16:foes.length===2?13:12;const mw=foes.length===3?84:foes.length===2?112:240;ctx.font=fs+'px '+F;const w=ctx.measureText(f.def.name).width;if(w>mw)fs=Math.max(6,fs*mw/w);txt(f.def.name,f.x,HG+22,fs,'#f4ecff');if(f.burn>0)drawBurnTag(f.x,HG+28,f.burn)}}
+/* ожог врага под его именем: огонёк и число */
+function drawBurnTag(cx,by,n){const s=String(n);ctx.font='700 13px '+F;const bw=Math.max(40,ctx.measureText(s).width+30),bx=cx-bw/2;rr(bx,by,bw,18,9);ctx.fillStyle='rgba(42,18,6,.92)';ctx.fill();ctx.strokeStyle='#ff8a3a';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#ff8a3a';ctx.beginPath();ctx.moveTo(bx+12,by+2);ctx.quadraticCurveTo(bx+18,by+9,bx+14,by+16);ctx.quadraticCurveTo(bx+10,by+17,bx+7,by+13);ctx.quadraticCurveTo(bx+6,by+8,bx+12,by+2);ctx.fill();ctx.fillStyle='#ffe08a';ctx.beginPath();ctx.moveTo(bx+12,by+8);ctx.quadraticCurveTo(bx+15,by+12,bx+12.5,by+15);ctx.quadraticCurveTo(bx+9.5,by+15,bx+10,by+12);ctx.fill();ntxt(s,bx+bw/2+8,by+9,13,'#ffd0a0')}
 function golemFx(f,im,x,FS){const hx=x-20*FS,hy=HG-128*FS;
   if(f.flash>0){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.min(1,f.flash/0.4)*0.9;ctx.drawImage(im,foeFrame(f)*300,0,300,260,x-150*FS,HG-236*FS,300*FS,260*FS);ctx.restore()}
   if(f.brk&&!f.dead&&f.anim!=='lose'&&f.anim!=='attack'){const p=0.55+0.45*Math.sin(performance.now()/230),g=ctx.createRadialGradient(hx,hy,2,hx,hy,34*FS);g.addColorStop(0,'rgba(255,150,60,'+(0.55*p)+')');g.addColorStop(1,'rgba(255,80,30,0)');ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.fillRect(hx-40*FS,hy-40*FS,80*FS,80*FS);ctx.restore()}
@@ -3294,7 +3296,6 @@ function drawFoeUI(){if(state==='win'||state==='lose')return;const n=foes.length
     rr(x0,y,pw,18,9);ctx.fillStyle='#14122b';ctx.fill();ctx.strokeStyle=I?(up?'#ffb36b':'#ff5c7a'):'#8fd8ff';ctx.lineWidth=2;ctx.stroke();
     ntxt(t2,x0+pw/2,cy,fs,I?(up?'#ffb36b':'#ffd3dc'):'#bfe9ff');
     rr(hx-w/2,y,w,18,9);ctx.fillStyle='#14122b';ctx.fill();if(f.hp>0&&!ux3('hpR',hx-w/2+2,y+2,(w-6)*f.hp/f.max+2,14,14)){rr(hx-w/2+3,y+3,(w-6)*f.hp/f.max,12,6);ctx.fillStyle='#ff5c7a';ctx.fill()}ntxt(f.hp+'',hx,y+9,13,'#fff');
-    if(f.burn>0){const bx=Math.min(hx+w/2+3,566),by=y;rr(bx,by,32,18,9);ctx.fillStyle='#2a1206';ctx.fill();ctx.strokeStyle='#ff8a3a';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#ff8a3a';ctx.beginPath();ctx.moveTo(bx+10,by+2);ctx.quadraticCurveTo(bx+16,by+9,bx+12,by+16);ctx.quadraticCurveTo(bx+8,by+17,bx+5,by+13);ctx.quadraticCurveTo(bx+4,by+8,bx+10,by+2);ctx.fill();ntxt(f.burn+'',bx+22,by+9,12,'#ffd0a0')}
     drawAbTag(f,hx,y+21,w);ctx.restore();
     if(state==='aim'&&n>1&&tgt===i){const ty=y+(ABIL[f.key]?((abOf(f).tag&&abOf(f).tag(f))||f.afx?64:46):30)+Math.sin(uiT*0+performance.now()/180)*3;ctx.fillStyle='#ffe278';ctx.beginPath();ctx.moveTo(x-9,ty-9);ctx.lineTo(x+9,ty-9);ctx.lineTo(x,ty+4);ctx.fill()}})}
 const HS=0.7,HX=140,HG=224;
