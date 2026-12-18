@@ -1180,10 +1180,8 @@ function foeAct(f){f.tn=(f.tn||0)+1;const A=abOf(f);f.bl=null;
   if(A.act)A.act(f);
   const d=Math.round(f.intent*(A.mul?A.mul(f,f.tn):1)),bl=A.blows?A.blows(d):[d];if(f.afx==='fast'&&f.tn%3===0)bl.push(Math.ceil(d/2));
   foeBlow(f,bl.shift());if(bl.length)f.bl=bl}
-function burnTick(f){const d=f.burn;f.burn=Math.floor(f.burn/2);burst(f.x,170,'#ff7a2a',22);burst(f.x,130,'#ffd27a',12);pop(f.x,62,'ожог','#ff9a3d',26);damageFoe(f,d,false)}
+function burnTick(f){const d=f.burn;f.burn=Math.floor(f.burn/2);pop(f.x,62,'ожог','#ff9a3d',26);damageFoe(f,d,false)}
 function burnFxStep(dt){for(const b of burnFx){b.t+=dt;if(!b.hit&&b.t>=0.35){b.hit=true;if(!b.f.dead&&b.f.burn>0)burnTick(b.f)}}if(burnPh===2)burnFx=burnFx.filter(b=>b.t<1.1)}
-/* языки пламени на враге, которого жжёт ожог */
-function drawBurnFx(){for(const b of burnFx){const k=b.t<0.35?b.t/0.35:Math.max(0,1-(b.t-0.35)/0.75);if(k<=0)continue;const f=b.f,x=f.x,base=HG-4,T=performance.now()/1000;ctx.save();ctx.globalCompositeOperation='lighter';for(let i=0;i<7;i++){const ox=(i-3)*17+Math.sin(T*9+i*1.7)*5,hh=(60+((i*37)%5)*14)*k*(0.85+0.15*Math.sin(T*13+i)),w=13+(i%3)*4;for(const [c,sc,al] of [['#ff5a1a',1,0.75],['#ffb347',0.62,0.85],['#fff2a8',0.3,0.9]]){ctx.globalAlpha=al*Math.min(1,k*1.4);ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x+ox-w*sc,base);ctx.quadraticCurveTo(x+ox-w*sc*0.9,base-hh*sc*0.55,x+ox+Math.sin(T*11+i)*4,base-hh*sc);ctx.quadraticCurveTo(x+ox+w*sc*0.9,base-hh*sc*0.55,x+ox+w*sc,base);ctx.closePath();ctx.fill()}}ctx.restore()}}
 function foeEnd(f){const A=abOf(f);if(A.end&&!f.dead)A.end(f);const X=afxOf(f);if(X.end&&!f.dead)X.end(f)}
 function shotFoe(f,d){const A=abOf(f);if(hst.weak){hst.weak=0;d=Math.round(d*0.9);pop(135,100,'слабость −10%','#c9a0ff',22)}if(A.hit)d=A.hit(f,d);{const X=afxOf(f);if(X.hit)d=X.hit(f,d)}damageFoe(f,d,true);if(A.after)A.after(f)}
 function abTurn(){let d=0;const s=[];if(hst.burn){d+=hst.burn;hst.burn=0;s.push('ожог')}if(hst.poison>0){d+=1;hst.poison--;s.push('яд')}if(d>0)abHurt(d,s.join(' и '))}
@@ -3202,7 +3200,7 @@ function update(dt){
     if(!fired&&shot===0&&t<0.1){sfx.miss();pop(T.x,120,'Мимо!','#c9c3e6',28);t=0.6;fired=true}
     if(!fired&&shot>0&&t>=0.36){fired=true;proj={x0:210,y0:166,x1:T.x-10,y1:160,t:0}}
     if(proj){proj.t+=dt/0.5;if(proj.t>=1){proj=null;shotFoe(T,shot);if(isFire()&&burnC>0&&!T.dead){const b=burnC*BURN_PEG;T.burn=(T.burn||0)+b;pop(T.x,72,'ожог +'+b,'#ff9a3d',22)}t=0.5}}
-    /* ожог: через полсекунды после удара враг вспыхивает, ещё через 0.35 с ожог бьёт, потом пауза и ход врага */
+    /* ожог: через ~0.85 с после удара шаром ожог бьёт (цифры и вздрагивание врага), потом пауза и ход врага */
     if(t>1.0&&!proj&&fired&&burnPh===0&&!allDead()&&foes.some(q=>!q.dead&&q.burn>0)){burnPh=1;burnFx=foes.filter(q=>!q.dead&&q.burn>0).map(q=>({f:q,t:0,hit:false}));sfx.fire();t=0.6}
     if(burnPh===1&&burnFx.every(b=>b.hit)){burnPh=2;t=0.45}
     if(t>1.0&&!proj&&fired&&burnPh!==1){if(allDead()){state='win';t=0;setAnim('win');onWin()}else{state='enemy';t=0;fired=false;ei=nextAlive(-1);hitDone=false;setFoe(foes[ei],'attack')}}}
@@ -3366,7 +3364,7 @@ function drawGame(){ctx.setTransform(scale*dpr,0,0,scale*dpr,0,Math.round(OY*sca
   if(scene!=='battle'){drawScene();drawRelicInfo();if(scene!=='intro')drawMute();drawMenu();return}
   if(BG.complete&&BG.naturalWidth)ctx.drawImage(cimg(BG,CAVE.bg),0,0,W,TOP);else drawSky();
   fxScene('battle');
-  drawHeroSprite();drawFoes();drawBurnFx();hpBar(135,54,heroHp,HERO_MAX,'#7ee08a');drawHeroStatus();drawFoeUI();relicRow();drawBoard();for(const q of pops){const k=q.t/0.35;ctx.globalAlpha=1-k;if(itemsOk())item(7,q.x,q.y,0.5+0.55*k);ctx.globalAlpha=1}drawProj();
+  drawHeroSprite();drawFoes();hpBar(135,54,heroHp,HERO_MAX,'#7ee08a');drawHeroStatus();drawFoeUI();relicRow();drawBoard();for(const q of pops){const k=q.t/0.35;ctx.globalAlpha=1-k;if(itemsOk())item(7,q.x,q.y,0.5+0.55*k);ctx.globalAlpha=1}drawProj();
   drawGolemShards();
   for(const p of parts){ctx.globalAlpha=1-p.t/0.7;ctx.fillStyle=p.c;ctx.fillRect(p.x-3,p.y-3,6,6)}ctx.globalAlpha=1;
   for(const x of texts){ctx.globalAlpha=1-x.t;txt(x.s,x.x+2,x.y-x.t*36+3,x.size,'#10081c',null,true);txt(x.s,x.x,x.y-x.t*36,x.size,x.c,null,true)}ctx.globalAlpha=1;
