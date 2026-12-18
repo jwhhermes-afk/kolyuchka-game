@@ -8,7 +8,9 @@ if (process.env.LOCK) D(`window.__lock=${JSON.stringify((process.env.GIVE||'').s
 D(`window.__snap=function(){return{pegs:(()=>{const c=pegs.map(p=>Object.assign({},p));c.forEach((p,i)=>{if(pegs[i].pair)p.pair=c[pegs.indexOf(pegs[i].pair)]});return c})(),obs:obs.map(o=>Object.assign({},o)),
  v:[ball,shot,crits,popped,booms,fuses,bolts,extraBalls,usedBreakfast,state,t,fly,stuck,banner,springKick,ghostLeft,cur,curK,heroHp,lastShot,sel,hand.slice(),fired,quillLeft,proj,hero,falls.slice(),pearlN],coins:run.coins,sh:typeof heroSh!=='undefined'?heroSh:0,stock:Object.assign({},run.stock)}}`);
 D(`window.__rest=function(s){pegs=s.pegs;obs=s.obs;[ball,shot,crits,popped,booms,fuses,bolts,extraBalls,usedBreakfast,state,t,fly,stuck,banner,springKick,ghostLeft,cur,curK,heroHp,lastShot,sel,hand,fired,quillLeft,proj,hero,falls,pearlN]=s.v;run.coins=s.coins;run.stock=s.stock;if(typeof heroSh!=='undefined')heroSh=s.sh}`);
-D(`window.__fly=function(ax,ay,idx){window.__game.fire(ax,ay,idx);let n=0;while(state==='fly'&&n<3000){update(1/60);n++}return shot}`);
+D(`window.__fly=function(ax,ay,idx){window.__game.fire(ax,ay,idx);let n=0;while(state==='fly'&&n<3000){if(window.__bj)window.__bj();update(1/60);n++}return shot}`);
+// скачок молнии грозового ежа: когда шар уходит вниз, бот прыгает к самой густой кучке целых штырей выше шара (BOTJUMP=0 выключает)
+if(process.env.BOTJUMP!=='0')D(`window.__bj=function(){if(!isStorm()||jumpLeft<=0||!ball||ball.parked||ball.wh||ball.y<H-170||ball.vy<=0)return;const L=pegs.filter(q=>!q.hit&&q.k!=='portal'&&!q.fall&&q.y<ball.y-30);if(!L.length)return;let best=null,bs=-1;for(const q of L){let c=0;for(const r of L)if((r.x-q.x)**2+(r.y-q.y)**2<80*80)c++;if(c>bs){bs=c;best=q}}stormJump(best.x,best.y)}`);
 D(`window.__fwd=function(){let n=0;while(scene==='battle'&&state!=='aim'&&state!=='win'&&state!=='lose'&&n<20000){update(1/60);n++}if(state==='win'||state==='lose'){let m=0;while(m<10){update(1/60);m++}}return state}`);
 const dt = 1 / 60;
 // ECO: учёт монет по актам. E.a[акт].in/out[источник] += монеты. SPEND=thrifty: в лавке не скупает шары на остаток (как игрок, которому нечего брать).

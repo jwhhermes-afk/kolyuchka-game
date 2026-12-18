@@ -477,8 +477,8 @@ const BTN={x:170,y:560,w:260,h:76};
 const ATK={x:128,get y(){return Math.min(bY()-70,H+OY-118)},w:464,h:112};let btnDown=0;
 function startBall(){cur=BT[hand[sel]];curK=hand[sel];if(run&&curK!=='plain')run.npB=1;ghostLeft=cur===BT.ghost?10:0;pearlN=0}
 function fireNow(){if(state!=='aim')return;pick=false;if(iceOn){iceOn=false;iceOffT=Date.now()}startBall();aiming=false;btnDown=0.15;ball={k:hand[sel],x:LX,y:LY,vx:aim.x*SPEED,vy:aim.y*SPEED};state='fly';stuck=0;fly=0;shot=0;crits=0;firstShot=false;launchInit()}
-let physAcc=0;let chargeUse=0;const isStorm=()=>!!(run&&run.hero==='storm'&&!run.tut);
-function launchInit(){chargeUse=(run&&run.charge)||0;boltCnt=0;if(run)run.charge=0;abTip=null;hst.blind=0;if(hero.anim==='scratch'||hero.anim==='yawn')setAnim('idle');sfx.launch();if(hand[sel]!=='plain'&&run.stock[hand[sel]]>0){if(freeLeft>0){freeLeft--;banner={s:'Шар не потрачен: он остался в запасе',t:0}}else run.stock[hand[sel]]--}popped=0;bombCnt=0;tarDone=false;amuN=0;cndDone=false;burnC=0;fuses=[];extraBalls=0;if(has('breakfast')&&!usedBreakfast){usedBreakfast=true;extraBalls=1}lastShot={x:aim.x,y:aim.y,k:hand[sel]}}
+let physAcc=0;let chargeUse=0;const isStorm=()=>!!(run&&run.hero==='storm'&&!run.tut);const isFire=()=>!!(run&&run.hero!=='storm'&&!run.tut);let jumpLeft=0;const BURN_PEG=1,JUMP_R=80;
+function launchInit(){chargeUse=(run&&run.charge)||0;boltCnt=0;if(run)run.charge=0;abTip=null;hst.blind=0;if(hero.anim==='scratch'||hero.anim==='yawn')setAnim('idle');sfx.launch();if(hand[sel]!=='plain'&&run.stock[hand[sel]]>0){if(freeLeft>0){freeLeft--;banner={s:'Шар не потрачен: он остался в запасе',t:0}}else run.stock[hand[sel]]--}popped=0;bombCnt=0;tarDone=false;amuN=0;cndDone=false;burnC=0;jumpLeft=isStorm()&&chargeUse>0?1:0;if(jumpLeft&&!META.jt)banner={s:'Есть заряд: тапни по полю, и шар прыгнет к пальцу',t:0};fuses=[];extraBalls=0;if(has('breakfast')&&!usedBreakfast){usedBreakfast=true;extraBalls=1}lastShot={x:aim.x,y:aim.y,k:hand[sel]}}
 function relaunch(){for(const p of pegs)if(p.hit){burst(p.x,p.y,'#ff9a4d',4);pops.push({x:p.x,y:p.y,t:0})}
   clearHit();clearObs();cur=BT[lastShot.k];curK=lastShot.k;if(run&&curK!=='plain')run.npB=1;ghostLeft=cur===BT.ghost?10:0;pearlN=0;
   ball={k:lastShot.k,x:LX,y:LY,vx:lastShot.x*SPEED,vy:lastShot.y*SPEED};stuck=0;fly=0;banner={s:'Второй завтрак!',t:0}}
@@ -1180,6 +1180,7 @@ function foeAct(f){f.tn=(f.tn||0)+1;const A=abOf(f);f.bl=null;
   if(A.act)A.act(f);
   const d=Math.round(f.intent*(A.mul?A.mul(f,f.tn):1)),bl=A.blows?A.blows(d):[d];if(f.afx==='fast'&&f.tn%3===0)bl.push(Math.ceil(d/2));
   foeBlow(f,bl.shift());if(bl.length)f.bl=bl}
+function burnTick(f){const d=f.burn;f.burn=Math.floor(f.burn/2);burst(f.x,150,'#ff7a2a',14);pop(f.x,72,'ожог','#ff9a3d',20);damageFoe(f,d,false)}
 function foeEnd(f){const A=abOf(f);if(A.end&&!f.dead)A.end(f);const X=afxOf(f);if(X.end&&!f.dead)X.end(f)}
 function shotFoe(f,d){const A=abOf(f);if(hst.weak){hst.weak=0;d=Math.round(d*0.9);pop(135,100,'слабость −10%','#c9a0ff',22)}if(A.hit)d=A.hit(f,d);{const X=afxOf(f);if(X.hit)d=X.hit(f,d)}damageFoe(f,d,true);if(A.after)A.after(f)}
 function abTurn(){let d=0;const s=[];if(hst.burn){d+=hst.burn;hst.burn=0;s.push('ожог')}if(hst.poison>0){d+=1;hst.poison--;s.push('яд')}if(d>0)abHurt(d,s.join(' и '))}
@@ -1192,7 +1193,7 @@ function wrapN(s,maxW,size){ctx.font=size+'px '+F;let n=1,line='';for(const q of
 function drawAbTip(){if(!abTip)return;const L=abTip.L,hs=L.map(q=>40+wrapN(q.d,440,15)*18+10),h=14+hs.reduce((a,b)=>a+b,0),y=TOP+150;ctx.globalAlpha=Math.min(1,abTip.t*5,(abTip.d-abTip.t)*3);
   rr(60,y,480,h,14);ctx.fillStyle='rgba(20,18,48,.93)';ctx.fill();ctx.strokeStyle='#ffd27a';ctx.lineWidth=2;ctx.stroke();
   let yy=y+30;L.forEach((q,i)=>{txt(q.who?q.who+': '+q.n:q.n,W/2,yy,19,q.k==='curse'?'#ff9ad0':'#ffd27a',null,true);wrap(q.d,W/2,yy+24,440,15,'#e6e1f5',18);yy+=hs[i]});ctx.globalAlpha=1}
-function heroFx(){const L=[];if(run&&run.cursedNow)L.push({k:'curse',n:'Проклятие',d:'В этом бою на поле больше штырей-черепов, а они срезают урон броска.'+(run.curse>0?' Проклятие продержится ещё '+run.curse+' '+(run.curse===1?'бой':run.curse<5?'боя':'боёв')+' после этого.':' После этого боя оно пройдёт.')});
+function heroFx(){const L=[];if(isFire())L.push({n:'Огненный ёж: поджог',d:'Каждый подожжённый штырь вешает на врага '+BURN_PEG+' ожог: в начале своего хода враг теряет столько здоровья, сколько ожогов, потом ожог слабеет вдвое. Поджигают огненный шар и огненные реликвии.'});if(isStorm())L.push({n:'Грозовой ёж: скачок молнии',d:'Бросок по 10 и больше штырям даёт заряд: +'+CHG_DMG+' урона к следующему. Если заряд есть, в полёте можно тапнуть по полю: шар молнией прыгнет к пальцу, а скачок потратит 1 заряд.'});if(run&&run.cursedNow)L.push({k:'curse',n:'Проклятие',d:'В этом бою на поле больше штырей-черепов, а они срезают урон броска.'+(run.curse>0?' Проклятие продержится ещё '+run.curse+' '+(run.curse===1?'бой':run.curse<5?'боя':'боёв')+' после этого.':' После этого боя оно пройдёт.')});
   if(run&&run.mad)L.push({n:'Безумие '+run.mad+'/3',d:'Когда наберётся 3, следующий бросок будет вслепую, без линии прицела. У костра безумие проходит.'});
   if(hst.blind)L.push({n:'Без прицела',d:'Безумие: этот бросок без линии прицела.'});
   if(heroSh>0)L.push({n:'Броня '+heroSh,d:'Принимает на себя удары врага, пока не кончится.'});
@@ -2587,7 +2588,7 @@ function drawIntro(){
     {const st=META.hero==='storm'&&heroUnl();ctx.shadowColor=st?'#3fb8ff':'#ff7a1a';ctx.shadowBlur=30;ctx.lineWidth=12;ctx.strokeStyle=st?'#06244e':'#5a1a05';ctx.strokeText('КОЛЮЧКА',300,150);ctx.fillStyle=st?'#d4f1ff':'#ffd27a'}ctx.fillText('КОЛЮЧКА',300,150);ctx.shadowBlur=0;
     if(T>2.6){const a2=Math.min(1,(T-2.6)/0.8),sv=hasSave();ctx.lineJoin='round';ctx.textAlign='center';ctx.textBaseline='middle';
       const cf=intro.conf;[['Продолжить',sv],[cf?'Точно? Забег пропадёт':'Новый забег',true]].forEach((b,j)=>{const r=TB(j);ctx.globalAlpha=a2*(b[1]?1:0.5);ctx.font='700 '+(cf&&j===1?30:36)+'px '+F;ctx.shadowColor='rgba(0,0,0,0.9)';ctx.shadowBlur=14;ctx.lineWidth=8;ctx.strokeStyle='rgba(0,0,0,0.75)';ctx.strokeText(b[0],300,r.y+r.h/2);ctx.shadowBlur=0;ctx.fillStyle=!b[1]?'#b9b4c4':cf&&j===1?'#ffb0a0':'#fff3d6';ctx.fillText(b[0],300,r.y+r.h/2)});
-      if(heroUnl()){const st=META.hero==='storm';ctx.globalAlpha=a2;shadowTxt(st?'Грозовой ёж':'Огненный ёж',300,262,28,st?'#9fe8ff':'#ffb766');for(const sd of[-1,1]){const r=HPSEL(sd);rr(r.x,r.y,r.w,r.h,16);ctx.fillStyle='rgba(12,8,24,.62)';ctx.fill();ctx.strokeStyle='rgba(255,210,122,.7)';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#fff3d6';ctx.beginPath();const cx=r.x+r.w/2,cy=r.y+r.h/2;ctx.moveTo(cx+sd*14,cy);ctx.lineTo(cx-sd*10,cy-18);ctx.lineTo(cx-sd*10,cy+18);ctx.closePath();ctx.fill()}}
+      if(heroUnl()){const st=META.hero==='storm';ctx.globalAlpha=a2;shadowTxt(st?'Грозовой ёж':'Огненный ёж',300,262,28,st?'#9fe8ff':'#ffb766');shadowTxt(st?'Скачок молнии: тап по полю тратит заряд':'Поджог: враги горят каждый ход',300,294,18,st?'#cfefff':'#ffd9b0');for(const sd of[-1,1]){const r=HPSEL(sd);rr(r.x,r.y,r.w,r.h,16);ctx.fillStyle='rgba(12,8,24,.62)';ctx.fill();ctx.strokeStyle='rgba(255,210,122,.7)';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#fff3d6';ctx.beginPath();const cx=r.x+r.w/2,cy=r.y+r.h/2;ctx.moveTo(cx+sd*14,cy);ctx.lineTo(cx-sd*10,cy-18);ctx.lineTo(cx-sd*10,cy+18);ctx.closePath();ctx.fill()}}
       SBL.forEach((l,j)=>{const r=SB(j);ctx.globalAlpha=a2;rr(r.x,r.y,r.w,r.h,16);ctx.fillStyle='rgba(12,8,24,.62)';ctx.fill();const gl=j===0&&!META.tut;ctx.strokeStyle=gl?'rgba(255,210,122,'+(0.55+0.45*Math.sin(performance.now()/260))+')':'rgba(255,210,122,.55)';ctx.lineWidth=gl?4:2;ctx.stroke();ctx.font='700 26px '+F;ctx.fillStyle='#fff3d6';ctx.fillText(l,r.x+r.w/2,r.y+r.h/2+1)})}ctx.globalAlpha=1}
   if(f.title&&window.__upd){ctx.globalAlpha=0.7;ctx.font='16px '+F;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.shadowColor='#000';ctx.shadowBlur=6;ctx.fillText('версия '+buildLabel()+(window.__upd?' · '+window.__upd:''),300,1000+OY*0.6);ctx.shadowBlur=0;ctx.globalAlpha=1}
   if(!f.title){ctx.save();ctx.globalAlpha=0.55+0.45*Math.abs(Math.sin(performance.now()/450));txt('Зажмите в любом месте, чтобы пропустить',300,96-OY,16,'#fff3d6');ctx.restore()}
@@ -3064,7 +3065,8 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();sfx.unlock();const p=to
   if(state==='win'||state==='lose'){if(t>1.6&&p.x>BTN.x&&p.x<BTN.x+BTN.w&&p.y>BTN.y&&p.y<BTN.y+BTN.h)battleEnd();return}
   if(tut&&tutDown(p))return;
   {const rk=hitRelic(p);if(rk){relicInfo={k:rk,t:0};return}}
-  if(p.y<TOP-5&&p.y>40){const n=foes.length,rx=n===1?115:n===2?64:50;for(let i=0;i<n;i++){const f=foes[i];if(!f.dead&&Math.abs(p.x-f.x)<rx){if(state==='aim'&&n>1)tgt=i;sfx.click();const A=ABIL[f.key];if(A)abTip={L:[{k:f.key,who:f.def.name,n:A.n,d:A.d}].concat(f.afx?[{k:'afx',who:f.def.name,n:AFX[f.afx].n,d:AFX[f.afx].d}]:[]),t:0,d:3.5};foeHold={f,t:0,x:p.x,y:p.y};return}}if(p.x<250){sfx.click();const L=heroFx();abTip={L,t:0,d:3+L.length*1.2};return}}
+  if(p.y<TOP-5&&p.y>40){const n=foes.length,rx=n===1?115:n===2?64:50;for(let i=0;i<n;i++){const f=foes[i];if(!f.dead&&Math.abs(p.x-f.x)<rx){if(state==='aim'&&n>1)tgt=i;sfx.click();const A=ABIL[f.key],BL=f.burn>0?[{n:'Ожог '+f.burn,d:'В начале своего хода враг потеряет '+f.burn+' здоровья, потом ожог ослабнет вдвое.'}]:[];if(A)abTip={L:[{k:f.key,who:f.def.name,n:A.n,d:A.d}].concat(f.afx?[{k:'afx',who:f.def.name,n:AFX[f.afx].n,d:AFX[f.afx].d}]:[]).concat(BL),t:0,d:3.5};else if(BL.length)abTip={L:BL,t:0,d:3.5};foeHold={f,t:0,x:p.x,y:p.y};return}}if(p.x<250){sfx.click();const L=heroFx();abTip={L,t:0,d:3+L.length*1.2};return}}
+  if(state==='fly'&&ball&&!ball.parked&&!ball.wh&&jumpLeft>0&&p.y>TOP-5){stormJump(p.x,p.y);return}
   if(state!=='aim')return;
   if(p.x>ATK.x&&p.x<ATK.x+ATK.w&&p.y>ATK.y&&p.y<ATK.y+ATK.h){fireNow();return}
   {const c=SELB();if(p.x>c.x&&p.x<c.x+c.w&&p.y>c.y&&p.y<c.y+c.h){if(hand.length>1){pick=!pick;pickAt=Date.now();sfx.click()}return}}
@@ -3128,6 +3130,11 @@ function refreshField(){const keep=pegs.filter(p=>p.hit);const b=ball;
   const NB=makeBoard();obs=NB.obs;const fresh=NB.pegs.filter(n=>!keep.some(h=>(h.x-n.x)**2+(h.y-n.y)**2<38*38)&&!(b&&(b.x-n.x)**2+(b.y-n.y)**2<44*44));
   {const fl=fresh.filter(n=>n.k!=='portal'||fresh.indexOf(n.pair)>=0);pegs=keep.concat(fl)}banner={s:'Поле перемешалось!',t:0}}
 let boltCnt=0;
+/* скачок молнии грозового ежа: если в броске есть заряд, раз за бросок шар прыгает к пальцу (не дальше JUMP_R), скачок тратит 1 заряд (−CHG_DMG урона) */
+function stormJump(x,y){const b=ball;if(!b||jumpLeft<=0)return;jumpLeft=0;chargeUse=Math.max(0,chargeUse-1);if(!META.jt){META.jt=1;saveMeta()}
+  x=Math.max(WL+BR,Math.min(WR-BR,x));y=Math.max(TOP+BR,Math.min(H-60,y));let dx=x-b.x,dy=y-b.y,d=Math.hypot(dx,dy);if(d<8){dx=0;dy=-1;d=1}const nx=dx/d,ny=dy/d,L=Math.min(d,JUMP_R),x2=b.x+nx*L,y2=b.y+ny*L;
+  bolts.push({x1:b.x,y1:b.y,x2,y2,t:0});boltCnt++;sfx.zap();burst(b.x,b.y,'#9fe8ff',10);burst(x2,y2,'#9fe8ff',14);if(has('spigs'))run.coins++;
+  b.x=x2;b.y=y2;const sp=260;b.vx=nx*sp;b.vy=ny*sp;b.ax=0}
 function stormZap(p,depth){if(!isStorm()||depth!==0||p.k==='portal')return;const zb=cur===BT.zap,rod=has('cshest');let go=false;if(zb)go=++run.stN%2===0;else if(rod)go=++run.stN%4===0;if(!go)return;const R=rod?190:130,n=(has('drum')&&(boltCnt+1)%2===0)?2:1;const qs=pegs.filter(z=>!z.hit&&z!==p&&z.k!=='portal'&&z.k!=='bomb'&&z.k!=='refresh'&&(z.x-p.x)**2+(z.y-p.y)**2<R*R).sort((a,b)=>(a.x-p.x)**2+(a.y-p.y)**2-(b.x-p.x)**2-(b.y-p.y)**2).slice(0,n);for(const q of qs){if(q.hit)continue;boltCnt++;bolts.push({x1:p.x,y1:p.y,x2:q.x,y2:q.y,t:0});sfx.zap();burst(q.x,q.y,'#9fe8ff',8);if(has('spigs'))run.coins++;hitPeg(q,depth+1,zb?curDmg()*2:0)}}
 const CHG_DMG=10;function flatDmg(){return chargeUse*CHG_DMG+(has('sfur')?boltCnt*3:0)+(has('furr')?Math.floor(popped/8)*4:0)+(has('glass')?35:0)+(has('lint')?Math.min(30,Math.floor(run.coins/10)*2):0)}
 let testMul=1;
@@ -3191,10 +3198,10 @@ function update(dt){
   else if(state==='hero'){const T=foes[tgt];
     if(!fired&&shot===0&&t<0.1){sfx.miss();pop(T.x,120,'Мимо!','#c9c3e6',28);t=0.6;fired=true}
     if(!fired&&shot>0&&t>=0.36){fired=true;proj={x0:210,y0:166,x1:T.x-10,y1:160,t:0}}
-    if(proj){proj.t+=dt/0.5;if(proj.t>=1){proj=null;shotFoe(T,shot);t=0.5}}
+    if(proj){proj.t+=dt/0.5;if(proj.t>=1){proj=null;shotFoe(T,shot);if(isFire()&&burnC>0&&!T.dead){const b=burnC*BURN_PEG;T.burn=(T.burn||0)+b;pop(T.x,72,'ожог +'+b,'#ff9a3d',22)}t=0.5}}
     if(t>1.0&&!proj&&fired){if(allDead()){state='win';t=0;setAnim('win');onWin()}else{state='enemy';t=0;fired=false;ei=nextAlive(-1);hitDone=false;setFoe(foes[ei],'attack')}}}
   else if(state==='enemy'){const f=foes[ei];
-    if(!hitDone&&t>0.32){hitDone=true;if(!f.dead)foeAct(f)}
+    if(!hitDone&&t>0.32){hitDone=true;if(!f.dead&&f.burn>0)burnTick(f);if(!f.dead)foeAct(f)}
     if(f.bl&&t>0.62){const b=f.bl.shift();if(!f.bl.length)f.bl=null;if(!f.dead&&heroHp>0){setFoe(f,'attack');foeBlow(f,b)}}
     if(tut&&heroHp<1)heroHp=1;
     if(t>(heroHp<=0?0.75:1.0)){if(heroHp>0)foeEnd(f);if(heroHp<=0){state='lose';t=0;clearSave();bankRun(false);sfx.lose();setAnim('lose')}else{const n=nextAlive(ei);if(n>=0){ei=n;t=0;hitDone=false;setFoe(foes[ei],'attack')}else if(allDead()){state='win';t=0;setAnim('win');onWin()}else{state='aim';t=0;turn++;shot=0;foes.forEach(q=>{if(!q.dead)newIntent(q)});abTurn();dealHand();retarget()}}}}
@@ -3287,6 +3294,7 @@ function drawFoeUI(){if(state==='win'||state==='lose')return;const n=foes.length
     rr(x0,y,pw,18,9);ctx.fillStyle='#14122b';ctx.fill();ctx.strokeStyle=I?(up?'#ffb36b':'#ff5c7a'):'#8fd8ff';ctx.lineWidth=2;ctx.stroke();
     ntxt(t2,x0+pw/2,cy,fs,I?(up?'#ffb36b':'#ffd3dc'):'#bfe9ff');
     rr(hx-w/2,y,w,18,9);ctx.fillStyle='#14122b';ctx.fill();if(f.hp>0&&!ux3('hpR',hx-w/2+2,y+2,(w-6)*f.hp/f.max+2,14,14)){rr(hx-w/2+3,y+3,(w-6)*f.hp/f.max,12,6);ctx.fillStyle='#ff5c7a';ctx.fill()}ntxt(f.hp+'',hx,y+9,13,'#fff');
+    if(f.burn>0){const bx=Math.min(hx+w/2+3,566),by=y;rr(bx,by,32,18,9);ctx.fillStyle='#2a1206';ctx.fill();ctx.strokeStyle='#ff8a3a';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#ff8a3a';ctx.beginPath();ctx.moveTo(bx+10,by+2);ctx.quadraticCurveTo(bx+16,by+9,bx+12,by+16);ctx.quadraticCurveTo(bx+8,by+17,bx+5,by+13);ctx.quadraticCurveTo(bx+4,by+8,bx+10,by+2);ctx.fill();ntxt(f.burn+'',bx+22,by+9,12,'#ffd0a0')}
     drawAbTag(f,hx,y+21,w);ctx.restore();
     if(state==='aim'&&n>1&&tgt===i){const ty=y+(ABIL[f.key]?((abOf(f).tag&&abOf(f).tag(f))||f.afx?64:46):30)+Math.sin(uiT*0+performance.now()/180)*3;ctx.fillStyle='#ffe278';ctx.beginPath();ctx.moveTo(x-9,ty-9);ctx.lineTo(x+9,ty-9);ctx.lineTo(x,ty+4);ctx.fill()}})}
 const HS=0.7,HX=140,HG=224;
@@ -3308,6 +3316,7 @@ function drawBoard(){
   drawAtk();drawCards();
   ctx.fillStyle='#1c1838';ctx.beginPath();ctx.arc(LX,LY,17,0,6.283);ctx.fill();ctx.strokeStyle='#5a5a8a';ctx.lineWidth=3;ctx.stroke();
   if(state==='aim'){ctx.fillStyle='rgba(255,255,255,.8)';for(const [x,y] of (has('compass')||hst.blind?[]:aimPts())){ctx.beginPath();ctx.arc(x,y,3,0,6.283);ctx.fill()}drawBall(LX,LY,null,0,aim.x,aim.y)}
+  if(ball&&jumpLeft>0&&state==='fly'){ctx.save();ctx.globalAlpha=0.45+0.3*Math.sin(performance.now()/90);ctx.strokeStyle='#9fe8ff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(ball.x,ball.y,BR+7,0,6.283);ctx.stroke();ctx.restore()}
   if(ball)drawBall(ball.x,ball.y,ball.k,0,ball.vx,ball.vy);for(const p of pegs)p.pv=0;
   ntxt('Ход '+turn,WL+12,TOP+30,19,'#d9d3f0','left');
   ntxt('Урон: '+dmgTotal()+(crits?'  (×'+(1+crits*CM())+')':''),WR-12,TOP+30,24,shot?(crits?'#ffe45c':'#ffd27a'):'#c9c3e6','right');
