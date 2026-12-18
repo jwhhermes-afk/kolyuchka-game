@@ -3310,12 +3310,17 @@ function drawFoeSprite(f){const FS=foeScale(f),sp=SPRE[(f.def.spr||'root')+(f.br
   if(f.def.spr==='golem'&&!f.dead)golemFx(f,im,x,FS);
   if(f.def.boss&&!f.def.nocrown&&f.anim!=='lose')crown(x-8*FS/0.72,HG-236*FS+34*FS/0.85,26*FS/0.85);
   ctx.restore();
-  if(!f.dead){const by=foeName(f);if(f.burn>0)drawBurnTag(f.x,by,f.burn)}}
+  if(!f.dead)foeName(f)}
 /* имя врага под ним: длинное переносится на две строки; у всех врагов в бою один размер шрифта */
 function nameLines(s){ctx.font='12px '+F;if(ctx.measureText(s).width<=foeNW())return[s];const ws=s.split(' ');if(ws.length<2)return[s];let best=null,bw=1e9;for(let i=1;i<ws.length;i++){const a=ws.slice(0,i).join(' '),b=ws.slice(i).join(' '),w=Math.max(ctx.measureText(a).width,ctx.measureText(b).width);if(w<bw){bw=w;best=[a,b]}}return best}
 function foeNW(){return foes.length===3?90:foes.length===2?124:240}
 function foeNameFs(){const n=foes.length,base=n===1?16:n===2?13:12,mw=foeNW();let fs=base;for(const f of foes){if(f.dead)continue;const L=nameLines(f.def.name);ctx.font=base+'px '+F;const w=Math.max(...L.map(l=>ctx.measureText(l).width));if(w>mw)fs=Math.min(fs,Math.max(7,base*mw/w))}return fs}
-function foeName(f){const fs=foeNameFs(),L=nameLines(f.def.name),lh=fs+4,y0=L.length>1?HG+20:HG+22;L.forEach((l,i)=>txt(l,f.x,y0+i*lh,fs,'#f4ecff',null,false,600));return y0+(L.length-1)*lh+6}
+/* ожог: под именем в одну строку; если имя в две строки, огонёк с числом встаёт перед первой строкой */
+function foeName(f){const fs=foeNameFs(),L=nameLines(f.def.name),lh=fs+4,y0=L.length>1?HG+20:HG+22;
+  if(L.length>1&&f.burn>0){const sn=String(f.burn);ctx.font='700 11px '+NF;const bw=ctx.measureText(sn).width+21;let f1=fs;ctx.font=f1+'px '+F;let w1=ctx.measureText(L[0]).width;const mw=foeNW()+6;if(bw+4+w1>mw){f1=Math.max(6,f1*(mw-bw-4)/w1);ctx.font=f1+'px '+F;w1=ctx.measureText(L[0]).width}const x0=f.x-(bw+4+w1)/2;burnMini(x0,y0,bw,sn);txt(L[0],x0+bw+4,y0,f1,'#f4ecff','left',false,600);txt(L[1],f.x,y0+lh,fs,'#f4ecff',null,false,600);return}
+  L.forEach((l,i)=>txt(l,f.x,y0+i*lh,fs,'#f4ecff',null,false,600));if(f.burn>0)drawBurnTag(f.x,y0+(L.length-1)*lh+6,f.burn)}
+/* маленький значок ожога в строку с именем: огонёк и число, x — левый край, y — середина строки */
+function burnMini(x,y,bw,sn){const by=y-8;rr(x,by,bw,16,8);ctx.fillStyle='rgba(42,18,6,.92)';ctx.fill();ctx.strokeStyle='#ff8a3a';ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle='#ff8a3a';ctx.beginPath();ctx.moveTo(x+9,by+2);ctx.quadraticCurveTo(x+14,by+8,x+11,by+14);ctx.quadraticCurveTo(x+7,by+15,x+5,by+11);ctx.quadraticCurveTo(x+4,by+7,x+9,by+2);ctx.fill();ntxt(sn,x+15+(bw-15)/2,y,11,'#ffd0a0')}
 /* ожог врага под его именем: огонёк и число */
 function drawBurnTag(cx,by,n){const s=String(n);ctx.font='700 13px '+F;const bw=Math.max(40,ctx.measureText(s).width+30),bx=cx-bw/2;rr(bx,by,bw,18,9);ctx.fillStyle='rgba(42,18,6,.92)';ctx.fill();ctx.strokeStyle='#ff8a3a';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#ff8a3a';ctx.beginPath();ctx.moveTo(bx+12,by+2);ctx.quadraticCurveTo(bx+18,by+9,bx+14,by+16);ctx.quadraticCurveTo(bx+10,by+17,bx+7,by+13);ctx.quadraticCurveTo(bx+6,by+8,bx+12,by+2);ctx.fill();ctx.fillStyle='#ffe08a';ctx.beginPath();ctx.moveTo(bx+12,by+8);ctx.quadraticCurveTo(bx+15,by+12,bx+12.5,by+15);ctx.quadraticCurveTo(bx+9.5,by+15,bx+10,by+12);ctx.fill();ntxt(s,bx+bw/2+8,by+9,13,'#ffd0a0')}
 function golemFx(f,im,x,FS){const hx=x-20*FS,hy=HG-128*FS;
