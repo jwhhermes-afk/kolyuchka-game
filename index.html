@@ -118,7 +118,7 @@ const FAMB={fire:['Огненный шар поджигает ещё 1 штыр�
 const famN=f=>run?run.relics.filter(k=>(RTAG[k]||[]).indexOf(f)>=0).length:0;
 
 /* ================= ЗВУКИ (синтез, без файлов) ================= */
-const SET=(()=>{const o={snd:true,vol:1,mus:1,vib:true};try{if(localStorage.getItem('kol_mute')==='1')o.snd=false;const j=JSON.parse(localStorage.getItem('kol_set')||'null');if(j){if(typeof j.snd==='boolean')o.snd=j.snd;if(typeof j.vol==='number')o.vol=Math.max(0,Math.min(1,j.vol));o.mus=typeof j.mus==='number'?Math.max(0,Math.min(1,j.mus)):o.vol;if(typeof j.vib==='boolean')o.vib=j.vib}}catch(e){}return o})();
+const SET=(()=>{const o={snd:true,vol:1,mus:1,vib:true,shk:true};try{if(localStorage.getItem('kol_mute')==='1')o.snd=false;const j=JSON.parse(localStorage.getItem('kol_set')||'null');if(j){if(typeof j.snd==='boolean')o.snd=j.snd;if(typeof j.vol==='number')o.vol=Math.max(0,Math.min(1,j.vol));o.mus=typeof j.mus==='number'?Math.max(0,Math.min(1,j.mus)):o.vol;if(typeof j.vib==='boolean')o.vib=j.vib;if(typeof j.shk==='boolean')o.shk=j.shk}}catch(e){}return o})();
 function saveSet(){try{localStorage.setItem('kol_set',JSON.stringify(SET))}catch(e){}}
 const vibLast={};
 function vib(pat,key,gap){if(!SET.vib)return;const nv=window.KolVib;if(!nv&&!navigator.vibrate)return;const t=performance.now();key=key||'v';if(vibLast[key]&&t-vibLast[key]<(gap||0))return;vibLast[key]=t;try{if(nv)nv.v((Array.isArray(pat)?pat:[pat]).map(x=>Math.max(12,Math.round(x))).join(','));else navigator.vibrate(pat)}catch(e){}}
@@ -266,7 +266,7 @@ function drawMute(){if(uiOk(UI.ic)){ctx.save();ctx.globalAlpha=0.95;uIcon(8,MUTE
   ctx.translate(MUTE.x,MUTE.y);ctx.fillStyle='#e6e1f5';ctx.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8,r=i%2?9:13;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();
   ctx.fillStyle='#14122b';ctx.beginPath();ctx.arc(0,0,4.5,0,6.283);ctx.fill();ctx.restore()}
 /* ===== меню настроек и сохранение забега ===== */
-const MP={x:30,y:150,w:540,h:800},MTOG=i=>({x:350,y:i?524:250,w:190,h:70}),MSL={x:80,w:440,y:392},MSL2={x:80,w:440,y:476},MB1={x:80,y:628,w:440,h:74},MB2={x:80,y:712,w:440,h:74},MB3={x:80,y:796,w:440,h:74};
+const MP={x:30,y:150,w:540,h:840},MTOG=i=>({x:350,y:i===2?620:i?524:250,w:190,h:70}),MSL={x:80,w:440,y:392},MSL2={x:80,w:440,y:476},MB1={x:80,y:706,w:440,h:74},MB2={x:80,y:790,w:440,h:74},MB3={x:80,y:874,w:440,h:74};
 function hasSave(){try{const j=JSON.parse(localStorage.getItem('kol_save')||'null');return!!(j&&j.run&&j.run.map)}catch(e){return false}}
 function clearSave(){try{localStorage.removeItem('kol_save')}catch(e){}}
 /* сброс прогресса из настроек на главном экране: копилка, открытия, закалка, энциклопедия, обучение и сохранённый забег. Настройки звука остаются */
@@ -280,6 +280,7 @@ function menuDown(p){
   if(!inBox(p,MP)){if(menu.mode!=='start'){menu=null}return}
   if(inBox(p,MTOG(0))){SET.snd=!SET.snd;saveSet();sfx.click();return}
   for(const[k,S]of[[1,MSL],[2,MSL2]])if(p.y>S.y-36&&p.y<S.y+40&&p.x>S.x-30&&p.x<S.x+S.w+30){menu.drag=k;setVol(p,k);return}
+  if(inBox(p,MTOG(2))){SET.shk=!SET.shk;saveSet();sfx.click();return}
   if(inBox(p,MTOG(1))){SET.vib=!SET.vib;saveSet();if(SET.vib)vib(40);sfx.click();return}
   const m=menu.mode;
   if(inBox(p,MB1)){
@@ -305,7 +306,8 @@ function drawMenu(){if(!menu)return;menu.t+=0.016;const m=menu.mode;ctx.save();c
     ctx.beginPath();ctx.arc(kx,S.y,24,0,6.283);ctx.fillStyle='#fff3d0';ctx.fill();ctx.strokeStyle='#3a1608';ctx.lineWidth=4;ctx.stroke()}
     txt(Math.round(v*100)+'%',MP.x+MP.w-40,S.y-36,28,'#cfc9ee','right')});
   txt('Вибрация',MP.x+40,MTOG(1).y+35,34,'#f4ecff','left',true);togBtn(MTOG(1),SET.vib);
-  if(!navigator.vibrate&&!window.KolVib)txt('(на этом устройстве не работает)',W/2,MTOG(1).y+82,20,'#9a96c8');
+  if(!navigator.vibrate&&!window.KolVib)txt('(на этом устройстве не работает)',W/2,MTOG(1).y+80,18,'#9a96c8');
+  txt('Тряска',MP.x+40,MTOG(2).y+35,34,'#f4ecff','left',true);togBtn(MTOG(2),SET.shk);
   if(m==='start'){btn(MB1,'Продолжить забег',menu.sv,32);btn(MB2,'Новый забег',true,32);if(!menu.sv)txt('Сохранённого забега пока нет',W/2,MB2.y+MB2.h+34,22,'#9a96c8')}
   else if(m==='intro'){btn(MB1,'Закрыть',true,34);ctx.globalAlpha=menu.rd?0.6:1;if(!uBtn(9,MB3)){rr(MB3.x,MB3.y+5,MB3.w,MB3.h,16);ctx.fillStyle='#5a1d2a';ctx.fill();rr(MB3.x,MB3.y,MB3.w,MB3.h,16);ctx.fillStyle='#d9425e';ctx.fill();ctx.strokeStyle='#10101c';ctx.lineWidth=3;ctx.stroke()}
     txt(menu.rd?'Прогресс сброшен':menu.rc?'Точно? Нажми ещё раз':'Сбросить прогресс',W/2,MB3.y+MB3.h/2+1,menu.rc?28:32,'#fff',null,true);ctx.globalAlpha=1;
@@ -3446,7 +3448,7 @@ function draw(){drawGame();drawAchToast()}
 function mir(top,fn){ctx.save();ctx.beginPath();if(top)ctx.rect(0,-OY,W,OY);else ctx.rect(0,H,W,OY);ctx.clip();if(top)ctx.scale(1,-1);else{ctx.translate(0,2*H);ctx.scale(1,-1)}fn();ctx.restore()}
 function dimEdge(top,a0,a1){const g=top?ctx.createLinearGradient(0,0,0,-OY):ctx.createLinearGradient(0,H,0,H+OY);g.addColorStop(0,'rgba(6,6,18,'+a0+')');g.addColorStop(1,'rgba(6,6,18,'+a1+')');ctx.fillStyle=g;ctx.fillRect(0,top?-OY:H,W,OY)}
 function drawMarginsPre(){if(OY<1||scene==='intro')return;ctx.fillStyle='#000';ctx.fillRect(0,-OY,W,OY);ctx.fillRect(0,H,W,OY)}
-function drawGame(){ctx.setTransform(scale*dpr,0,0,scale*dpr,0,Math.round(OY*scale*dpr));if(shk>0&&scene==='battle'){const m=shk*shk*30;ctx.translate((Math.random()-.5)*m,(Math.random()-.5)*m)}ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';drawMarginsPre();
+function drawGame(){ctx.setTransform(scale*dpr,0,0,scale*dpr,0,Math.round(OY*scale*dpr));if(shk>0&&SET.shk&&scene==='battle'){const m=shk*shk*30;ctx.translate((Math.random()-.5)*m,(Math.random()-.5)*m)}ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';drawMarginsPre();
   if(page){drawPage();drawMenu();return}
   if(scene!=='battle'){drawScene();drawRelicInfo();if(scene!=='intro')drawMute();drawMenu();return}
   if(BG.complete&&BG.naturalWidth)ctx.drawImage(cimg(BG,CAVE.bg),0,0,W,TOP);else drawSky();
