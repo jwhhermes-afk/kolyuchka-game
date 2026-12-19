@@ -2321,7 +2321,7 @@ function drawVictory(){sceneBG();fxScene('plain');const a=Math.min(1,uiT*2);ctx.
   txt(run.inf?'Круг '+(run.lap+1)+' пройден!':'Забег пройден!',W/2,420,run.inf?44:48,'#ffd27a',null,true);txt(((encInfo&&encInfo.bossName)||ACTS[run.act].bossName)+' повержен',W/2,478,24,'#e6e1f5');
   txt('Побед в боях: '+run.fights,W/2,524,22,'#a9a6d6');txt('Монет в кошельке: '+run.coins,W/2,558,22,'#a9a6d6');txt('Здоровье: '+heroHp+' из '+HERO_MAX,W/2,592,22,'#a9a6d6');
   if(uiT>0.8){btn(VICC,'Бесконечный режим',true,30);txt(run.inf?'Ещё круг: враги крепче':'Акты пойдут по кругу, враги крепче',W/2,VICC.y+VICC.h+22,17,'#a9a6d6');btn(VICB,run.inf?'Закончить':'Закончить забег',true,26)}ctx.globalAlpha=1}
-const SUMB={x:150,y:890,w:300,h:80},BAGC=i=>({x:i%2?310:30,y:176+Math.floor(i/2)*124,w:260,h:120}),STL={x:60,y:585,w:90,h:80},STR={x:450,y:585,w:90,h:80},GOB={x:150,y:870,w:300,h:84};
+const SUMB={x:150,y:890,w:300,h:80},BAGC=i=>({x:30+(i%4)*138,y:360+Math.floor(i/4)*118,w:126,h:106}),STL={x:60,y:629,w:80,h:66},STR={x:460,y:629,w:80,h:66},GOB={x:150,y:890,w:300,h:80};
 function seedIcon(x,y,r){if(uIcon(2,x,y,r*2.4))return;ctx.save();ctx.translate(x,y);ctx.rotate(-0.5);ctx.beginPath();ctx.ellipse(0,0,r*0.62,r,0,0,6.283);ctx.fillStyle='#2a2418';ctx.fill();ctx.beginPath();ctx.ellipse(0,0,r*0.46,r*0.84,0,0,6.283);ctx.fillStyle='#e8d29a';ctx.fill();ctx.fillStyle='#2a2418';ctx.fillRect(-r*0.08,-r*0.7,r*0.16,r*1.4);ctx.restore()}
 function bagIcon(k,x,y,s,lock){const nw=['b_prophet','b_bomb'].indexOf(k);if(nw>=0&&BAGNEW.complete&&BAGNEW.naturalWidth){const z=68*s;ctx.save();if(lock)ctx.globalAlpha*=0.3;ctx.drawImage(BAGNEW,nw*128,0,128,128,x-z/2,y-z/2+2*s,z,z);ctx.restore();if(lock)uIcon(12,x,y+4*s,30*s);return}
   if(uiOk(UI.bag)&&nw<0){const i=Math.max(0,['base','b_fire','b_greed','b_heavy'].indexOf(k)),z=68*s;ctx.save();if(lock)ctx.globalAlpha*=0.3;if(k==='b_storm')ctx.drawImage(BAGST,0,0,128,128,x-z/2,y-z/2+2*s,z,z);else ctx.drawImage(UI.bag,i*128,0,128,128,x-z/2,y-z/2+2*s,z,z);ctx.restore();if(lock)uIcon(12,x,y+4*s,30*s);return}
@@ -2383,19 +2383,21 @@ function metaIcon(k,x,y,r){const i=(MUP[k]||{}).i;ctx.save();ctx.beginPath();ctx
 function unlRow(it,y){if(!ux9('plate',60,y,480,44,18,14)){rr(60,y,480,44,12);ctx.fillStyle='#1f2147';ctx.fill();ctx.strokeStyle='#7ee08a';ctx.lineWidth=2;ctx.stroke()}
   let n;if(it.t==='meta'){metaIcon(it.k,88,y+22,17);n='Усиление «'+MUP[it.k].n+'»'}else if(it.t==='nose'){txt('Н',88,y+24,26,'#ffd27a',null,true);n='Способность «Нюх»'}else if(it.t==='tw'){metaIcon('m_hp1',88,y+22,17);n='Закалка: +5 здоровья навсегда'}else if(it.t==='relic'){relicIcon(it.k,88,y+22,16);n='Реликвия «'+RELICS[it.k].n+'»'}else if(it.t==='bag'){bagIcon(it.k,88,y+24,0.55);n='Сумка «'+BAGS[it.k].n+'»'}else{uMedal(it.k,88,y+22,38);ntxt(String(it.k),88,y+22,20,uiOk(UI.med)?'#fff':'#ff9a6a');n='Ступень сложности '+it.k}
   fitT(n,118,y+23,20,'#fff','left',true,410)}
+function bagPlate(x,y,w,h,edge,c0,c1,r){rr(x,y+5,w,h,r);ctx.fillStyle='rgba(0,0,0,.45)';ctx.fill();rr(x,y,w,h,r);const g=ctx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,c0);g.addColorStop(1,c1);ctx.fillStyle=g;ctx.fill();ctx.strokeStyle=edge;ctx.lineWidth=3;ctx.stroke();rr(x+4,y+4,w-8,h-8,r-3);ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=2;ctx.stroke()}
 function drawPrep(){sceneBG(0);fxScene('plain');const P=prep;if(!P)return;
-  shadowTxt('Новый забег',W/2,70,44,'#ffd27a');seedLine(121);
-  txt('Сумка в дорогу',W/2,163,22,'#c9c3e6',null,true);
-  BAGK.forEach((k,i)=>{const c=BAGC(i),u=unl(k),S=P.bag===k;if(!uPanel(S?1:u?0:2,c.x,c.y,c.w,c.h)){rr(c.x,c.y,c.w,c.h,16);ctx.fillStyle=S?'#2f3270':'#1a1c3d';ctx.fill();ctx.strokeStyle=S?'#ffd27a':'#4a4d86';ctx.lineWidth=S?4:2;ctx.stroke()}
-    bagIcon(k,c.x+44,c.y+34,0.85,!u);
-    if(u){txt(BAGS[k].n,c.x+84,c.y+30,22,S?'#fff':'#e6e1f5','left',true,c.w-96);wrap(BAGS[k].d,c.x+14,c.y+68,c.w-24,11,'#c9c3e6',14,'left')}
-    else{txt('Закрыта',c.x+84,c.y+30,22,'#8a86b8','left',true);wrap('Откроется, когда в копилке будет '+UNL.find(q=>q.k===k).at+' семечек',c.x+14,c.y+68,c.w-24,11,'#8a86b8',14,'left')}});
-  txt('Сложность',W/2,555,22,'#c9c3e6',null,true);const s=P.step;
-  if(!ux3('stepP',150,583,300,84,36)){rr(160,585,280,80,16);ctx.fillStyle='#1a1c3d';ctx.fill();ctx.strokeStyle=s?'#ff9a6a':'#4a4d86';ctx.lineWidth=3;ctx.stroke()}if(s)uMedal(s,190,625,60);txt(s?'Ступень '+s:'Обычная',W/2+(s?18:0),626,32,s?'#ffb08a':'#fff',null,true);
-  for(const[b,on,ch]of[[STL,s>0,'‹'],[STR,s<META.step,'›']]){if(!uxDraw((ch==='‹'?'sl':'sr')+(on?'':'D'),b.x,b.y,b.w,b.h)){rr(b.x,b.y,b.w,b.h,16);ctx.fillStyle=on?'#3b3f86':'#15162e';ctx.fill();txt(ch,b.x+b.w/2,b.y+b.h/2-3,56,on?'#ffd27a':'#3a3c66',null,true)}}
-  if(META.step===0)wrap('Ступени сложности откроются после первой победы',W/2,712,460,19,'#8a86b8',26);
-  else if(s===0)wrap('Открыто ступеней: '+META.step+'. Каждая добавляет новую трудность, а тебе семечек',W/2,712,460,19,'#a9a6d6',26);
-  else{for(let i=1;i<=s;i++)txt('• '+STEPS[i].d,120,686+(i-1)*28,19,'#e6c9c0','left');txt('Семечек за забег больше на '+s*50+'%'+(META.tw[s]?'':', победа: +5 здоровья навсегда'),W/2,692+s*28,19,'#7ee08a')}
+  {const g=ctx.createRadialGradient(W/2,H/2,300,W/2,H/2,700);g.addColorStop(0,'rgba(4,4,16,0)');g.addColorStop(1,'rgba(4,4,16,.4)');ctx.fillStyle=g;ctx.fillRect(0,-OY,W,VH)}
+  shadowTxt('Новый забег',W/2,64,40,'#ffd27a');seedLine(112);
+  {const sk=P.bag,SB=BAGS[sk];bagPlate(30,142,540,200,'#ffd27a','#34387a','#1a1c3d',20);ctx.fillStyle='rgba(255,210,122,.14)';ctx.beginPath();ctx.arc(120,242,66,0,6.283);ctx.fill();bagIcon(sk,120,244,2.1,false);
+   txt(SB.n,214,184,30,'#fff','left',true,340);wrap(SB.d,214,226,340,16,'#d4d0f0',24,'left')}
+  BAGK.forEach((k,i)=>{const c=BAGC(i),u=unl(k),S=P.bag===k;bagPlate(c.x,c.y,c.w,c.h,S?'#ffd27a':u?'#4a4d86':'#34365e',S?'#3f438c':'#1d2046',S?'#222550':'#12142c',14);
+    bagIcon(k,c.x+c.w/2,c.y+46,1.05,!u);
+    if(u)txt(BAGS[k].n.replace(/^Сумка\s*/,''),c.x+c.w/2,c.y+90,13,S?'#fff':'#c9c3e6',null,true,c.w-10);else txt('нужно '+UNL.find(q=>q.k===k).at,c.x+c.w/2,c.y+90,13,'#9a96c8',null,true,c.w-10)});
+  txt('Сложность',W/2,612,20,'#c9c3e6',null,true);const s=P.step;
+  bagPlate(150,628,300,68,s?'#ff9a6a':'#4a4d86','#232552','#14152e',18);if(s)uMedal(s,184,662,44);txt(s?'Ступень '+s:'Обычная',W/2+(s?16:0),664,s?26:30,s?'#ffb08a':'#fff',null,true,s?210:260);
+  for(const[b,on,ch]of[[STL,s>0,'‹'],[STR,s<META.step,'›']]){bagPlate(b.x,b.y,b.w,b.h,on?'#ffd27a':'#34365e',on?'#3b3f86':'#1a1b36',on?'#232552':'#12132a',16);txt(ch,b.x+b.w/2,b.y+b.h/2-2,48,on?'#ffd27a':'#3a3c66',null,true)}
+  if(META.step===0)wrap('Ступени сложности откроются после первой победы',W/2,740,480,17,'#8a86b8',24);
+  else if(s===0)wrap('Открыто ступеней: '+META.step+'. Каждая добавляет новую трудность, а тебе семечек',W/2,740,480,17,'#a9a6d6',24);
+  else{for(let i=1;i<=s;i++)txt('• '+STEPS[i].d,100,728+(i-1)*26,17,'#e6c9c0','left');txt('Семечек за забег больше на '+s*50+'%'+(META.tw[s]?'':', победа: +5 здоровья навсегда'),W/2,736+s*26,16,'#7ee08a',null,null,540)}
   btn(GOB,'В путь',true,32)}
 function drawScene(){if(scene==='intro')drawIntro();else if(scene==='act')drawAct();else if(scene==='reward')drawReward();else if(scene==='propick')drawPro();else if(scene==='map')drawMap();else if(scene==='shop')drawShop();else if(scene==='rest')drawRest();else if(scene==='room')drawRoom();else if(scene==='bonus')drawBonus();else if(scene==='sum')drawSum();else if(scene==='prep')drawPrep();else drawVictory()}
 
