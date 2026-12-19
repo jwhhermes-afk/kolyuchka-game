@@ -2385,9 +2385,9 @@ function drawPrep(){sceneBG(0);fxScene('plain');const P=prep;if(!P)return;
   shadowTxt('Новый забег',W/2,70,44,'#ffd27a');seedLine(121);
   txt('Сумка в дорогу',W/2,163,22,'#c9c3e6',null,true);
   BAGK.forEach((k,i)=>{const c=BAGC(i),u=unl(k),S=P.bag===k;if(!uPanel(S?1:u?0:2,c.x,c.y,c.w,c.h)){rr(c.x,c.y,c.w,c.h,16);ctx.fillStyle=S?'#2f3270':'#1a1c3d';ctx.fill();ctx.strokeStyle=S?'#ffd27a':'#4a4d86';ctx.lineWidth=S?4:2;ctx.stroke()}
-    bagIcon(k,c.x+44,c.y+42,0.95,!u);
-    if(u){txt(BAGS[k].n,c.x+84,c.y+36,22,S?'#fff':'#e6e1f5','left',true,c.w-96);wrap(BAGS[k].d,c.x+14,c.y+78,c.w-24,13,'#c9c3e6',17,'left')}
-    else{txt('Закрыта',c.x+84,c.y+36,22,'#8a86b8','left',true);wrap('Откроется, когда в копилке будет '+UNL.find(q=>q.k===k).at+' семечек',c.x+14,c.y+78,c.w-24,13,'#8a86b8',17,'left')}});
+    bagIcon(k,c.x+44,c.y+34,0.85,!u);
+    if(u){txt(BAGS[k].n,c.x+84,c.y+30,22,S?'#fff':'#e6e1f5','left',true,c.w-96);wrap(BAGS[k].d,c.x+14,c.y+68,c.w-24,11,'#c9c3e6',14,'left')}
+    else{txt('Закрыта',c.x+84,c.y+30,22,'#8a86b8','left',true);wrap('Откроется, когда в копилке будет '+UNL.find(q=>q.k===k).at+' семечек',c.x+14,c.y+68,c.w-24,11,'#8a86b8',14,'left')}});
   txt('Сложность',W/2,555,22,'#c9c3e6',null,true);const s=P.step;
   if(!ux3('stepP',150,583,300,84,36)){rr(160,585,280,80,16);ctx.fillStyle='#1a1c3d';ctx.fill();ctx.strokeStyle=s?'#ff9a6a':'#4a4d86';ctx.lineWidth=3;ctx.stroke()}if(s)uMedal(s,190,625,60);txt(s?'Ступень '+s:'Обычная',W/2+(s?18:0),626,32,s?'#ffb08a':'#fff',null,true);
   for(const[b,on,ch]of[[STL,s>0,'‹'],[STR,s<META.step,'›']]){if(!uxDraw((ch==='‹'?'sl':'sr')+(on?'':'D'),b.x,b.y,b.w,b.h)){rr(b.x,b.y,b.w,b.h,16);ctx.fillStyle=on?'#3b3f86':'#15162e';ctx.fill();txt(ch,b.x+b.w/2,b.y+b.h/2-3,56,on?'#ffd27a':'#3a3c66',null,true)}}
