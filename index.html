@@ -3249,8 +3249,8 @@ function update(dt){
     if(!fired&&shot===0&&t<0.1){sfx.miss();pop(T.x,120,'Мимо!','#c9c3e6',28);t=0.6;fired=true}
     if(!fired&&shot>0&&t>=0.36){fired=true;proj={x0:210,y0:166,x1:T.x-10,y1:160,t:0}}
     if(proj){proj.t+=dt/0.5;if(proj.t>=1){proj=null;shotFoe(T,shot);if(isFire()&&burnC>0&&!T.dead){const b=burnC*BURN_PEG;T.burn=(T.burn||0)+b;pop(T.x,72,'ожог +'+b,'#ff9a3d',22)}t=0.5}}
-    /* ожог: через ~0.85 с после удара шаром ожог бьёт (цифры и вздрагивание врага), потом пауза и ход врага */
-    if(t>1.0&&!proj&&fired&&burnPh===0&&!allDead()&&foes.some(q=>!q.dead&&q.burn>0)){burnPh=1;burnFx=foes.filter(q=>!q.dead&&q.burn>0).map(q=>({f:q,t:0,hit:false}));sfx.fire();t=0.6}
+    /* ожог: через ~0.85 с после удара шаром ожог бьёт (цифры и вздрагивание врага), горящих врагов по очереди через 0.5 с, потом пауза и ход врага */
+    if(t>1.0&&!proj&&fired&&burnPh===0&&!allDead()&&foes.some(q=>!q.dead&&q.burn>0)){burnPh=1;burnFx=foes.filter(q=>!q.dead&&q.burn>0).map((q,i)=>({f:q,t:-i*0.5,hit:false}));sfx.fire();t=0.6}
     if(burnPh===1&&burnFx.every(b=>b.hit)){burnPh=2;t=0.45}
     if(t>1.0&&!proj&&fired&&burnPh!==1){if(allDead()){state='win';t=0;setAnim('win');onWin()}else{state='enemy';t=0;fired=false;ei=nextAlive(-1);hitDone=false;setFoe(foes[ei],'attack')}}}
   else if(state==='enemy'){const f=foes[ei];
