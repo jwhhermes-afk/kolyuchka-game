@@ -21,7 +21,7 @@ function load(file) {
   const src = fs.readFileSync(file || __dirname + '/../../index.html', 'utf8');
   const code = /<\/script>/.test(src) ? src.split('<script>')[2].split('</script>')[0] : src;
   const ctxStub = new Proxy({}, { get(t, p) { if (p in t) return t[p]; if (p === 'measureText') return () => ({ width: 50 }); if (p === 'getImageData') return (x, y, w, h) => ({ data: new Uint8ClampedArray(Math.max(4, (w | 0) * (h | 0) * 4)), width: w, height: h }); return typeof p === 'string' ? (S) : undefined; }, set(t, p, v) { t[p] = v; return true; } });
-  const canvas = () => ({ getContext: () => ctxStub, style: {}, width: 600, height: 1000, addEventListener() { }, setPointerCapture() { }, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 1000 }), toDataURL: () => '' });
+  const canvas = () => ({ getContext: () => ctxStub, style: {}, width: 600, height: 1000, addEventListener() { }, setPointerCapture() { }, getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 1000 }), toDataURL: () => '', remove() { }, appendChild() { }, removeChild() { } });
   class Img { constructor() { this.complete = false; this.naturalWidth = 0; this.width = 0; this.height = 0; } set src(v) { } addEventListener() { } }
   class Aud { constructor() { this.paused = true; this.volume = 1; } play() { return Promise.resolve(); } pause() { } addEventListener() { } }
   const store = {};

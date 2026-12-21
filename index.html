@@ -417,7 +417,7 @@ const has=k=>!!(run&&run.relics.indexOf(k)>=0);
 const CM=()=>(has('toothpick')?1.0:0.5)+(famN('crit')>=2?0.1:0);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 let freeLeft=0,bombCnt=0,tarDone=false,angryOn=false,hatchHeal=0,amuN=0,cndDone=false,burnC=0;
-let curK='plain',fuses=[],popped=0,extraBalls=0,usedBreakfast=false,quillLeft=0,relicInfo=null,lastShot=null,carryMsg=0,rw=null;
+let curK='plain',fuses=[],popped=0,extraBalls=0,usedBreakfast=false,quillLeft=0,relicInfo=null,swp={sel:-1,t:0},lastShot=null,carryMsg=0,rw=null;
 const curDmg=()=>cur.dmg+((run&&run.up[curK])||0)+(run&&run.bag==='b_heavy'&&curK==='plain'?1:0)+(famN('ball')>=2&&curK==='plain'?1:0);
 let hand=[],sel=0,cur=BT.plain,ghostLeft=0;
 /* кнопки шаров и «Атака»: на высоком экране уходят на чёрную полосу под доской */
@@ -1586,10 +1586,18 @@ const heal=n=>{n=Math.round(n*(famN('shield')>=3?1.5:1));const a=Math.max(0,Math
 const hl=n=>{const a=heal(n);return a?'+'+a+' здоровья':'здоровье и так полное'};
 const hurtHero=n=>{const a=Math.max(0,Math.min(n,heroHp-1));heroHp-=a;RS().taken+=a;sfx.hurt();return a};
 function syncFam(){const want=famN('shield')>=2?8:0,d=want-(run.famHp||0);if(d){HERO_MAX+=d;heroHp=Math.max(1,Math.min(HERO_MAX,heroHp+(d>0?d:0)));run.famHp=want}}
-function addRelic(k){run.famMsg=null;const before={};for(const f in FAM)before[f]=famN(f);run.relics.push(k);achRel();if(k==='glass'){HERO_MAX=Math.ceil(HERO_MAX*0.75);heroHp=Math.min(heroHp,HERO_MAX)}if(k==='mole'){run.coins+=100;RS().coins+=100}syncFam();sfx.pick();
-  for(const t of RTAG[k]||[]){const n=famN(t);if(n>=2&&n<=3&&n>before[t]){run.famMsg='Связка «'+FAM[t].n+'» ×'+n+': '+FAMB[t][n-2];break}}}
-function giveRelic(safe){let pool=relPool();if(safe){const p2=pool.filter(k=>!RELICS[k].curse);if(p2.length&&Math.random()<0.85)pool=p2}
-  if(!pool.length){run.coins+=40;return'Реликвии кончились: +40 монет'}const k=rnd(pool);addRelic(k);return'Реликвия: «'+RELICS[k].n+'»'+(run.famMsg?'. '+run.famMsg:'')}
+/* не больше RELMAX реликвий: лишняя встаёт в очередь run.swapQ, игрок меняет её на старую (swapDo) или отказывается (swapNo, возврат монет ref) */
+const RELMAX=10;
+function addRelic(k,o){run.famMsg=null;if(run.relics.length>=RELMAX&&!run.tut){(run.swapQ=run.swapQ||[]).push({k,ref:(o&&o.ref)||0,shop:(o&&o.shop)||0});swp={sel:-1,t:0};run.famMsg='Реликвий уже '+RELMAX+': выбери, какую заменить';return false}
+  const before={};for(const f in FAM)before[f]=famN(f);run.relics.push(k);run.relGot=(run.relGot||0)+1;achRel();if(k==='glass'){HERO_MAX=Math.ceil(HERO_MAX*0.75);heroHp=Math.min(heroHp,HERO_MAX)}if(k==='mole'){run.coins+=100;RS().coins+=100}syncFam();sfx.pick();
+  for(const t of RTAG[k]||[]){const n=famN(t);if(n>=2&&n<=3&&n>before[t]){run.famMsg='Связка «'+FAM[t].n+'» ×'+n+': '+FAMB[t][n-2];break}}return true}
+function removeRelic(k){const i=run.relics.indexOf(k);if(i<0)return -1;run.relics.splice(i,1);if(k==='glass')HERO_MAX=Math.round(HERO_MAX/0.75);syncFam();return i}
+function swapOn(){return!!(run&&run.swapQ&&run.swapQ.length&&scene!=='battle'&&scene!=='intro'&&scene!=='sum'&&scene!=='victory'&&!(room&&room.mg))}
+function swapDo(i){const q=run.swapQ.shift(),old=run.relics[i];removeRelic(old);addRelic(q.k);run.relics.splice(run.relics.lastIndexOf(q.k),1);run.relics.splice(i,0,q.k);run.swaps=(run.swaps||0)+1;
+  swp={sel:-1,t:0};toast={s:'«'+RELICS[old].n+'» → «'+RELICS[q.k].n+'»',t:0};if(run.famMsg){toast.s=run.famMsg;run.famMsg=null}}
+function swapNo(){const q=run.swapQ.shift();swp={sel:-1,t:0};if(q.ref){run.coins+=q.ref;sfx.coin()}if(q.shop&&shop&&shop.relic===q.k){shop.sold=false;shop.msg='Реликвия осталась на полке'}toast={s:q.ref?'Монеты вернулись: +'+q.ref:'«'+RELICS[q.k].n+'» осталась у торговца судьбы',t:0}}
+function giveRelic(safe,ref){let pool=relPool();if(safe){const p2=pool.filter(k=>!RELICS[k].curse);if(p2.length&&Math.random()<0.85)pool=p2}
+  if(!pool.length){run.coins+=40;return'Реликвии кончились: +40 монет'}const k=rnd(pool);addRelic(k,{ref});return'Реликвия: «'+RELICS[k].n+'»'+(run.famMsg?'. '+run.famMsg:'')}
 function giveBall(n,k){k=k||rnd(spPool());run.stock[k]=(run.stock[k]||0)+n;sfx.pick();return(n>1?n+' шара: ':'Шар: ')+BT[k].n.toLowerCase()}
 function upBall(k,cap){const u=run.up[k]||0;if(u>=(cap||(k==='plain'?PLAINCAP:SPCAP)))return'Шар уже заточен до предела';run.up[k]=u+1;sfx.crit();return'Шар «'+BT[k].n+'»: +1 урон за штырь навсегда'}
 const upCap=k=>k==='plain'?PLAINCAP:SPCAP;
@@ -1606,11 +1614,11 @@ function openRoom(type){if(type==='bonus'){openBonus();return}uiT=0;scene='room'
     {const n=run.relics.length,pr=cP(30);R.opts.push({t:'Перековать реликвию',s:n?pr+' монет: отдать одну, получить новую':'Нечего перековывать',ok:n>0&&run.coins>=pr&&relPool().length>0,mg:()=>reforgeStart(pr)})}}
   else if(type==='chest'){R.text='В корнях лежит старый сундук. Замок поцарапан, а рядом торчит что-то острое. Похоже на ловушку.';
     O('Рвануть крышку','Внутри реликвия. Но 50%: ловушка',true,()=>{const m='Внутри '+giveRelic(true).toLowerCase();if(Math.random()<0.5){if(Math.random()<0.5)return m+'. Ловушка! −'+hurtHero(14)+' здоровья';return m+'. Ловушка! Штыри прокляты: '+curse(3)}return m+'. Ловушка не сработала!'});
-    O('Обезвредить замок',cP(60)+' монет, реликвия без ловушки',run.coins>=cP(60),()=>{pay(cP(60));return'Щёлк! '+giveRelic(true)});
+    O('Обезвредить замок',cP(60)+' монет, реликвия без ловушки',run.coins>=cP(60),()=>{pay(cP(60));return'Щёлк! '+giveRelic(true,cP(60))});
     R.opts.push({t:'Вскрыть отмычкой',s:'Мини-игра: попади в зелёное 3 раза',ok:true,mg:lockStart})}
   else if(type==='trader'){const pool=relPool(),k=pool.length?rnd(pool):null;
     R.text=k?'«Редкий товар для тех, кто не боится заплатить», — шепчет торговец.':'«Реликвий у меня сегодня нет. Но есть шары».';R.extra=k;
-    if(k){const pr=cP(RELICS[k].curse?70:110);O('Купить реликвию',pr+' монет',run.coins>=pr,()=>{pay(pr);addRelic(k);return'Куплено: «'+RELICS[k].n+'»'});
+    if(k){const pr=cP(RELICS[k].curse?70:110);O('Купить реликвию',pr+' монет',run.coins>=pr,()=>{pay(pr);addRelic(k,{ref:pr});return'Куплено: «'+RELICS[k].n+'»'});
       const mine=run.relics.filter(x=>x!=='glass');const give=mine.length?rnd(mine):null;
       O('Обменять реликвию',give?'Отдать «'+RELICS[give].n+'», взять эту':'Нечего менять',!!give,()=>{run.relics.splice(run.relics.indexOf(give),1);addRelic(k);return'Обмен: «'+RELICS[give].n+'» на «'+RELICS[k].n+'»'})}
     O('Набор шаров',cP(k?55:40)+' монет: по одному каждого особого',run.coins>=cP(k?55:40),()=>{pay(cP(k?55:40));spBase().forEach(x=>run.stock[x]=(run.stock[x]||0)+1);sfx.pick();return'Три особых шара в сумке'})}
@@ -1624,7 +1632,7 @@ function openRoom(type){if(type==='bonus'){openBonus();return}uiT=0;scene='room'
   else{const ev=pickEvent();R.title=ev.n;R.text=ev.x;R.host=ev.img||null;ev.o.forEach(o=>R.opts.push({t:o.t,s:o.s,ok:o.ok?o.ok():true,f:o.f,mg:o.mg,sim:o.sim}))}}
 function reforgeStart(pr){const R=room,c=run.relics.filter(k=>RELICS[k].curse),o=shuffle(run.relics.filter(k=>!RELICS[k].curse)),L=c.concat(o).slice(0,3);
   R.text='Кузнец-крот протягивает лапу: «Какую перековать? Получишь другую, какая выйдет из горна».';
-  R.opts=L.map(k=>({t:RELICS[k].n,s:pr+' монет: отдать'+(RELICS[k].curse?' проклятую':'')+' и взять новую',ok:run.coins>=pr,f:()=>{pay(pr);run.relics.splice(run.relics.indexOf(k),1);if(k==='glass'){HERO_MAX=Math.round(HERO_MAX/0.75);}syncFam();return'Перековано: «'+RELICS[k].n+'» → '+giveRelic(true).replace('Реликвия: ','')}}))}
+  R.opts=L.map(k=>({t:RELICS[k].n,s:pr+' монет: отдать'+(RELICS[k].curse?' проклятую':'')+' и взять новую',ok:run.coins>=pr,f:()=>{pay(pr);removeRelic(k);return'Перековано: «'+RELICS[k].n+'» → '+giveRelic(true).replace('Реликвия: ','')}}))}
 function wellFx(big){const T=big?[[2,()=>'Эхо: '+gold(80)],[2,()=>'Вода лечит: '+hl(35)],[2,()=>'Со дна всплыли '+giveBall(2)],[2,()=>upBall('plain')],[1,()=>giveRelic(true)],[2,()=>'Вода ледяная! −'+hurtHero(18)+' здоровья'],[1,()=>'Колодец проклял штыри: '+curse(3)],[1,()=>{const l=Math.min(run.coins,30);pay(30);return'Колодец забрал ещё '+l+' монет'}]]
  :[[2,()=>'Эхо: '+gold(25)],[2,()=>'Вода лечит: '+hl(20)],[2,()=>'Со дна всплыл '+giveBall(1)],[1,()=>upBall('plain')],[2,()=>'Брызги кусаются! −'+hurtHero(10)+' здоровья'],[1,()=>{const l=Math.min(run.coins,12);pay(12);return'Колодец забрал ещё '+l+' монет'}],[1,()=>'Колодец проклял штыри: '+curse(2)],[1,()=>'Тишина. Ничего не случилось']];
  let w=T.reduce((a,x)=>a+x[0],0)*Math.random();for(const x of T){w-=x[0];if(w<=0)return join([x[1]()])}return join([T[0][1]()])}
@@ -2137,7 +2145,10 @@ function relicIcon(k,x,y,r){ctx.save();ctx.translate(x,y);ctx.scale(r/20,r/20);c
   else if(k==='ashfur'){for(const[a,b]of[[-7,4],[0,6],[7,4],[-4,-2],[4,-2]])C(a,b,7,'#8a8a96');C(0,2,5,'#b8b8c4');ctx.fillStyle='#ff8a3a';ctx.beginPath();ctx.moveTo(0,-15);ctx.quadraticCurveTo(7,-8,0,-3);ctx.quadraticCurveTo(-7,-8,0,-15);ctx.fill();C(0,-7,2,'#ffe45c')}
   ctx.restore()}
 const relicY=()=>scene==='battle'?24:scene==='map'?906:56;
-function relicRow(){if(!run)return;run.relics.forEach((k,i)=>{const q=relicPos(i);if(q)relicIcon(k,q.x,q.y,q.r)})}
+function relicRow(){if(!run)return;run.relics.forEach((k,i)=>{const q=relicPos(i);if(q)relicIcon(k,q.x,q.y,q.r)});relCount()}
+/* счётчик «N/10» сразу за последней реликвией (в бою при двух рядах — во втором ряду) */
+function relCount(){const n=run.relics.length;if(!n)return;let x,y;if(scene==='battle'&&n>6){const K=Math.max(8,Math.ceil(n/2));if(n<=K){x=64;y=45}else{const q=relicPos(n-1);x=q.x+q.r+6;y=q.y}}else{const q=relicPos(n-1);x=q.x+q.r+6;y=q.y}
+  const s=n+'/'+RELMAX;ctx.font='700 14px '+F;const w=ctx.measureText(s).width+12;rr(x,y-11,w,22,11);ctx.fillStyle='rgba(10,10,30,.7)';ctx.fill();txt(s,x+w/2,y+1,14,n>=RELMAX?'#ff9a7a':'#d8d4f2',null,true)}
 function hitRelic(p){if(!run||scene==='victory'||scene==='sum'||scene==='prep')return null;for(let i=0;i<run.relics.length;i++){const q=relicPos(i);if(q&&(p.x-q.x)**2+(p.y-q.y)**2<=(q.r+3)**2)return run.relics[i]}return null}
 /* в бою реликвии стоят над ежом в два ряда левее врагов (до 16 штук по 8 в ряд); если больше, мельчают */
 function relicPos(i){const y=relicY();if(scene!=='battle')return{x:76+i*32,y,r:15};const n=run.relics.length;if(n<=6)return{x:76+i*32,y:24,r:15};
@@ -2213,7 +2224,7 @@ function uiTap(p,sc){
     if(inBox(p,ARMB)){if((run.sh||0)>=ARCARRY)shop.msg='Больше брони с собой не унести';else if(run.coins<armPrice())shop.msg='Не хватает монет';else{run.coins-=armPrice();run.sh=Math.min(ARCARRY,(run.sh||0)+5);sfx.coin();shop.msg='Броня с собой: '+run.sh}return}
     if(inBox(p,HB())){if(heroHp>=HERO_MAX)shop.msg='Здоровье и так полное';else if(run.coins<HEAL_PRICE)shop.msg='Не хватает монет';else{run.coins-=HEAL_PRICE;sfx.heal();heroHp=Math.min(HERO_MAX,heroHp+HEAL_AMT);shop.msg='Вылечились'}return}
     if(shop.relic&&!shop.sold&&relPool().length>1&&inBox(p,SRRB)){const pr=srrPrice(),pl=relPool().filter(k=>k!==shop.relic);if(!pl.length)shop.msg='Других реликвий нет';else if(run.coins<pr)shop.msg='Не хватает монет';else{run.coins-=pr;sfx.coin();shop.rr=(shop.rr||0)+1;shop.relic=rnd(pl);shop.msg='На полке другая реликвия'}return}
-    if(shop.relic&&!shop.sold&&inBox(p,RELB)){const k=shop.relic;if(run.coins<relPrice(k))shop.msg='Не хватает монет';else{run.coins-=relPrice(k);shop.sold=true;sfx.coin();addRelic(k);shop.msg=run.famMsg||('Куплена реликвия: '+RELICS[k].n);run.famMsg=null;if(has('scales')&&!shop.second){const pl=relPool();if(pl.length){shop.second=1;shop.relic=rnd(pl);shop.sold=false;shop.msg='Весы торговца: на полке ещё одна!'}}}return}
+    if(shop.relic&&!shop.sold&&inBox(p,RELB)){const k=shop.relic;if(run.coins<relPrice(k))shop.msg='Не хватает монет';else{const pr=relPrice(k);run.coins-=pr;shop.sold=true;sfx.coin();addRelic(k,{ref:pr,shop:1});shop.msg=run.famMsg||('Куплена реликвия: '+RELICS[k].n);run.famMsg=null;if(has('scales')&&!shop.second){const pl=relPool();if(pl.length){shop.second=1;shop.relic=rnd(pl);shop.sold=false;shop.msg='Весы торговца: на полке ещё одна!'}}}return}
     if(inBox(p,LEAVE)){scene='map';shop=null}}
   else if(scene==='rest'){
     if(inBox(p,RESTB[0])){const h=restAmt();heroHp=Math.min(HERO_MAX,heroHp+h);toast={s:'Отдохнули: +'+h+' здоровья',t:0};scene='map'}
@@ -2818,7 +2829,7 @@ function drawBookDet(){bookBG();const P=page,[k,c]=BOOK[P.i],d=ENEMIES[k],A=ABIL
 /* страница реликвий: крупные карточки с описанием, листаются пальцем или стрелками */
 const RCL={x:6,y:400,w:58,h:110},RCR={x:536,y:400,w:58,h:110};
 function openRelPage(k){const i=Math.max(0,run.relics.indexOf(k));page={k:'rel',i,t:0,sc:0,drag:null,poke:0,dx:0,sl:0};relicInfo=null;sfx.click()}
-function relGo(d){const P=page,n=run.relics.length;if(n<2)return;P.i=(P.i+d+n)%n;P.sl=d*W*0.6;sfx.click()}
+function relGo(d){const P=page,n=(P.list||run.relics).length;if(n<2)return;P.i=(P.i+d+n)%n;P.sl=d*W*0.6;sfx.click()}
 function rwrap(s,x,y,mw,size,c,lh){ctx.font=size+'px '+F;const out=[];let line='';for(const q of s.split(' ')){const t2=line?line+' '+q:q;if(ctx.measureText(t2).width>mw&&line){out.push(line);line=q}else line=t2}out.push(line);out.forEach((l,i)=>txt(l,x,y+i*lh,size,c,null,false,900));return out.length}
 function relCard(k,cx){const R=RELICS[k];if(!R)return;const w=470,x=cx-w/2,y=96,h=770,c=R.curse?'#ff5c7a':'#ffd27a';
   rr(x,y,w,h,26);ctx.fillStyle='rgba(18,16,42,.93)';ctx.fill();ctx.strokeStyle=c;ctx.lineWidth=3;ctx.stroke();
@@ -2831,14 +2842,35 @@ function relCard(k,cx){const R=RELICS[k];if(!R)return;const w=470,x=cx-w/2,y=96,
     tg.forEach((t,j)=>{const n2=famN(t),F_=FAM[t],lab=F_.n+(n2>1?' ×'+n2:'');rr(tx,y2,ws[j],30,15);ctx.fillStyle=n2>=2?F_.c:'#14152e';ctx.fill();ctx.strokeStyle=F_.c;ctx.lineWidth=2;ctx.stroke();txt(lab,tx+ws[j]/2,y2+16,16,n2>=2?'#14122b':F_.c,null,true,600);tx+=ws[j]+10});y2+=50;
     tg.forEach(t=>{const n2=famN(t);if(n2>=2){y2+=rwrap('Связка «'+FAM[t].n+'»: '+FAMB[t].slice(0,Math.min(n2,3)-1).join('; '),cx,y2,w-60,15,FAM[t].c,22)*22+10}});
     if(tg.every(q=>famN(q)<2))rwrap('Две реликвии одного семейства дают связку',cx,y2,w-60,14,'#8a86b8',20)}}
-function drawRelPage(){bookBG();const P=page,L=run?run.relics:[],n=L.length;if(!n){page=null;return}if(P.i>=n)P.i=n-1;
+function drawRelPage(){bookBG();const P=page,L=P.list||(run?run.relics:[]),n=L.length;if(!n){page=null;return}if(P.i>=n)P.i=n-1;
   const off=P.drag&&P.drag.dir==='h'?(P.dx||0):(P.sl||0);
-  for(const j of n>1?[-1,0,1]:[0]){const cx=W/2+off+j*W;if(cx<-W/2||cx>W*1.5)continue;relCard(L[(P.i+j+n)%n],cx)}
+  for(const j of n>1?[-1,0,1]:[0]){const cx=W/2+off+j*W;if(cx<-W/2||cx>W*1.5)continue;relCard(L[(P.i+j+n)%n],cx);if(P.sw){const nw=(P.i+j+n)%n===0;rr(cx-80,78,160,36,18);ctx.fillStyle=nw?'#2e7d4a':'#3a2b5e';ctx.fill();txt(nw?'Новая':'Твоя',cx,97,18,'#fff',null,true)}}
   if(n>1)for(const[b,ch]of[[RCL,'‹'],[RCR,'›']]){if(!uxDraw(ch==='‹'?'bl':'br',b.x,b.y,b.w,b.h)){rr(b.x+6,b.y,b.w-12,b.h,14);ctx.fillStyle='rgba(10,10,30,.6)';ctx.fill();txt(ch,b.x+b.w/2,b.y+b.h/2-4,60,'#ffd27a',null,true)}}
   if(!ux3('back',DBK.x,DBK.y,DBK.w,DBK.h,30)){rr(DBK.x,DBK.y,DBK.w,DBK.h,16);ctx.fillStyle='#2b2f66';ctx.fill();ctx.strokeStyle='#8a86d8';ctx.lineWidth=2;ctx.stroke()}txt('‹ Назад',DBK.x+DBK.w/2,DBK.y+DBK.h/2+1,22,'#fff3d6',null,true);
   txt((P.i+1)+' / '+n,W-24,40,20,'#a9a6d6','right');
   if(n>1&&n<=24){const sp=Math.min(20,440/(n-1)),x0=W/2-sp*(n-1)/2;for(let i=0;i<n;i++){ctx.fillStyle=i===P.i?'#ffd27a':'rgba(169,166,214,.45)';ctx.beginPath();ctx.arc(x0+i*sp,900,i===P.i?6:4,0,6.283);ctx.fill()}}
   txt(n>1?'Листай пальцем или стрелками':'Это твоя единственная реликвия',W/2,950,16,'#7d7aa0')}
+/* экран замены реликвии (лимит RELMAX): новая сверху, свои сеткой 5×2, ниже та, что уйдёт; по нажатию на описание — листаемые карточки */
+const SWC=i=>({x:22+(i%5)*113,y:376+Math.floor(i/5)*102,w:105,h:96}),SWN={x:30,y:128,w:540,h:206},SWO={x:30,y:606,w:540,h:190},SWY={x:70,y:812,w:460,h:70},SWX={x:70,y:902,w:460,h:60};
+function swDesc(k,b,lab,c){const R=RELICS[k];rr(b.x,b.y,b.w,b.h,18);ctx.fillStyle='#1f2147';ctx.fill();ctx.strokeStyle=c;ctx.lineWidth=3;ctx.stroke();
+  relicIcon(k,b.x+66,b.y+b.h/2,40);txt(lab,b.x+128,b.y+26,15,c,'left',true);if(R.curse){ctx.font='700 15px '+F;txt('проклятие',b.x+138+ctx.measureText(lab).width,b.y+26,15,'#ff5c7a','left',true)}txt('карточка ›',b.x+b.w-16,b.y+26,14,'#a9a6d6','right');
+  txt(R.n,b.x+128,b.y+58,22,'#fff','left',true,b.w-146);wrap(R.d,b.x+128,b.y+90,b.w-146,14,'#c9c3e6',20,'left')}
+function drawSwap(){const q=run.swapQ[0];if(!q)return;swp.t+=1/60;ctx.fillStyle='rgba(8,8,22,.97)';ctx.fillRect(0,-OY,W,H+2*OY);
+  txt('Нет места для реликвии',W/2+26,56,26,'#ffd27a',null,true,500);txt('Реликвий '+run.relics.length+' из '+RELMAX+'. Замени одну или откажись',W/2,96,16,'#c9c3e6');
+  swDesc(q.k,SWN,'НОВАЯ','#7ee08a');txt(swp.sel>=0?'Отдаёшь:':'Какую отдать? Нажми на реликвию',W/2,356,17,'#e8d29a',null,true);
+  const nt=RTAG[q.k]||[];
+  for(let i=0;i<run.relics.length&&i<15;i++){const c=SWC(i),S=i===swp.sel,k=run.relics[i];rr(c.x,c.y,c.w,c.h,14);ctx.fillStyle=S?'#4a2230':'#1a1c3d';ctx.fill();ctx.strokeStyle=S?'#ff8a6a':'#4a4d86';ctx.lineWidth=S?4:2;ctx.stroke();
+    relicIcon(k,c.x+c.w/2,c.y+c.h/2,30);if(S){ctx.strokeStyle='#ff8a6a';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(c.x+c.w-24,c.y+10);ctx.lineTo(c.x+c.w-10,c.y+24);ctx.moveTo(c.x+c.w-10,c.y+10);ctx.lineTo(c.x+c.w-24,c.y+24);ctx.stroke()}
+    if((RTAG[k]||[]).some(t=>nt.indexOf(t)>=0)){ctx.fillStyle='#7ee08a';ctx.beginPath();ctx.arc(c.x+14,c.y+14,6,0,6.283);ctx.fill()}}
+  if(nt.length&&run.relics.some(k=>(RTAG[k]||[]).some(t=>nt.indexOf(t)>=0))){ctx.fillStyle='#7ee08a';ctx.beginPath();ctx.arc(W/2-150,588,6,0,6.283);ctx.fill();txt('одно семейство с новой',W/2-136,589,14,'#9fdcae','left')}
+  if(swp.sel>=0)swDesc(run.relics[swp.sel],SWO,'УЙДЁТ','#ff8a6a');else{rr(SWO.x,SWO.y,SWO.w,SWO.h,18);ctx.strokeStyle='#3a3d70';ctx.lineWidth=2;ctx.setLineDash([10,8]);ctx.stroke();ctx.setLineDash([]);txt('Здесь будет та, что уйдёт',W/2,SWO.y+SWO.h/2,18,'#6f6c99',null,true)}
+  btn(SWY,'Заменить',swp.sel>=0,30);btn(SWX,q.ref?'Отказаться (+'+q.ref+' монет)':'Оставить свои',true,22);
+  if(run.swapQ.length>1)txt('Ещё новых реликвий: '+(run.swapQ.length-1),W/2,982,15,'#a9a6d6')}
+function swapTap(p){const q=run.swapQ[0];if(!q)return;
+  for(let i=0;i<run.relics.length&&i<15;i++)if(inBox(p,SWC(i))){swp.sel=swp.sel===i?-1:i;sfx.click();return}
+  if(inBox(p,SWN)){openSwapCards(q.k);return}if(swp.sel>=0&&inBox(p,SWO)){openSwapCards(run.relics[swp.sel]);return}
+  if(swp.sel>=0&&inBox(p,SWY)){sfx.pick();swapDo(swp.sel);return}if(inBox(p,SWX)){sfx.click();swapNo();return}}
+function openSwapCards(k){const L=[run.swapQ[0].k].concat(run.relics);page={k:'rel',list:L,sw:1,i:Math.max(0,L.indexOf(k)),t:0,sc:0,drag:null,poke:0,dx:0,sl:0};relicInfo=null;sfx.click()}
 function unlText(u){return u.t==='meta'?MUP[u.k].d:u.t==='nose'?'Реликвия за сильного врага подбирается под твои связки':u.t==='relic'?RELICS[u.k].d:BAGS[u.k].d}
 function unlLay(D){ctx.font='14px '+F;let y=206+(D||0);return UL().map(u=>{const ok=SD()>=u.at,L=[];if(ok){let line='';for(const q of unlText(u).split(' ')){const t=line?line+' '+q:q;if(ctx.measureText(t).width>370&&line){L.push(line);line=q}else line=t}L.push(line)}const h=Math.max(62,38+L.length*18+6),r={x:30,y,w:540,h,L};y+=h+4;return r})}
 function drawUnl(tab){const D=tab?36:0,P=page,UT=198+D,UB=862,LAY=unlLay(D),uh=LAY[LAY.length-1].y+LAY[LAY.length-1].h-206-D+4;P.mx=Math.max(0,uh-(UB-UT));P.sc=Math.max(0,Math.min(P.mx,P.sc));if(!tab){pageBG();shadowTxt('Открытия',W/2,52,40,'#ffd27a')}
@@ -2958,7 +2990,7 @@ const ACH=[
  {id:'hit300',n:'Конец света',d:'Нанести 300 урона за один бросок',r:50,ic:'detfuse'},
  {id:'oneShot',n:'Не успели моргнуть',d:'Выиграть бой одним броском',r:10,ic:'fuse'},
  {id:'lastHp',n:'Один шанс',d:'Выиграть бой, оставшись с 1 здоровьем',r:25,ic:'candle'},
- {id:'rel20',n:'Барахольщик',d:'Собрать 20 реликвий за один забег',r:25,ic:'pocket'},
+ {id:'rel20',n:'Барахольщик',d:'Получить 20 реликвий за один забег (считая заменённые)',r:25,ic:'pocket'},
  {id:'fam5',n:'Идеальная связка',d:'Собрать 5 реликвий одного семейства',r:30,ic:'scales'},
  {id:'rich500',n:'Драконье золото',d:'Накопить 500 монет в кошельке',r:30,ic:'generous'},
  {id:'wins5',n:'Привычка побеждать',d:'Выиграть 5 забегов',r:30,ic:'crown'},
@@ -2982,7 +3014,7 @@ function drawAchRow(a,y){const got=!!META.ach[a.id];rr(30,y+3,540,76,14);ctx.fil
   fitT(a.n,116,y+26,19,got?'#fff':'#c9c3e6','left',true,330);pwrap(a.d,116,y+50,330,14,got?'#c9c3e6':'#8a86b8',18,'left');
   if(got){if(!uIcon(13,532,y+41,30))txt('✓',532,y+41,28,'#7ee08a',null,true)}else{seedIcon(496,y+42,9);txt(String(a.r),556,y+43,19,'#e8d29a','right',true)}}
 function achBank(won){const st=(run&&run.step)||0;if(won){ach('win1');if(st>=1)ach('winS1');if(st>=3)ach('winS3');if(RS().t>0&&RS().t<=1200)ach('speedrun');if(META.wins>=5)ach('wins5');if(META.wins>=25)ach('wins25');if(run.bag&&run.bag!=='base')ach('winBag')}if(META.runs>=10)ach('runs10');if(META.runs>=50)ach('runs50');const s=MS();if(s.bosses>=10)ach('bosses10');if(s.kills>=500)ach('kills500')}
-function achRel(){if(!run||run.tut)return;if(run.relics.length>=10)ach('rel10');if(run.relics.length>=20)ach('rel20');for(const f in FAM){if(famN(f)>=5)ach('fam5');if(famN(f)>=3)ach('fam3')}}
+function achRel(){if(!run||run.tut)return;if(run.relics.length>=10)ach('rel10');if((run.relGot||0)>=20)ach('rel20');for(const f in FAM){if(famN(f)>=5)ach('fam5');if(famN(f)>=3)ach('fam3')}}
 function achWin(){if(!run||run.tut||tut)return;const S=RS(),s=MS(),f=run.fold||{};
   if(heroHp>0&&heroHp<=8)ach('closeCall');if(heroHp>0&&heroHp<=1)ach('lastHp');if(turn===1)ach('oneShot');if(run.coins>=250)ach('rich');if(run.coins>=500)ach('rich500');if(s.kills+(S.kills-(f.kills||0))>=2000)ach('kills2000');
   if(s.kills+(S.kills-(f.kills||0))>=500)ach('kills500');
@@ -2993,13 +3025,13 @@ function bookGo(d){const P=page;let n=0;do{P.i=(P.i+d+BOOK.length)%BOOK.length;n
 function pageDown(p){const P=page;if(P.card){cardDown(p,P);return}if(P.k==='tut'){P.drag=null;if(inBox(p,PBACK)){sfx.click();tutEnd()}return}P.drag={x:p.x,y:p.y,sc:P.sc,moved:0};
   if(P.k==='det'){if(inBox(p,DBK)){if(P.fb)page=null;else page={k:'book',tab:'mon',i:0,t:0,sc:P.back||0,drag:null,poke:0};sfx.click();return}
     if(!P.fb){if(inBox(p,DL)){bookGo(-1);P.drag=null;return}if(inBox(p,DR)){bookGo(1);P.drag=null;return}}return}
-  if(P.k==='rel'){if(inBox(p,DBK)){page=null;sfx.click();return}if(run.relics.length>1){if(inBox(p,RCL)){relGo(-1);P.drag=null;return}if(inBox(p,RCR)){relGo(1);P.drag=null;return}}return}
+  if(P.k==='rel'){if(inBox(p,DBK)){page=null;sfx.click();return}if((P.list||run.relics).length>1){if(inBox(p,RCL)){relGo(-1);P.drag=null;return}if(inBox(p,RCR)){relGo(1);P.drag=null;return}}return}
   if(P.k==='rec')for(let i=0;i<2;i++)if(inBox(p,TABR(i))){const tb=['rec','ach'][i];if(P.tab!==tb){P.tab=tb;P.sc=0;P.vel=0;sfx.click()}P.drag=null;return}
   if(P.k==='book')for(let i=0;i<5;i++)if(inBox(p,TABB(i))){const tb=TABK[i];if(P.tab!==tb){P.tab=tb;P.sc=0;sfx.click()}P.drag=null;return}
   if(inBox(p,PBACK)){page=null;sfx.click();P.drag=null;return}}
 function pageMove(p){const P=page;if(!P||!P.drag)return;if(P.card){cardMove(p,P);return}const dd=P.drag;dd.moved=Math.max(dd.moved,Math.abs(p.y-dd.y),Math.abs(p.x-dd.x));if(P.k==='rel'){if(!dd.dir&&dd.moved>8)dd.dir=Math.abs(p.x-dd.x)>=Math.abs(p.y-dd.y)?'h':'v';if(dd.dir==='h')P.dx=p.x-dd.x;return}if(P.k==='book'&&!dd.dir&&dd.moved>10){const ax=Math.abs(p.x-dd.x),ay=Math.abs(p.y-dd.y);dd.dir=ax>ay*1.6?'h':'v'}if(dd.dir==='h')return;if((P.k==='help'||P.k==='book'||P.k==='unl'||P.k==='rec')&&dd.moved>8){const n=performance.now(),ns=dd.sc-(p.y-dd.y);if(dd.lt){const dtm=Math.max(1,n-dd.lt);dd.v=0.6*(dd.v||0)+0.4*(ns-P.sc)/dtm*1000}dd.lt=n;P.sc=ns;P.vel=0}}
 function pageUp(p){const P=page;if(!P||!P.drag)return;if(P.card){cardUp(p,P);return}const dd=P.drag;P.drag=null;
-  if(P.k==='rel'){const dx=dd.dir==='h'?(P.dx||0):0,n=run.relics.length;P.dx=0;if(Math.abs(dx)>70&&n>1){const d=dx<0?1:-1;P.i=(P.i+d+n)%n;P.sl=dx+d*W;sfx.click()}else P.sl=dx;return}
+  if(P.k==='rel'){const dx=dd.dir==='h'?(P.dx||0):0,n=(P.list||run.relics).length;P.dx=0;if(Math.abs(dx)>70&&n>1){const d=dx<0?1:-1;P.i=(P.i+d+n)%n;P.sl=dx+d*W;sfx.click()}else P.sl=dx;return}
   if((P.k==='book'||P.k==='unl')&&dd.moved<12&&!dd.dir){const t=P.k==='book'?P.tab:null,h=t==='art'?artHit(p):(t==='unl'||P.k==='unl')?unlHit(p,P.k==='book'):null;if(h){openCard(h.kind,h.k);return}}
   if(P.k==='book'&&dd.dir==='h'){const dx=p.x-dd.x,i=TABK.indexOf(P.tab||'mon'),j=i+(dx<0?1:-1);if(Math.abs(dx)>60&&j>=0&&j<TABK.length){P.tab=TABK[j];P.sc=0;P.vel=0;P.anim={d:dx<0?1:-1,t0:performance.now()};sfx.click()}return}
 if(dd.moved>8&&dd.v&&performance.now()-dd.lt<90)P.vel=Math.max(-3500,Math.min(3500,dd.v));
@@ -3108,6 +3140,7 @@ function setAim(p){if(!aimStart)return;aimA=Math.max(-1.7,Math.min(1.7,aimStart.
 cv.addEventListener('pointerdown',e=>{e.preventDefault();sfx.unlock();const p=toGame(e);
   if(menu){menuDown(p);try{cv.setPointerCapture(e.pointerId)}catch(_){}return}
   if(page){pageDown(p);try{cv.setPointerCapture(e.pointerId)}catch(_){}return}
+  if(swapOn()&&!((p.x-MUTE.x)**2+(p.y-MUTE.y)**2<=30*30)){swapTap(p);return}
   if(scene!=='intro'&&(p.x-MUTE.x)**2+(p.y-MUTE.y)**2<=30*30){sfx.click();openMenu();return}
   if(scene==='act'){actTap();return}
   if(scene==='bonus'){bonusDown(p);try{cv.setPointerCapture(e.pointerId)}catch(_){}return}
@@ -3452,7 +3485,7 @@ function dimEdge(top,a0,a1){const g=top?ctx.createLinearGradient(0,0,0,-OY):ctx.
 function drawMarginsPre(){if(OY<1||scene==='intro')return;ctx.fillStyle='#000';ctx.fillRect(0,-OY,W,OY);ctx.fillRect(0,H,W,OY)}
 function drawGame(){ctx.setTransform(scale*dpr,0,0,scale*dpr,0,Math.round(OY*scale*dpr));if(shk>0&&SET.shk&&scene==='battle'){const m=shk*shk*30;ctx.translate((Math.random()-.5)*m,(Math.random()-.5)*m)}ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';drawMarginsPre();
   if(page){drawPage();drawMenu();return}
-  if(scene!=='battle'){drawScene();drawRelicInfo();if(scene!=='intro')drawMute();drawMenu();return}
+  if(scene!=='battle'){drawScene();if(swapOn()){drawSwap();drawMute();drawMenu();return}drawRelicInfo();if(scene!=='intro')drawMute();drawMenu();return}
   if(BG.complete&&BG.naturalWidth)ctx.drawImage(cimg(BG,CAVE.bg),0,0,W,TOP);else drawSky();
   fxScene('battle');
   drawHeroSprite();drawFoes();hpBar(135,64,heroHp,HERO_MAX,'#7ee08a');drawHeroStatus();drawFoeUI();relicRow();drawBoard();for(const q of pops){const k=q.t/0.35;ctx.globalAlpha=1-k;if(itemsOk())item(7,q.x,q.y,0.5+0.55*k);ctx.globalAlpha=1}drawProj();

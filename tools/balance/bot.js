@@ -5,6 +5,10 @@ const g = load(FILE && FILE!=='-' ? FILE : undefined); const D = g.D;
 if (process.argv[5]) D(require('fs').readFileSync(process.argv[5],'utf8'));
 // LOCK=1 вместе с GIVE: бот получает только выданные реликвии, остальные (из наград, лавки, сундуков) не берутся. Так видна сила одной сборки.
 if (process.env.LOCK) D(`window.__lock=${JSON.stringify((process.env.GIVE||'').split(',').filter(Boolean))};{const _a=addRelic;addRelic=function(k){if(window.__lock.indexOf(k)<0)return;return _a(k)}}`);
+// лимит реликвий (RELMAX): когда новая не влезает, бот отдаёт ту свою, у которой меньше всего общих семейств с остальными, если у новой их больше; иначе отказывается
+D(`window.__botSwap=function(){if(typeof swapDo!=='function')return;let g=0;while(run.swapQ&&run.swapQ.length&&g++<20){const q=run.swapQ[0],R=run.relics,cnt={};R.forEach(r=>(RTAG[r]||[]).forEach(t=>cnt[t]=(cnt[t]||0)+1));
+ const val=(k,own)=>(RTAG[k]||[]).reduce((a,t)=>a+(cnt[t]||0)-(own?1:0),0);let wi=-1,wv=1e9;R.forEach((r,i)=>{const v=val(r,true)+Math.random()*0.5;if(v<wv){wv=v;wi=i}});
+ if(wi>=0&&val(q.k,false)+Math.random()*0.5>wv)swapDo(wi);else swapNo()}}`);
 D(`window.__snap=function(){return{pegs:(()=>{const c=pegs.map(p=>Object.assign({},p));c.forEach((p,i)=>{if(pegs[i].pair)p.pair=c[pegs.indexOf(pegs[i].pair)]});return c})(),obs:obs.map(o=>Object.assign({},o)),
  v:[ball,shot,crits,popped,booms,fuses,bolts,extraBalls,usedBreakfast,state,t,fly,stuck,banner,springKick,ghostLeft,cur,curK,heroHp,lastShot,sel,hand.slice(),fired,quillLeft,proj,hero,falls.slice(),pearlN],coins:run.coins,sh:typeof heroSh!=='undefined'?heroSh:0,stock:Object.assign({},run.stock)}}`);
 D(`window.__rest=function(s){pegs=s.pegs;obs=s.obs;[ball,shot,crits,popped,booms,fuses,bolts,extraBalls,usedBreakfast,state,t,fly,stuck,banner,springKick,ghostLeft,cur,curK,heroHp,lastShot,sel,hand,fired,quillLeft,proj,hero,falls,pearlN]=s.v;run.coins=s.coins;run.stock=s.stock;if(typeof heroSh!=='undefined')heroSh=s.sh}`);
@@ -152,6 +156,7 @@ for (let r = 0; r < RUNS; r++) {
   let steps = 0;
   // INF=N: после победы над боссом акта 3 бот выбирает «бесконечный режим» и идёт ещё до N кругов (log.lap, log.infFights)
   while (steps++ < 400 * (1 + INF)) {
+    D('__botSwap()');
     const sc = D('scene');
     if (sc === 'victory') { if (INF && D('run.lap||0') < INF) { D('goInf()'); continue; } log.end = 'victory'; break; }
     if (sc === 'map') {
